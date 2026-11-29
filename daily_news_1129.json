@@ -1,0 +1,92 @@
+{
+ "date": "2026-11-29",
+ "table_id": "tbltCHyotV8hdemf",
+ "table_total": 493,
+ "count": 7,
+ "items": [
+  {
+   "record_id": "reczz28fPlIVVf4T",
+   "资讯标题": "LlamaIndex开源OCRia-nano-1：8.1M参数文档解析模型跑在本地CPU，表格/版面还原超Tesseract与Marker，单页仅426毫秒",
+   "推荐指数": 5,
+   "来源平台": "其他",
+   "主题分类": "RPA/流程自动化",
+   "链接": "https://llamaindex.ai/blog/introducing-ocria-nano-1",
+   "摘要": "11/23发布开放权重（HuggingFace），7个专用小模型（检测/路由/4个识别器/LayoutNet）共8.1M参数，配套本地解析器LiteParse（Apache-2.0）；ParseBench-2综合59.2/表格59.5，超Indra 1.1.2与Marker 2.2.0，单核426ms/页，16核27.8页/秒为Tesseract默认2倍吞吐；由4B教师模型OCRia-1蒸馏，1/500参数拿到约2/3得分；权重许可Open RAIL-M变体：年收入与融资均低于200万美元的组织可免费商用",
+   "推荐原因": "发票/合同/报表是财务文档主战场：此前要么Tesseract式免费但表格崩坏、要么云端VLM准但按页计费且数据出域；nano把『日常文档第一道解析』变成CPU本地免费活，与11/21已收Textract Insights形成云端/本地两条腿，财务文档批量提取场景直接可用",
+   "VibeCoding小工具机会": "做「扫描发票本地解析器」Demo：用LiteParse+ocria-nano把一批扫描发票PDF解析成Markdown/JSON，抽出日期/金额/税号字段并与人工标注比对，输出准确率与单页耗时面板——验证CPU本地OCR能否接住财务单据第一道活",
+   "收录时间": "2026-11-29T15:37+08:00"
+  },
+  {
+   "record_id": "reczz28fPlROgIu3",
+   "资讯标题": "AFK Pilot Desktop发布：不依赖VS Code或终端，一个窗口并排跑Claude Code/Codex/Antigravity/Grok Build等六家官方编码Agent，手机远程批准",
+   "推荐指数": 5,
+   "来源平台": "其他",
+   "主题分类": "AI Agent/智能体工具",
+   "链接": "https://marketplace.visualstudio.com/items?itemName=PawelHuryn.grok-vscode-phuryn",
+   "摘要": "社区开发的跨平台桌面应用（macOS/Windows/Linux，FSL-1.1-MIT），左侧项目、中间会话、右侧可编辑文件；每个Agent走各自官方CLI与订阅，分屏同屏观察多会话、中途转向、语音控制、并行会话；配套afkpilot.com手机配对，出门可看进度、批准操作、下指令；另有Remote Max云机预览版预装全部Agent",
+   "推荐原因": "用户机器上同时装着Cursor/Codex/Antigravity/Qoder/WorkBuddy等多个Agent工具，这正是『一个控制台管所有Agent』的成品；手机批准+多会话并行与Master+Subagent协同范式直接同构，也是『Agent编排』求职叙事的现成参照",
+   "VibeCoding小工具机会": "做「多Agent值班看板」Demo：模拟6个Agent并行任务卡片（状态/耗时/待审批项），审批按钮带倒计时与超时自动降级策略，输出当日Agent利用率报告——把『谁在干活、谁在等我』变成一块屏",
+   "收录时间": "2026-11-29T15:37+08:00"
+  },
+  {
+   "record_id": "reczz28fPlROiPa7",
+   "资讯标题": "LangChain发布SmithDB：专为Agent可观测性造的分布式数据库，轨迹树加载P50 92毫秒，核心LangSmith体验最高快15倍",
+   "推荐指数": 4,
+   "来源平台": "其他",
+   "主题分类": "AI Agent/智能体工具",
+   "链接": "https://www.langchain.com/blog/introducing-smithdb",
+   "摘要": "Rust编写，基于Apache DataFusion与Vortex定制；三件套=对象存储持久层+Postgres元数据+无状态摄取/查询/压缩服务；针对现代Agent轨迹三个新形态设计：数百层嵌套span、跑几小时才关闭的长span、1MB级多模态载荷；支持树感知过滤/会话重建/JSON过滤等七类Agent原生查询，轨迹树加载P50 92ms、全文搜索400ms、运行过滤82ms；已承载美国云100%摄取与查询流量",
+   "推荐原因": "印证一个信号：Agent运维数据量大到通用数据库接不住，头部厂商开始为Agent专门造数据层；对BI/数字化运营背景是面试好素材——『Agent产生的数据如何治理』正是企业AI落地的下一站",
+   "VibeCoding小工具机会": "做「Agent轨迹体检器」Demo：把一批模拟trace嵌套JSON解析成树状耗时瀑布图，按错误/慢span/重复调用自动打标，输出可交互健康度报告——体会『轨迹数据为什么需要专门存储』",
+   "收录时间": "2026-11-29T15:37+08:00"
+  },
+  {
+   "record_id": "reczz28fPlROhKfo",
+   "资讯标题": "Crew：给Claude Code/Codex/Cursor等四个Agent一本共享Markdown日志，hooks在会话开始自动喂别的Agent干了什么",
+   "推荐指数": 4,
+   "来源平台": "GitHub",
+   "主题分类": "AI Agent/智能体工具",
+   "链接": "https://github.com/eugeniughelbur/obsidian-second-brain",
+   "摘要": "obsidian-second-brain仓库（5.3K stars，MIT）新增能力：所有Agent往同一个Markdown日志各写一行结构化记录（时间/Agent/领域/做了什么/证据文件路径），经SessionStart/UserPromptSubmit hooks自动把未读记录注入对方上下文且不爆token；lesson机制让一个Agent给另一个留改进建议，人工keep/drop裁决后写进对方全局规则文件；纯Python标准库，不用Obsidian也能跑",
+   "推荐原因": "多Agent协作最大的坑是『互相不知道对方干了什么』，Crew用最土的Markdown+hooks解决，零依赖零成本；与Master+Subagent框架、11/28已收Hub会话调度器属同一问题谱系，日志schema可直接抄进自家工作流",
+   "VibeCoding小工具机会": "做「Agent交接日志看板」Demo：读共享Markdown日志渲染成按Agent/日期分组的时间线，高亮未读条目与待裁决lesson，一键导出每日digest——给自家多Agent工作流补一块交接屏",
+   "收录时间": "2026-11-29T15:37+08:00"
+  },
+  {
+   "record_id": "reczz28fPlROfLf2",
+   "资讯标题": "xerj冲上GitHub日榜：单二进制Rust搜索引擎+MCP服务器，给Agent一套代码/文档/日志/CSV/PDF的BM25+向量混合检索",
+   "推荐指数": 4,
+   "来源平台": "GitHub",
+   "主题分类": "开源项目",
+   "链接": "https://github.com/xerj-org/xerj",
+   "摘要": "18.9K stars（今日+4.8K）；一个Rust二进制索引代码、文档、日志、JSONL/CSV与PDF，支持BM25全文、向量与混合检索，免grep代码搜索+Agent记忆/RAG；Elasticsearch兼容API，Corpus Hub提供数百个参考记忆语料库；可作为MCP服务器挂给编码Agent当本地知识底座",
+   "推荐原因": "用户的核心资产是海量Excel/CSV/文档，xerj的『一个二进制喂给Agent检索』路线比自搭向量库轻得多；ES兼容API意味着现有BI工具链不用换，数据运营视角可直接借鉴",
+   "VibeCoding小工具机会": "做「台账秒查器」Demo：用xerj索引项目目录全部daily_news快照与CSV，做一个查询框演示关键词+语义混合搜索并高亮命中片段——体验把散落台账变成Agent可问的知识库",
+   "收录时间": "2026-11-29T15:37+08:00"
+  },
+  {
+   "record_id": "reczz28fPlROhReX",
+   "资讯标题": "Scarlet开源AI视频编辑器：Agent改剪辑清单、只重渲染受影响的几秒，对口访谈/口播/播客素材精剪",
+   "推荐指数": 4,
+   "来源平台": "GitHub",
+   "主题分类": "开源项目",
+   "链接": "https://github.com/Forward-Future/scarlet",
+   "摘要": "Forward-Future/scarlet，MIT，Tauri+TypeScript，11/13上线、近日重回日榜（624 stars，11/28单日+55）；核心机制=Agent经MCP改SQLite里的剪辑清单版本，引擎对比版本diff只渲染改动区间、其余走缓存，非破坏性版本历史；自带Claude Code/Codex接入（用现有订阅本地跑，无额外AI费用）；语音/文字/暂停帧画框定位，本地Whisper转录+填充词检测；内置/dialogue-pass、/add-captions等10个工作流skill",
+   "推荐原因": "对口小红书视频生产：口播/访谈素材的『删口水话+加字幕』正是/dialogue-pass+/add-captions两个内置skill的主场；『Agent改清单、引擎做确定性渲染』与RPA『人定规则、机器执行』同构，也是面试好案例",
+   "VibeCoding小工具机会": "做「剪辑清单diff可视化」Demo：给两版剪辑清单JSON做diff渲染成时间线对比条，标出删除/保留/修改区间与预计节省时长——把『只渲染受影响秒数』做成可交互讲义",
+   "收录时间": "2026-11-29T15:37+08:00"
+  },
+  {
+   "record_id": "reczz28fPlROiWwG",
+   "资讯标题": "ARTEX登GitHub周榜：自主渗透测试系统把每个动作绑到流量证据，同源框架被报1.3秒劫持管理员账号",
+   "推荐指数": 3,
+   "来源平台": "GitHub",
+   "主题分类": "开源项目",
+   "链接": "https://github.com/BaaRai/ARTEX",
+   "摘要": "BaaRai/ARTEX（Go，AGPL-3.0）24.2K stars周增9.6K；自托管LLM驱动渗透测试平台，自主行动与发现结论挂接具体流量证据链；同期荷兰取证报告披露用ARTEX框架的Agentic攻击1.3秒接管管理员账号、20分钟拿下整台服务器，微软称Salt Typhoon在用，指纹为单源高频异常流量",
+   "推荐原因": "双面信号：开源红队工具平民化+Agent攻击进入真实事件记录；对做自动化的人是风险清单——自家定时任务与Agent的权限边界、异常流量监控要提前想，与11/28已收Anthropic Siren逃逸评测同属『Agent安全』主线",
+   "VibeCoding小工具机会": "做「自动化任务流量画像」Demo：解析自家定时任务访问日志生成基线画像（时段/频率/目标），标记偏离基线的异常点并输出体检报告——把『单源高频异常』指纹变成自家监控规则",
+   "收录时间": "2026-11-29T15:37+08:00"
+  }
+ ]
+}

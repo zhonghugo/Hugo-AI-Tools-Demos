@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent轨迹体检器 · 轨迹树解析 + 慢/错/重/大载荷打标 + 健康分体检报告</title>
+<style>
+  :root{--primary:#2563eb;--primary-soft:#eff6ff;--ok:#16a34a;--ok-soft:#f0fdf4;--warn:#d97706;--warn-soft:#fffbeb;--bad:#dc2626;--bad-soft:#fef2f2;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--bg:#f5f7fa}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:18px 14px 40px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{text-align:center;margin-bottom:18px}
+  .badge{display:inline-block;background:var(--primary-soft);color:var(--primary);font-size:12px;padding:3px 12px;border-radius:99px;margin-bottom:8px}
+  h1{font-size:24px;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:13px;max-width:760px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin-bottom:12px;padding-left:9px;border-left:3px solid var(--primary)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .chip{border:1px solid var(--primary);background:#fff;color:var(--primary);border-radius:99px;padding:5px 14px;font-size:13px;cursor:pointer}
+  .chip:hover{background:var(--primary-soft)}
+  .chip.on{background:var(--primary);color:#fff}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 16px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  input{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;color:var(--ink);background:#fff}
+  input:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+  .hint{font-size:11px;color:var(--muted);margin-top:3px}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button.b{border:none;border-radius:9px;padding:9px 20px;font-size:14px;cursor:pointer;font-weight:600}
+  .b-main{background:var(--primary);color:#fff}
+  .b-main:hover{background:#1d4ed8}
+  .b-ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+  .b-csv{background:var(--ok);color:#fff}
+  .b-copy{background:#fff;color:var(--primary);border:1px solid var(--primary)}
+  #banner{display:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600;margin-bottom:14px}
+  #banner.ok{display:block;background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}
+  #banner.warn{display:block;background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+  #banner.bad{display:block;background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .sc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center}
+  .sc b{display:block;font-size:19px;color:var(--primary)}
+  .sc span{font-size:11px;color:var(--muted)}
+  .scorebox{display:flex;align-items:center;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+  .scorenum{font-size:40px;font-weight:800;line-height:1}
+  .scorenum.ok{color:var(--ok)}.scorenum.warn{color:var(--warn)}.scorenum.bad{color:var(--bad)}
+  .scorelabel{font-size:12px;color:var(--muted)}
+  .scorebar{flex:1;min-width:220px;height:12px;background:var(--line);border-radius:99px;overflow:hidden}
+  .scorefill{height:100%;border-radius:99px;transition:width .4s}
+  .scorefill.ok{background:var(--ok)}.scorefill.warn{background:var(--warn)}.scorefill.bad{background:var(--bad)}
+  /* 瀑布图 */
+  .wfhead{display:grid;grid-template-columns:1fr 120px 180px;font-size:11px;color:var(--muted);padding:0 6px 6px;border-bottom:1px solid var(--line)}
+  .wfrow{display:grid;grid-template-columns:1fr 120px 180px;align-items:center;padding:6px;border-bottom:1px dashed var(--line);cursor:pointer;border-radius:6px}
+  .wfrow:hover{background:var(--primary-soft)}
+  .wfrow.sel{background:var(--primary-soft);outline:1px solid var(--primary)}
+  .wfname{font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+  .wfdur{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+  .wfbar{position:relative;height:14px;background:var(--bg);border-radius:4px;overflow:hidden}
+  .wfbar i{position:absolute;top:1px;height:10px;border-radius:3px;background:var(--primary)}
+  .wfbar i.bad{background:var(--bad)}.wfbar i.warn{background:var(--warn)}.wfbar i.dup{background:#7c3aed}
+  .tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:99px;font-weight:600;white-space:nowrap}
+  .tag.err{background:var(--bad-soft);color:var(--bad)}
+  .tag.slow{background:var(--warn-soft);color:var(--warn)}
+  .tag.dup{background:#f3e8ff;color:#7c3aed}
+  .tag.big{background:#e0f2fe;color:#0369a1}
+  .tag.okt{background:var(--ok-soft);color:var(--ok)}
+  .tag.depth{background:#f1f5f9;color:var(--muted);font-weight:400}
+  /* 详情 */
+  #detail{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;background:var(--bg);display:none}
+  #detail dl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px}
+  #detail dt{color:var(--muted);font-size:12px}
+  #detail dd{word-break:break-all}
+  .tableWrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+  th{background:var(--bg);font-size:12px;color:var(--muted)}
+  #log{background:#0f172a;color:#cbd5e1;border-radius:10px;padding:12px;font-size:12px;font-family:ui-monospace,Menlo,monospace;max-height:200px;overflow:auto;white-space:pre-wrap}
+  @media(max-width:560px){
+    h1{font-size:21px}
+    .grid3{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .wfhead{display:none}
+    .wfrow{grid-template-columns:1fr 76px 90px;padding:6px 4px}
+    .wfdur{font-size:11px}
+    #detail dl{grid-template-columns:90px 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">灵感来源：LangChain SmithDB · Agent 可观测性专用数据库（4星）</div>
+    <h1>Agent轨迹体检器</h1>
+    <p class="sub">把一批 Agent 执行轨迹（嵌套 span 树）解析成<b>耗时瀑布图</b>，自动打标 <span class="tag err">❌错误</span> <span class="tag slow">🐢慢span</span> <span class="tag dup">🔁重复调用</span> <span class="tag big">📦大载荷</span>，加权算出健康分并给出体检报告——体会「Agent 产生的轨迹数据为什么需要专门治理」。纯本地解析，示例轨迹固化，不上传任何数据。</p>
+  </header>
+
+  <div class="card">
+    <h2>① 选择体检对象（3 条示例轨迹，固化自模拟采集）</h2>
+    <div class="chips" id="chips"></div>
+    <p class="hint" id="chipHint">点击 chip 载入对应 Agent 的执行轨迹树</p>
+  </div>
+
+  <div class="card">
+    <h2>② 检测规则（业务表单，改完点「重新体检」实时生效）</h2>
+    <div class="grid3">
+      <div>
+        <label>慢span阈值（毫秒）</label>
+        <input id="fSlow" type="number" value="3000" min="100">
+        <p class="hint">叶子span耗时 ≥ 此值标 🐢慢（聚合父span为子span总和，不打慢标）</p>
+      </div>
+      <div>
+        <label>重复调用窗口（秒）</label>
+        <input id="fDupWin" type="number" value="30" min="1">
+        <p class="hint">同工具+同参数在窗口内再次调用标 🔁重复</p>
+      </div>
+      <div>
+        <label>大载荷阈值（KB）</label>
+        <input id="fBig" type="number" value="512" min="1">
+        <p class="hint">载荷 ≥ 此值的 span 标 📦大</p>
+      </div>
+      <div>
+        <label>健康线（≥ 此分 ✅健康）</label>
+        <input id="fGood" type="number" value="85" min="1" max="100">
+        <p class="hint">扣分权重固定：错误 -25 / 重复 -8 / 慢 -8 / 大载荷 -5</p>
+      </div>
+      <div>
+        <label>预警线（≥ 此分 ⚠️预警，否则 ⛔不健康）</label>
+        <input id="fWarn" type="number" value="70" min="0">
+        <p class="hint">预警线必须小于健康线，否则拦截</p>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="b b-main" id="btnRun">开始体检</button>
+      <button class="b b-ghost" id="btnReset">重置示例与规则</button>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+
+  <div id="resultArea">
+    <div class="card">
+      <h2>③ 健康分与统计</h2>
+      <div class="scorebox">
+        <div>
+          <div class="scorenum" id="scoreNum">--</div>
+          <div class="scorelabel">健康分（满分 100）</div>
+        </div>
+        <div class="scorebar"><div class="scorefill" id="scoreFill" style="width:0%"></div></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <p class="hint" id="deductLine"></p>
+    </div>
+
+    <div class="card">
+      <h2>④ 轨迹瀑布图（点击行查看 span 详情）</h2>
+      <div class="tableWrap">
+        <div class="wfhead"><div>Span（缩进=嵌套层级）</div><div>耗时</div><div>时间轴瀑布条</div></div>
+        <div id="wf"></div>
+      </div>
+      <div id="detail"></div>
+    </div>
+
+    <div class="card">
+      <h2>⑤ Span 明细台账（含打标与健康扣分）</h2>
+      <div class="tableWrap">
+        <table>
+          <thead><tr><th>#</th><th>层级</th><th>Span</th><th>工具</th><th>开始ms</th><th>耗时ms</th><th>载荷KB</th><th>打标</th><th>扣分</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⑥ 体检日志与导出</h2>
+      <div id="log"></div>
+      <div class="btns">
+        <button class="b b-csv" id="btnCsv">导出体检报告 CSV（带 BOM）</button>
+        <button class="b b-copy" id="btnCopy">复制体检摘要</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 示例轨迹数据（固化进 JS，模拟 Agent 执行轨迹树）=====
+const TRACES = {
+  fin: {
+    label:"财务对账Agent（含错误+慢span）",
+    name:"对账批次 B2026-1129",
+    root:{ id:"s1", name:"对账批次调度", tool:"agent.orchestrate", args:{batch:"B2026-1129"}, start:0, dur:8200, kb:12, status:"ok", children:[
+      { id:"s2", name:"拉取银行流水", tool:"api.bank_txn", args:{acct:"6222****887", date:"11-28"}, start:100, dur:3400, kb:380, status:"ok", children:[] },
+      { id:"s3", name:"拉取凭证系统数据", tool:"api.voucher", args:{period:"2026-11"}, start:150, dur:620, kb:96, status:"ok", children:[] },
+      { id:"s4", name:"逐笔比对", tool:"calc.match", args:{rule:"v2"}, start:3600, dur:3100, kb:8, status:"ok", children:[
+        { id:"s5", name:"差异清单计算", tool:"calc.diff", args:{scope:"all"}, start:6700, dur:480, kb:6, status:"ok", children:[] },
+        { id:"s6", name:"生成差异报告", tool:"llm.report", args:{model:"gpt"}, start:7250, dur:1450, kb:620, status:"ok", children:[] }
+      ]},
+      { id:"s7", name:"回写台账", tool:"api.writeback", args:{target:"ledger"}, start:7400, dur:700, kb:15, status:"error", err:"HTTP 502 台账接口网关超时，重试 2 次仍失败", children:[] }
+    ]}
+  },
+  cs: {
+    label:"客服工单Agent（含重复调用）",
+    name:"工单批处理 JOB-204",
+    root:{ id:"t1", name:"工单批处理调度", tool:"agent.orchestrate", args:{job:"JOB-204"}, start:0, dur:5400, kb:10, status:"ok", children:[
+      { id:"t2", name:"查询待处理工单", tool:"api.ticket.query", args:{status:"open"}, start:100, dur:520, kb:88, status:"ok", children:[] },
+      { id:"t3", name:"查询待处理工单（重试）", tool:"api.ticket.query", args:{status:"open"}, start:700, dur:480, kb:88, status:"ok", children:[] },
+      { id:"t4", name:"工单分类打标", tool:"llm.classify", args:{cls:"billing"}, start:1300, dur:900, kb:24, status:"ok", children:[
+        { id:"t5", name:"查询客户资料", tool:"api.crm.get", args:{id:"C1024"}, start:2300, dur:300, kb:64, status:"ok", children:[] },
+        { id:"t6", name:"查询客户资料", tool:"api.crm.get", args:{id:"C1024"}, start:2650, dur:290, kb:64, status:"ok", children:[] },
+        { id:"t7", name:"查询客户资料", tool:"api.crm.get", args:{id:"C1024"}, start:3000, dur:310, kb:64, status:"ok", children:[] }
+      ]},
+      { id:"t8", name:"生成客服回复", tool:"llm.reply", args:{tone:"friendly"}, start:4300, dur:800, kb:700, status:"ok", children:[] }
+    ]}
+  },
+  etl: {
+    label:"数据采集Agent（长任务+大载荷）",
+    name:"每日资讯采集 PIPE-1129",
+    root:{ id:"p1", name:"采集流水线调度", tool:"agent.orchestrate", args:{pipe:"PIPE-1129"}, start:0, dur:16400, kb:14, status:"ok", children:[
+      { id:"p2", name:"读取站点清单", tool:"file.list", args:{dir:"sites"}, start:50, dur:120, kb:4, status:"ok", children:[] },
+      { id:"p3", name:"抓取 HackerNews", tool:"http.get", args:{site:"hn"}, start:300, dur:3400, kb:460, status:"ok", children:[] },
+      { id:"p4", name:"抓取 GitHub 日榜", tool:"http.get", args:{site:"gh"}, start:3800, dur:5100, kb:480, status:"ok", children:[
+        { id:"p5", name:"解析仓库 HTML", tool:"parse.html", args:{mode:"table"}, start:8950, dur:600, kb:1500, status:"ok", children:[] },
+        { id:"p6", name:"结构化入库", tool:"db.insert", args:{table:"news"}, start:9600, dur:450, kb:32, status:"ok", children:[] }
+      ]},
+      { id:"p7", name:"汇总每日快照", tool:"file.write", args:{fmt:"json"}, start:14200, dur:1600, kb:980, status:"ok", children:[] },
+      { id:"p8", name:"推送飞书群", tool:"api.feishu", args:{chat:"daily"}, start:15900, dur:450, kb:22, status:"ok", children:[] }
+    ]}
+  }
+};
+
+const W = { err:25, dup:8, slow:8, big:5 }; // 固定扣分权重
+let curKey = null, flat = [], totalDur = 0, score = 0, lastRows = [], selId = null;
+
+const $ = id => document.getElementById(id);
+
+// ===== chip 渲染 =====
+function renderChips(){
+  $("chips").innerHTML = Object.keys(TRACES).map(k =>
+    `<button class="chip" data-k="${k}">${TRACES[k].label}</button>`).join("");
+  document.querySelectorAll("#chips .chip").forEach(btn=>{
+    btn.onclick = ()=>{ loadTrace(btn.dataset.k); };
+  });
+}
+function loadTrace(k){
+  curKey = k;
+  document.querySelectorAll("#chips .chip").forEach(b=>b.classList.toggle("on", b.dataset.k===k));
+  runCheck(true);
+}
+
+// ===== 规则读取与校验 =====
+function readRules(){
+  const slow = parseFloat($("fSlow").value), win = parseFloat($("fDupWin").value),
+        big = parseFloat($("fBig").value), good = parseFloat($("fGood").value),
+        warn = parseFloat($("fWarn").value);
+  if (isNaN(slow)||isNaN(win)||isNaN(big)||isNaN(good)||isNaN(warn)) return { err:"还有检测规则未填完整，请检查表单" };
+  if (slow<=0||win<=0||big<=0) return { err:"阈值必须为正数" };
+  if (good<=warn) return { err:"健康线必须大于预警线，请调整后重新体检" };
+  if (warn<0||warn>100||good<0||good>100) return { err:"健康线/预警线需在 0–100 之间" };
+  return { rules:{ slow, winMs:win*1000, big, good, warn } };
+}
+
+// ===== 轨迹拍平 + 打标 =====
+function flatten(root){
+  const out = [];
+  (function walk(node, depth, parentName){
+    out.push(Object.assign({}, node, { depth, parentName, tags:[], deduct:0 }));
+    node.children.forEach(c=>walk(c, depth+1, node.name));
+  })(root, 1, "—");
+  return out;
+}
+function tagAll(flat, rules){
+  // 错误 / 慢（仅叶子执行单元：聚合父span的耗时是子span总和，不算慢）/ 大载荷
+  flat.forEach(s=>{
+    const isLeaf = !s.children || s.children.length === 0;
+    if (s.status==="error"){ s.tags.push("err"); s.deduct += W.err; }
+    if (isLeaf && s.dur >= rules.slow){ s.tags.push("slow"); s.deduct += W.slow; }
+    if (s.kb >= rules.big){ s.tags.push("big"); s.deduct += W.big; }
+  });
+  // 重复调用：同工具+同参数，开始时间差 ≤ 窗口
+  const keyOf = s => s.tool + "|" + JSON.stringify(s.args);
+  flat.forEach(s=>{
+    const k = keyOf(s);
+    for (const o of flat){
+      if (o===s || keyOf(o)!==k || o.start >= s.start) continue;
+      if (s.start - o.start <= rules.winMs){ s.tags.push("dup"); s.deduct += W.dup; break; }
+    }
+  });
+  return flat;
+}
+
+// ===== 体检主流程 =====
+function runCheck(auto){
+  const r = readRules();
+  if (r.err){ banner("bad", "⛔ " + r.err); return; }
+  if (!curKey){ banner("bad", "⛔ 请先在 ① 选择体检对象：点击任一示例轨迹 chip 载入数据"); $("log").textContent = logLine("未载入轨迹，体检拦截"); return; }
+  $("resultArea").style.display = "";
+  const rules = r.rules;
+  const trace = TRACES[curKey];
+  flat = tagAll(flatten(trace.root), rules);
+  totalDur = Math.max(...flat.map(s=>s.start + s.dur));
+
+  const cnt = t => flat.filter(s=>s.tags.includes(t)).length;
+  const nErr = cnt("err"), nDup = cnt("dup"), nSlow = cnt("slow"), nBig = cnt("big");
+  const maxDepth = Math.max(...flat.map(s=>s.depth));
+  score = Math.max(0, 100 - nErr*W.err - nDup*W.dup - nSlow*W.slow - nBig*W.big);
+
+  // 判定横幅
+  const lv = score >= rules.good ? "ok" : (score >= rules.warn ? "warn" : "bad");
+  const lvTxt = lv==="ok" ? "✅ 轨迹健康，可放心复用" : (lv==="warn" ? "⚠️ 轨迹预警，建议先处理扣分项再复用" : "⛔ 轨迹不健康，存在必须处理的执行问题");
+  banner(lv, `${lvTxt} —— 「${trace.name}」健康分 ${score}/100（错误${nErr}·重复${nDup}·慢${nSlow}·大载荷${nBig}）`);
+
+  // 健康分条
+  $("scoreNum").textContent = score;
+  $("scoreNum").className = "scorenum " + lv;
+  $("scoreFill").style.width = score + "%";
+  $("scoreFill").className = "scorefill " + lv;
+
+  // 统计卡
+  $("stats").innerHTML = [
+    [flat.length, "总 span 数"], [maxDepth, "最深嵌套层级"], [nErr, "❌ 错误 span"],
+    [nSlow, "🐢 慢 span"], [nDup, "🔁 重复调用"]
+  ].map(x=>`<div class="sc"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+  $("deductLine").textContent = `扣分明细：错误 ${nErr}×25=${nErr*25} · 重复 ${nDup}×8=${nDup*8} · 慢span ${nSlow}×8=${nSlow*8} · 大载荷 ${nBig}×5=${nBig*5}（大载荷 span 共 ${nBig} 个，不单独计卡）；总耗时 ${(totalDur/1000).toFixed(1)}s`;
+
+  renderWF(); renderTable(); renderDetail();
+  buildCsv();
+  const autoTxt = auto ? "载入即体检" : "手动体检";
+  $("log").textContent = logLines(
+    `[${now()}] ${autoTxt}：${trace.name}`,
+    `规则：慢≥${rules.slow}ms · 重复窗口≤${rules.winMs/1000}s · 大载荷≥${rules.big}KB · 健康线${rules.good} · 预警线${rules.warn}`,
+    `结果：span ${flat.length} 条 / 最深 ${maxDepth} 层 / 总耗时 ${(totalDur/1000).toFixed(1)}s`,
+    `打标：❌${nErr} 🔁${nDup} 🐢${nSlow} 📦${nBig}`,
+    `健康分 ${score}/100 → ${lvTxt.split(" ——")[0].slice(2)}`
+  );
+}
+function banner(cls, txt){ const b=$("banner"); b.className=cls; b.textContent=txt; }
+function now(){ const d=new Date(); return d.toTimeString().slice(0,8); }
+function logLines(...ls){ return ls.join("\n"); }
+function logLine(s){ return `[${now()}] ${s}`; }
+
+// ===== 瀑布图 =====
+function tagChips(s){
+  return s.tags.length ? s.tags.map(t=>{
+    const m = { err:"❌错误", slow:"🐢慢", dup:"🔁重复", big:"📦大" };
+    return `<span class="tag ${t}">${m[t]}</span>`;
+  }).join("") : `<span class="tag okt">✅正常</span>`;
+}
+function barCls(s){
+  if (s.tags.includes("err")) return "bad";
+  if (s.tags.includes("dup")) return "dup";
+  if (s.tags.includes("slow")) return "warn";
+  return "";
+}
+function renderWF(){
+  $("wf").innerHTML = flat.map(s=>{
+    const left = (s.start/totalDur*100).toFixed(1), w = Math.max(0.6, s.dur/totalDur*100).toFixed(1);
+    return `<div class="wfrow" data-id="${s.id}" style="padding-left:${(s.depth-1)*18+6}px">
+      <div class="wfname">${"└ ".repeat(Math.max(0,s.depth-1))}${s.name} ${tagChips(s)}</div>
+      <div class="wfdur">${s.dur}ms</div>
+      <div class="wfbar"><i class="${barCls(s)}" style="left:${left}%;width:${w}%"></i></div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".wfrow").forEach(row=>{
+    row.onclick = ()=>{ selId = row.dataset.id; renderWF(); renderDetail(); };
+  });
+}
+function renderDetail(){
+  const d = $("detail");
+  const s = flat.find(x=>x.id===selId);
+  if (!s){ d.style.display="none"; return; }
+  d.style.display = "block";
+  d.innerHTML = `<b>Span 详情</b><dl style="margin-top:6px">
+    <dt>名称</dt><dd>${s.name}</dd>
+    <dt>工具</dt><dd>${s.tool}</dd>
+    <dt>参数</dt><dd>${JSON.stringify(s.args)}</dd>
+    <dt>时间区间</dt><dd>${s.start}ms → ${s.start+s.dur}ms（耗时 ${s.dur}ms）</dd>
+    <dt>载荷</dt><dd>${s.kb} KB</dd>
+    <dt>状态</dt><dd>${s.status==="error" ? "❌ error：" + (s.err||"") : "✅ ok"}</dd>
+    <dt>父 span</dt><dd>${s.parentName}（第 ${s.depth} 层）</dd>
+    <dt>打标与扣分</dt><dd>${s.tags.length ? s.tags.map(t=>({err:"错误 -25",slow:"慢 -8",dup:"重复 -8",big:"大载荷 -5"})[t]).join(" · ") : "无"}，合计 -${s.deduct}</dd>
+  </dl>`;
+}
+
+// ===== 明细表 =====
+function renderTable(){
+  $("tbody").innerHTML = flat.map((s,i)=>`<tr>
+    <td>${i+1}</td><td>${s.depth}</td><td>${"　".repeat(s.depth-1)}${s.name}</td>
+    <td>${s.tool}</td><td>${s.start}</td><td>${s.dur}</td><td>${s.kb}</td>
+    <td>${tagChips(s)}</td><td>${s.deduct}</td>
+  </tr>`).join("");
+}
+
+// ===== CSV =====
+function buildCsv(){
+  lastRows = [];
+  lastRows.push(["序号","层级","Span","工具","参数","开始ms","耗时ms","载荷KB","状态","打标","健康扣分"]);
+  flat.forEach((s,i)=>{
+    lastRows.push([i+1, s.depth, s.name, s.tool, JSON.stringify(s.args), s.start, s.dur, s.kb,
+      s.status==="error" ? "错误" : "正常",
+      s.tags.length ? s.tags.map(t=>({err:"错误",slow:"慢span",dup:"重复调用",big:"大载荷"})[t]).join("+") : "正常",
+      s.deduct]);
+  });
+  lastRows.push([]);
+  lastRows.push(["健康分", score, "", "", "", "", "", "", "", "", ""]);
+}
+$("btnCsv").onclick = ()=>{
+  if (!lastRows.length){ buildCsv(); }
+  const bom = "\uFEFF";
+  const csv = bom + lastRows.map(r=>r.map(c=>`"${String(c==null?"":c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type:"text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Agent轨迹体检报告_${curKey||"未载入"}_${Date.now()}.csv`;
+  a.click();
+};
+$("btnCopy").onclick = async ()=>{
+  const txt = `Agent轨迹体检摘要 —— ${curKey?TRACES[curKey].name:"未载入"}\n健康分 ${score}/100\nspan ${flat.length} 条 / 最深 ${Math.max(...flat.map(s=>s.depth))} 层 / 总耗时 ${(totalDur/1000).toFixed(1)}s\n打标：❌${flat.filter(s=>s.tags.includes("err")).length} 🔁${flat.filter(s=>s.tags.includes("dup")).length} 🐢${flat.filter(s=>s.tags.includes("slow")).length} 📦${flat.filter(s=>s.tags.includes("big")).length}`;
+  try{ await navigator.clipboard.writeText(txt); banner("ok","✅ 体检摘要已复制到剪贴板"); }
+  catch(e){
+    const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); document.body.removeChild(ta);
+    banner("ok","✅ 体检摘要已复制到剪贴板");
+  }
+};
+
+// ===== 重置 =====
+$("btnReset").onclick = ()=>{
+  $("fSlow").value=3000; $("fDupWin").value=30; $("fBig").value=512; $("fGood").value=85; $("fWarn").value=70;
+  curKey=null; selId=null; flat=[]; lastRows=[];
+  document.querySelectorAll("#chips .chip").forEach(b=>b.classList.remove("on"));
+  $("banner").className=""; $("banner").style.display="";
+  $("resultArea").style.display="none";
+  $("chipHint").textContent = "已重置：点击 chip 重新载入示例轨迹";
+  $("log").textContent = logLine("已重置示例与规则");
+};
+
+// ===== 启动 =====
+renderChips();
+$("resultArea").style.display = "none";
+$("log").textContent = logLine("就绪：选择示例轨迹后点击「开始体检」");
+$("btnRun").onclick = ()=>{ $("resultArea").style.display=""; runCheck(false); };
+</script>
+</body>
+</html>
