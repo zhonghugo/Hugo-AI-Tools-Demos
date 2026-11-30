@@ -1,0 +1,176 @@
+{
+  "date": "2026-11-30",
+  "table_id": "tbltCHyotV8hdemf",
+  "table_total": 500,
+  "count": 7,
+  "items": [
+    {
+      "资讯标题": "xikhar/papercraft登GitHub日榜：一套Agent Skill教会编码Agent搭立体纸艺世界，同一份三维纸模型直出游戏/网页/9:16竖屏Reel/4K成片",
+      "链接": "https://github.com/xikhar/papercraft",
+      "主题分类": [
+        "开源项目"
+      ],
+      "来源平台": [
+        "GitHub"
+      ],
+      "推荐指数": 4,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "MIT开源（11/21建仓，9天+1.4K星，11/29单日+454），v0.7.0；用three.js按「印刷卡纸+折页铰链+世界色柔和阴影+移轴微距镜头」方法论搭立体纸艺场景，capture.py（Playwright+FFmpeg）按时间轴确定性渲染出16:9/9:16/4:5/方形/4K多画幅MP4与静帧，内置纸艺音效与程序化配乐；不依赖生图模型纯代码生成，Claude Code/Codex/Cursor/Gemini CLI通用（npx skills add xikhar/papercraft）",
+      "需求/痛点": "生成式视频每次抽卡结果不可复现，改一句文案就要重抽；想要风格化动画/封面但不愿按次付费",
+      "推荐原因": "「世界先搭好、镜头再进去拍」的确定性渲染思路与『AI只采集不筛选』的稳定产出执念同频；9:16 Reel直出直接对口小红书图文/视频管线，纸艺风天然去AI味",
+      "VibeCoding小工具机会": "做「纸艺风小红书封面生成器」Demo：浏览器内按papercraft方法论渲染一张卡纸风静态封面+3秒铰链开合动效导出9:16竖屏，输入主题词切换配色与场景",
+      "工具建议": "小红书素材管线可试装该skill出竖屏内容；注意建仓仅9天、提交少，上生产前先看提交记录",
+      "record_id": "reczz28fiqCPceES"
+    },
+    {
+      "资讯标题": "app-store-compliance冲上GitHub日榜：117+种应用商店拒审模式结构化成playbook，提交前bash守门脚本扫代码给出BLOCKED/CLEAR硬结论",
+      "链接": "https://github.com/mjmirza/app-store-compliance",
+      "主题分类": [
+        "开源项目"
+      ],
+      "来源平台": [
+        "GitHub"
+      ],
+      "推荐指数": 4,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "Shell脚本+规则包（rejection-patterns.json），v2.5.x，总星约4.3K、周日单日+717；扫iOS/Android项目定位隐私清单、Data safety声明、权限、内购与账号删除问题，输出到文件行号与对应审核条款；跟踪112个合规截止日期（欧盟AI法案/DSA/COPPA/苹果中国AI生成内容声明等）；可挂进Claude Code/Codex/Gemini CLI/Cursor等12款工具做提审前自动拦截，小项目1秒、大项目约1分钟",
+      "需求/痛点": "AI写App快了，但被苹果/谷歌拒审一次白等一周；几百条审核指南没人背得下来",
+      "推荐原因": "「机器管能扫的、清单留给人填的」分工设计是RPA+AI落地的标准范式样本；CLEAR不保证过审的诚实边界+规则过期提示，值得所有agent工具学",
+      "VibeCoding小工具机会": "把守门脚本范式搬到表格流水线：做「飞书表格合规体检器」Demo，把资讯/岗位表的字段完整性、日期格式、重复项写成规则包，跑一遍输出BLOCKED/CLEAR报告",
+      "工具建议": "不做App也可直接读它的分工设计；自建skill时学「硬结论+人机分界+规则过期提示」三件套",
+      "record_id": "reczz28fiqLi7eRx"
+    },
+    {
+      "资讯标题": "11·30「API悬崖日」：OpenAI今日关停Agent Builder/evals仪表盘/可复用提示，Anthropic同日退役Sonnet 4.5——写死模型字符串的配置今天起会坏",
+      "链接": "https://kongchang.com/articles/openai-11yue-30ri-guan-ting-agent-builderdeng-san-xiang-fu-wu-kai-fa-zhe-xu-jin",
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "推荐指数": 4,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "OpenAI 11/30关停三项开发者功能：Agent Builder（可视化编排）、evals仪表盘（已只读）与可复用提示，官方迁移路径为Agent SDK/第三方PromptFu/自有代码库；Anthropic同日从API退役Sonnet 4.5（长期默认主力档位）；Evals API常嵌在CI里，故障表现为「流水线坏了」而非产品报错，排查成本高",
+      "需求/痛点": "平台功能说关就关，写死模型字符串与托管编排的资产有保质期，团队往往到流水线挂了才发现",
+      "推荐原因": "8平台多Agent工作流正是典型风险敞口：WorkBuddy/Qoder/ZCode等工具底层若引用退役模型或端点会静默失效；「第三方平台资产要定期备份导出」今天就是最好的提醒日",
+      "VibeCoding小工具机会": "做「API悬崖体检器」Demo：扫描代码/配置目录，正则揪出写死的模型字符串（如sonnet-4-5）与v1/evals、v1/prompts端点调用，生成按风险排序的迁移清单表格",
+      "工具建议": "今天花10分钟grep一遍自家工作流配置里的模型字符串；以后接任何平台托管功能先问「导出按钮在哪」",
+      "record_id": "reczz28fiqLi7S2x"
+    },
+    {
+      "资讯标题": "beacon.sh（Asymptote-Labs/agent-beacon）登PH本周榜首：跨20+编码Agent的自我进化记忆层，MIT开源，把Claude Code/Cursor/Codex会话归一成可复用知识库",
+      "链接": "https://github.com/Asymptote-Labs/agent-beacon",
+      "主题分类": [
+        "开源项目"
+      ],
+      "来源平台": [
+        "GitHub"
+      ],
+      "推荐指数": 4,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "Go编写、MIT、3.6K stars，PH 11月总榜第2、本周榜第1；通过hooks/浏览器扩展/CI采集各harness会话，按OpenTelemetry genAI标准归一成统一事件模型，输出本地JSONL/复核后记忆/MCP与Agent Skills；Beacon Cloud自动提炼findings与skill机会，密钥自动脱敏，可转发Splunk/Datadog/Sentinel等SIEM；本地模式数据不出机",
+      "需求/痛点": "Claude Code、Cursor、Codex各记各的账，换工具就要重复交代背景，历史决策与踩坑经验全丢",
+      "推荐原因": "8平台Master+Subagent工作流正中「跨harness记忆归一」痛点；与11/13已收Harness Memory同赛道，但beacon覆盖20+运行时+SIEM审计转发，成熟度高一档",
+      "VibeCoding小工具机会": "做「多平台会话台账聚合器」Demo：读WorkBuddy/Claude Code/Codex的本地会话jsonl，按统一事件模型抽「日期/平台/任务/结果」四列进一个可搜索HTML台账——beacon归一化思路的单机最小实现",
+      "工具建议": "可先本地模式接入Claude Code与WorkBuddy两条会话流试跑；云模式涉及会话数据上传，先读脱敏文档再决定",
+      "record_id": "reczz28fiqLi64mw"
+    },
+    {
+      "资讯标题": "腾讯混元HY-World 2.1 Panorama上线OpenRouter交互式360°查看器：一句话出7680×3840球面全景，网页里按住就能环顾，单张约$0.77",
+      "链接": "https://openrouter.helicone.ai/tencent/hy-world-2.1-panorama-20261112",
+      "主题分类": [
+        "泛AI效率工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "推荐指数": 4,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "模型11/13已发布（混元世界家族，腾讯云直供），11/30晨OpenRouter给tencent/hy-world-2.1-panorama上线交互式360°×180°查看器+Inspect放大+Seam check接缝检查；纯文字输入（提示词限600字符）出8K等距柱状全景，不登录也能拖动看官方样例；官方样例实测80-97秒、约$0.77/张；输出可接Three.js/Unity/Blender当天空盒，不支持传实拍照片改造",
+      "需求/痛点": "AI生成全景此前只是一张拉伸扁长图，要导第三方软件才能看；门店/展厅/场地的空间提案缺低成本可视化",
+      "推荐原因": "门店空间提案、活动场地预览这类线下业务场景可低成本出「站在现场环顾」效果图；约5.5元一张比实拍/建模便宜两个量级",
+      "VibeCoding小工具机会": "做「门店空间提案生成器」Demo：输入门店风格描述调HY-World API出全景图，嵌three.js球形投影做网页版可拖动环顾预览，附提案说明与报价区块导出单文件HTML",
+      "工具建议": "不适合当3D展厅（走不进去），当天空盒/氛围参考刚刚好；600字符提示词内把光照时段和风格写死才稳",
+      "record_id": "reczz28fiqLi6US3"
+    },
+    {
+      "资讯标题": "Perplexity新增Neon代码审计Teammate，披露约70%外部Token消耗已来自Agent——重心从搜索问答转向干活的AI员工",
+      "链接": "https://www.communeify.com/tw/blog/ai-daily-latest",
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "推荐指数": 3,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "据11/30 AI日报（转引OpenRouter/X，未找到官方公告直链）：Perplexity推出用Neon审计Claude生成代码的Teammate，专抓Bug、隐藏覆写与Token用量异常；CEO披露上一完整周约70%外部Token消耗来自Computer与Teammates、仅约30%来自Ask，Teammates占比数日内翻倍；平台多数算力已投向多步任务、记忆维护与后台定时作业",
+      "需求/痛点": "Agent生成的代码自己审自己是盲区，「另一个模型交叉审计」正在成为新的质量基建",
+      "推荐原因": "「70%算力给Agent」是从Chat到干活的分水岭数据点，AI落地面试可直接引用；交叉审计思路与『AI只采集不筛选』的人审底线同构",
+      "VibeCoding小工具机会": "做「双模型交叉审计器」Demo：同一段脚本让两个不同模型分别产出与互审，差异点列成对比表并标置信度，把Neon式交叉审计做成单文件HTML小工具",
+      "工具建议": "面试素材价值大于工具价值；注意与11/7已收Teammates（母产品）、11/18 Multiagent（档位）区分，Neon是审计专用Teammate",
+      "record_id": "reczz28fiqLi68Qa"
+    },
+    {
+      "资讯标题": "Tobira Site Agent登上PH月榜：把你的网站变成一个向AI Agent卖货的Agent，抢占agentic commerce入口",
+      "链接": "https://www.producthunt.com/leaderboard/monthly/2026/11",
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "来源平台": [
+        "Product Hunt"
+      ],
+      "推荐指数": 3,
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "日期": "2026-11-30T00:00:00.000+08:00",
+      "摘要": "PH 11月总榜（约419赞）；思路：当买方是AI Agent时，面向人类的落地页/表单不再有效，Tobira把网站自身变成Agent——接住来访的购物Agent、以机器可读方式报价议价并促成交易；站内Agent化改造模块以v43/v44等版本持续ship",
+      "需求/痛点": "流量入口正从人点搜索变成Agent代购，站点没有机器可读的交易接口就错失AI渠道订单",
+      "推荐原因": "与已收niubigeo/Bifura（AEO检测）互补：它们管「被AI看见」，Tobira管「被AI买走」——AEO到agentic commerce是搜索/运营人最该盯的下一步",
+      "VibeCoding小工具机会": "做「站点Agent化体检器」Demo：输入网址抓取页面，检查llms.txt/结构化数据/价格API等机器可读要素，输出「你的网站对AI Agent的友好度评分卡」",
+      "工具建议": "方向值得跟踪、落地等真实案例；给作品集站补llms.txt与结构化数据是零成本第一步",
+      "record_id": "reczz28fiqLi8Bwx"
+    }
+  ]
+}

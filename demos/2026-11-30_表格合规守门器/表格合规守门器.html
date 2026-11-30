@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表格合规守门器 — 提交前 BLOCKED/CLEAR 硬结论</title>
+<style>
+  :root{
+    --ink:#1c2333; --ink2:#5a6478; --line:#e3e7f0; --bg:#f4f6fa; --card:#ffffff;
+    --blue:#2f6bff; --blue-bg:#edf2ff; --green:#0d9e5f; --green-bg:#e8f7ef;
+    --red:#d83933; --red-bg:#fdeeee; --orange:#c47d10; --orange-bg:#fff6e6;
+    --purple:#7048c8; --purple-bg:#f3eefc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;padding:18px 14px 60px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header.top{background:linear-gradient(135deg,#1e2a4a,#2f4a8a);color:#fff;border-radius:14px;padding:22px 24px;margin-bottom:16px}
+  header.top h1{font-size:21px;letter-spacing:.5px}
+  header.top p{margin-top:6px;color:#c6d3f2;font-size:13px}
+  header.top .tag{display:inline-block;background:rgba(255,255,255,.16);border-radius:6px;padding:2px 10px;font-size:12px;margin-top:10px;margin-right:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  .card h2{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .card h2 .no{background:var(--blue);color:#fff;border-radius:6px;font-size:12px;padding:1px 8px;font-weight:600}
+  .hint{color:var(--ink2);font-size:12.5px;margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .chip{background:var(--blue-bg);color:var(--blue);border:1px solid #c8d8ff;border-radius:20px;padding:5px 14px;cursor:pointer;font-size:13px;user-select:none}
+  .chip:hover{background:#dfe9ff}
+  textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;font-family:"SF Mono",Menlo,Consolas,monospace;resize:vertical;background:#fbfcfe}
+  textarea:focus{outline:2px solid #b8ccff}
+  .btn{display:inline-block;border:none;border-radius:8px;padding:9px 20px;font-size:14px;cursor:pointer;font-weight:600}
+  .btn.primary{background:var(--blue);color:#fff}
+  .btn.primary:hover{background:#2456d6}
+  .btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line)}
+  .btn.small{padding:4px 10px;font-size:12px;border-radius:6px}
+  .btn.fix{background:var(--green-bg);color:var(--green);border:1px solid #bfe6d2}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .rowline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  /* 规则卡 */
+  .rulecard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fbfcfe}
+  .rulecard .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .rulecard .rid{font-family:Menlo,monospace;font-weight:700;color:var(--purple);font-size:12.5px}
+  .rulecard .rname{font-weight:600}
+  .lvl{font-size:11px;border-radius:4px;padding:1px 7px;font-weight:600}
+  .lvl.blocker{background:var(--red-bg);color:var(--red)}
+  .lvl.warn{background:var(--orange-bg);color:var(--orange)}
+  .rulecard .desc{color:var(--ink2);font-size:12.5px;margin:6px 0 8px}
+  .rulecard .cfg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+  .rulecard .cfg label{font-size:12.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+  .rulecard input[type=number],.rulecard input[type=date],.rulecard input[type=text]{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px;width:110px;background:#fff}
+  .switch{position:relative;display:inline-block;width:38px;height:20px;vertical-align:middle}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#c9d1e0;border-radius:20px;transition:.2s;cursor:pointer}
+  .slider:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--green)}
+  .switch input:checked + .slider:before{transform:translateX(18px)}
+  .packmeta{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:var(--purple-bg);border-radius:10px;margin-bottom:10px;font-size:13px}
+  .packmeta b{color:var(--purple)}
+  .packmeta input{border:1px solid #d8c9f2;border-radius:6px;padding:4px 8px;font-size:13px;background:#fff}
+  .expirewarn{display:none;background:var(--orange-bg);color:var(--orange);border:1px solid #ecd3a0;border-radius:8px;padding:8px 12px;font-size:12.5px;margin-bottom:10px}
+  /* 横幅 */
+  .banner{display:none;border-radius:12px;padding:16px 20px;margin-bottom:14px;font-size:16px;font-weight:700;align-items:center;gap:10px}
+  .banner .sub{font-size:13px;font-weight:400;margin-top:4px}
+  .banner.blocked{background:var(--red-bg);border:2px solid var(--red);color:var(--red);display:flex}
+  .banner.clear{background:var(--green-bg);border:2px solid var(--green);color:var(--green);display:flex}
+  .banner.empty{background:var(--orange-bg);border:2px solid var(--orange);color:var(--orange);display:flex}
+  /* 统计卡 */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat .v{font-size:22px;font-weight:800;color:var(--blue)}
+  .stat .k{font-size:12px;color:var(--ink2);margin-top:2px}
+  .stat.red .v{color:var(--red)} .stat.orange .v{color:var(--orange)} .stat.green .v{color:var(--green)} .stat.purple .v{color:var(--purple)}
+  /* 明细表 */
+  .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;max-width:100%}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}
+  th{background:#eef1f8;color:var(--ink2);font-weight:600;padding:7px 9px;text-align:left;white-space:nowrap;position:sticky;top:0}
+  td{padding:6px 9px;border-top:1px solid var(--line);vertical-align:top}
+  tr.blockrow td{background:#fdf3f2}
+  tr.warnrow td{background:#fffaf0}
+  tr.ignrow td{color:#a0a7b8;background:#f6f7f9;text-decoration:line-through}
+  .pill{display:inline-block;border-radius:10px;font-size:11px;padding:0 8px;font-weight:600;white-space:nowrap}
+  .pill.b{background:var(--red-bg);color:var(--red)} .pill.w{background:var(--orange-bg);color:var(--orange)} .pill.ok{background:var(--green-bg);color:var(--green)} .pill.ig{background:#e9ebf0;color:#8a92a5}
+  .evi{font-family:Menlo,monospace;color:var(--red);font-size:11.5px;word-break:break-all}
+  /* 人工清单 */
+  .manual .item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fbfcfe}
+  .manual .item input{margin-top:3px;transform:scale(1.2);cursor:pointer}
+  .manual .item span.t{font-weight:600}
+  .manual .item span.d{display:block;color:var(--ink2);font-size:12px}
+  /* 日志 */
+  .log{background:#0f1524;color:#a8b8dd;border-radius:10px;padding:12px 14px;font-family:Menlo,Consolas,monospace;font-size:12px;max-height:200px;overflow-y:auto;white-space:pre-wrap}
+  .log .t-green{color:#5fd79a}.log .t-red{color:#ff8a80}.log .t-orange{color:#ffcf7a}.log .t-dim{color:#5c6c94}
+  .split{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}
+  .split .card{min-width:0}
+  @media (max-width:600px){
+    body{padding:12px 8px 50px}
+    header.top{padding:16px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .split{grid-template-columns:1fr}
+    .banner{font-size:14px;padding:12px 14px}
+    .card{padding:14px 12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>🚦 表格合规守门器</h1>
+    <p>参考 app-store-compliance「117+ 拒审模式结构化成规则包，提交前守门脚本给出 BLOCKED/CLEAR 硬结论」范式，把它搬到表格流水线：数据进下一环节之前，先过一遍确定性规则包。</p>
+    <span class="tag">硬结论：BLOCKED / CLEAR</span><span class="tag">规则包 + 过期提示</span><span class="tag">人机分界：机器扫能扫的，清单留给人填的</span>
+  </header>
+
+  <!-- ① 数据导入 -->
+  <div class="card">
+    <h2><span class="no">①</span>数据导入</h2>
+    <div class="hint">从飞书表格 / Excel 复制区域后直接粘贴（自动识别 Tab / 逗号分隔，首行为表头），纯本地解析不上传。先不动手就点示例看效果。</div>
+    <div class="chips" id="chips"></div>
+    <textarea id="pasteArea" placeholder="在此粘贴表格数据（Tab 或逗号分隔，首行表头）…"></textarea>
+    <div class="rowline">
+      <button class="btn primary" id="btnScan">🚦 开始守门扫描</button>
+      <button class="btn ghost" id="btnClear">清空</button>
+      <span class="hint" id="dataInfo" style="margin:0"></span>
+    </div>
+  </div>
+
+  <!-- ② 规则包 -->
+  <div class="card">
+    <h2><span class="no">②</span>规则包配置</h2>
+    <div class="packmeta">规则包版本 <b>v</b><input type="text" id="packVer" value="2.5.1" style="width:70px">
+      条款复核到期日 <input type="date" id="packExpiry" value="2026-11-29">
+      <span class="hint" style="margin:0">条款会过期（如平台新规、字段口径调整），超期提示复核但不拦截扫描</span>
+    </div>
+    <div class="expirewarn" id="expireWarn"></div>
+
+    <div class="rulecard" id="ruleR1">
+      <div class="head"><span class="switch"><input type="checkbox" id="onR1" checked><span class="slider"></span></span><span class="rid">R1</span><span class="rname">必填字段完整性</span><span class="lvl blocker">BLOCKER</span></div>
+      <div class="desc">勾选的列不允许为空。空单元格 = 数据缺口，进下游必返工。</div>
+      <div class="cfg" id="reqCols"></div>
+    </div>
+
+    <div class="rulecard" id="ruleR2">
+      <div class="head"><span class="switch"><input type="checkbox" id="onR2" checked><span class="slider"></span></span><span class="rid">R2</span><span class="rname">日期格式（YYYY-MM-DD）</span><span class="lvl blocker">BLOCKER</span></div>
+      <div class="desc">列名含「日期 / 时间」的列统一校验 ISO 格式，混入「2026.11.20」「11/20」这类写法在下游排序与筛选时必炸。</div>
+    </div>
+
+    <div class="rulecard" id="ruleR3">
+      <div class="head"><span class="switch"><input type="checkbox" id="onR3" checked><span class="slider"></span></span><span class="rid">R3</span><span class="rname">重复行检测</span><span class="lvl blocker">BLOCKER</span></div>
+      <div class="desc">按所选关键列组合判重，后出现的重复行拦截（首行放行）。全列相同或关键列相同均可配置。</div>
+      <div class="cfg" id="dupCols"></div>
+    </div>
+
+    <div class="rulecard" id="ruleR4">
+      <div class="head"><span class="switch"><input type="checkbox" id="onR4" checked><span class="slider"></span></span><span class="rid">R4</span><span class="rname">数值范围与格式</span><span class="lvl blocker">BLOCKER</span></div>
+      <div class="desc">列名含「金额 / 指数 / 薪资 / 数量 / 单价」的列按全局范围校验；填了非数字或越界即拦。</div>
+      <div class="cfg">最小值 <input type="number" id="minVal" value="0" style="width:80px"> 最大值 <input type="number" id="maxVal" value="100000" style="width:90px"></div>
+    </div>
+
+    <div class="rulecard" id="ruleR5">
+      <div class="head"><span class="switch"><input type="checkbox" id="onR5" checked><span class="slider"></span></span><span class="rid">R5</span><span class="rname">链接格式</span><span class="lvl warn">WARN · 不拦截</span></div>
+      <div class="desc">列名含「链接 / 网址 / URL」的列，非空值须以 http(s):// 开头。只提醒不拦截——链接坏了不致命，但报表里点不开很难看。</div>
+    </div>
+  </div>
+
+  <div id="banner" class="banner"></div>
+  <div class="stats" id="stats" style="display:none"></div>
+
+  <div class="split" id="resultArea" style="display:none">
+    <div class="card">
+      <h2><span class="no">③</span>守门明细（行号级证据）</h2>
+      <div class="tblwrap" style="max-height:420px;overflow-y:auto">
+        <table id="dtlTable"><thead></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="card manual">
+        <h2><span class="no">④</span>人工核对清单</h2>
+        <div class="hint">机器管能扫的，清单留给人填的——以下三件机器扫不了，CLEAR 也不代表免检。</div>
+        <div id="manualList">
+          <label class="item"><input type="checkbox" class="manChk"><span><span class="t">内容准确性抽检</span><span class="d">标题与内容是否相符，抽 2 行通读</span></span></label>
+          <label class="item"><input type="checkbox" class="manChk"><span><span class="t">业务合理性确认</span><span class="d">数值是否符合业务常识（如薪资、金额量级）</span></span></label>
+          <label class="item"><input type="checkbox" class="manChk"><span><span class="t">下游口径核对</span><span class="d">字段口径与下游报表定义是否一致</span></span></label>
+        </div>
+        <div class="hint" id="manProg">人工核对 0/3</div>
+      </div>
+      <div class="card">
+        <h2><span class="no">⑤</span>扫描日志</h2>
+        <div class="log" id="log">等待导入数据…</div>
+        <div class="rowline">
+          <button class="btn primary" id="btnCsv">📥 导出守门报告 CSV</button>
+          <button class="btn ghost" id="btnCopy">复制摘要</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ---------- 示例数据 ---------- */
+var CHIPS = [
+  {name:'📊 AI工具资讯表（8行5列）', headers:['资讯标题','链接','主题分类','推荐指数','日期'], rows:[
+    ['papercraft登GitHub日榜：Agent Skill教Agent搭立体纸艺世界','https://github.com/xikhar/papercraft','开源项目','4','2026-11-30'],
+    ['app-store-compliance：拒审模式playbook守门脚本','https://github.com/mjmirza/app-store-compliance','开源项目','4','2026-11-30'],
+    ['API悬崖日：OpenAI关停三项开发者功能','2026/11/28','AI Agent/智能体工具','4','2026/11/28'],
+    ['beacon.sh登PH本周榜首：跨20+编码Agent记忆层','https://github.com/Asymptote-Labs/agent-beacon','开源项目','4','2026-11-30'],
+    ['HY-World 2.1全景查看器上线','','泛AI效率工具','4','2026-11-30'],
+    ['Perplexity新增Neon代码审计Teammate','https://www.communeify.com/tw/blog/ai-daily-latest','AI Agent/智能体工具','6','2026-11-30'],
+    ['','https://www.producthunt.com/leaderboard/monthly/2026/11','AI Agent/智能体工具','3','2026-11-30'],
+    ['Tobira Site Agent登PH月榜','htp://www.producthunt.com/leaderboard/monthly/2026/11','AI Agent/智能体工具','3','2026-11-30']
+  ]},
+  {name:'💼 求职岗位表（7行6列）', headers:['岗位名称','公司','城市','薪资下限','薪资上限','发布日期'], rows:[
+    ['AI运营专员','某零售科技公司','深圳','18000','28000','2026-11-28'],
+    ['RPA实施工程师','某财务共享服务商','深圳','25000','面议','2026-11-29'],
+    ['数字化运营经理','某连锁餐饮集团','深圳','20000','30000','2026-11-29'],
+    ['BI数据分析师','某供应链企业','深圳','15000','','2026-11-27'],
+    ['数字化运营经理','某连锁餐饮集团','深圳','20000','30000','2026-11-29'],
+    ['AI应用落地专员','某SaaS公司','深圳','999999','1200000','2026-11-26'],
+    ['流程自动化顾问','某咨询公司','广州','22000','32000','11月27日']
+  ]},
+  {name:'💰 供应商结算明细（8行5列）', headers:['单据号','供应商','金额','开票日期','状态'], rows:[
+    ['JS-2026-1101','广州鲜达供应链','45800.00','2026-11-18','已审核'],
+    ['JS-2026-1102','深圳绿源农产品','-500.00','2026-11-19','待审核'],
+    ['JS-2026-1103','东莞佳味食品','12800.00','2026.11.20','待审核'],
+    ['JS-2026-1104','佛山恒信粮油','23400.00','2026-11-21','已付款'],
+    ['JS-2026-1105','珠海海润水产','','2026-11-22','待审核'],
+    ['JS-2026-1106','惠州百味调味','8600.00','2026-11-22','已审核'],
+    ['JS-2026-1102','深圳绿源农产品','-500.00','2026-11-19','待审核'],
+    ['JS-2026-1108','中山隆昌米业','15200.00','2026-11-23','待审核']
+  ]}
+];
+
+var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+var NUM_HINT = ['金额','指数','薪资','数量','单价'];
+var DATE_HINT = ['日期','时间'];
+var LINK_HINT = ['链接','网址','url','URL'];
+var BASE_DATE = '2026-11-30';
+
+/* ---------- 状态 ---------- */
+var S = { headers:null, rows:null, ignored:null, scanned:false, findings:[], fixedLog:[], manualFixed:0 };
+
+/* ---------- 工具 ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function isNumericCol(h){ return NUM_HINT.some(function(k){ return h.indexOf(k)>=0; }); }
+function isDateCol(h){ return DATE_HINT.some(function(k){ return h.indexOf(k)>=0; }); }
+function isLinkCol(h){ return LINK_HINT.some(function(k){ return h.indexOf(k)>=0; }); }
+function log(msg, cls){
+  var el = $('log');
+  var time = new Date().toTimeString().slice(0,8);
+  var div = document.createElement('div');
+  div.innerHTML = '<span class="t-dim">[' + time + ']</span> <span class="' + (cls||'') + '">' + esc(msg) + '</span>';
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ---------- 示例 chip ---------- */
+(function(){
+  var box = $('chips');
+  CHIPS.forEach(function(c, i){
+    var b = document.createElement('div');
+    b.className = 'chip';
+    b.textContent = c.name;
+    b.onclick = function(){ loadChip(i); };
+    box.appendChild(b);
+  });
+})();
+function loadChip(i){
+  var c = CHIPS[i];
+  S.headers = c.headers.slice();
+  S.rows = c.rows.map(function(r){ return r.slice(); });
+  S.ignored = S.rows.map(function(){ return false; });
+  S.scanned = false; S.findings = []; S.fixedLog = []; S.manualFixed = 0;
+  var tsv = c.headers.join('\t') + '\n' + c.rows.map(function(r){ return r.join('\t'); }).join('\n');
+  $('pasteArea').value = tsv;
+  document.querySelectorAll('#chips .chip').forEach(function(el, k){ el.style.background = k===i ? '#c6d6ff' : ''; el.style.fontWeight = k===i ? 700 : 400; });
+  $('dataInfo').textContent = '已载入示例：' + S.rows.length + ' 行 × ' + S.headers.length + ' 列（含埋好的合规问题）';
+  renderCfg();
+  $('banner').className = 'banner'; $('stats').style.display='none'; $('resultArea').style.display='none';
+  log('载入示例「' + c.name + '」：' + S.rows.length + ' 行 × ' + S.headers.length + ' 列');
+}
+
+/* ---------- 解析粘贴 ---------- */
+function parsePaste(){
+  var raw = $('pasteArea').value.replace(/\r/g,'');
+  var lines = raw.split('\n').filter(function(l){ return l.trim() !== ''; });
+  if (!lines.length) return null;
+  var sep = lines[0].indexOf('\t') >= 0 ? '\t' : ',';
+  var grid = lines.map(function(l){ return l.split(sep).map(function(c){ return c.trim(); }); });
+  var headers = grid[0];
+  var rows = grid.slice(1);
+  if (!headers.length || !rows.length) return null;
+  return { headers:headers, rows:rows };
+}
+function importData(){
+  var p = parsePaste();
+  if (!p){
+    $('banner').className = 'banner empty';
+    $('banner').innerHTML = '⚠️ 没解析到数据：请粘贴带表头的表格内容，或点上方示例 chip 一键载入。';
+    $('banner').style.display='flex';
+    return false;
+  }
+  S.headers = p.headers; S.rows = p.rows;
+  S.ignored = p.rows.map(function(){ return false; });
+  S.scanned = false; S.findings = []; S.fixedLog = []; S.manualFixed = 0;
+  $('dataInfo').textContent = '已导入：' + S.rows.length + ' 行 × ' + S.headers.length + ' 列';
+  renderCfg();
+  return true;
+}
+
+/* ---------- 规则配置渲染 ---------- */
+function renderCfg(){
+  if (!S.headers) return;
+  var req = $('reqCols'); req.innerHTML = '';
+  S.headers.forEach(function(h, i){
+    var lab = document.createElement('label');
+    lab.innerHTML = '<input type="checkbox" class="reqCk" checked> ' + esc(h);
+    req.appendChild(lab);
+  });
+  var dup = $('dupCols'); dup.innerHTML = '';
+  S.headers.forEach(function(h, i){
+    var lab = document.createElement('label');
+    lab.innerHTML = '<input type="checkbox" class="dupCk" checked> ' + esc(h);
+    dup.appendChild(lab);
+  });
+}
+
+/* ---------- 规则包过期提示 ---------- */
+function checkExpiry(){
+  var d = $('packExpiry').value;
+  var warn = $('expireWarn');
+  if (!d){ warn.style.display='none'; return; }
+  var today = new Date(); today.setHours(0,0,0,0);
+  var exp = new Date(d + 'T00:00:00');
+  var diff = Math.floor((today - exp) / 86400000);
+  if (diff > 0){
+    warn.style.display = 'block';
+    warn.textContent = '⏰ 规则包已超复核期 ' + diff + ' 天——条款可能过期（字段口径调整 / 平台新规）。建议复核后再作为守门依据，当前仍可扫描。';
+  } else {
+    warn.style.display = 'none';
+  }
+}
+$('packExpiry').addEventListener('change', checkExpiry);
+$('packVer').addEventListener('input', function(){});
+checkExpiry();
+
+/* ---------- 扫描 ---------- */
+function activeRules(){
+  return {
+    r1: $('onR1').checked, r2: $('onR2').checked, r3: $('onR3').checked,
+    r4: $('onR4').checked, r5: $('onR5').checked
+  };
+}
+function scan(){
+  if (!S.headers){ if(!importData()) return; }
+  if (!S.rows.length){
+    $('banner').className='banner empty';
+    $('banner').innerHTML='⚠️ 数据为 0 行：请粘贴带表头的内容，或点示例 chip 载入。';
+    $('banner').style.display='flex';
+    return;
+  }
+  checkExpiry();
+  var R = activeRules();
+  var minV = parseFloat($('minVal').value); var maxV = parseFloat($('maxVal').value);
+  var reqSet = Array.prototype.slice.call(document.querySelectorAll('.reqCk')).map(function(c,i){ return c.checked ? i : -1; }).filter(function(i){ return i>=0; });
+  var dupSet = Array.prototype.slice.call(document.querySelectorAll('.dupCk')).map(function(c,i){ return c.checked ? i : -1; }).filter(function(i){ return i>=0; });
+  var F = []; // findings
+  function add(rowIdx, rule, level, col, evi, advice, fixType){
+    F.push({ row: rowIdx + 2, rowIdx: rowIdx, rule: rule, level: level, col: col, evi: evi, advice: advice, fixType: fixType, fixed: false });
+  }
+  var seen = {};
+  var enabled = [R.r1,R.r2,R.r3,R.r4,R.r5].filter(Boolean).length;
+
+  S.rows.forEach(function(row, ri){
+    if (S.ignored[ri]) return;
+    // R1 必填
+    if (R.r1){
+      reqSet.forEach(function(ci){
+        var h = S.headers[ci]; var v = (row[ci] || '').trim();
+        if (v === ''){
+          add(ri, 'R1', 'BLOCK', h, '「' + h + '」为空', '补录「' + h + '」后复扫', 'missing:' + ci);
+        }
+      });
+    }
+    // R2 日期格式
+    if (R.r2){
+      S.headers.forEach(function(h, ci){
+        if (!isDateCol(h)) return;
+        var v = (row[ci] || '').trim();
+        if (v === '') return;
+        if (!DATE_RE.test(v)) add(ri, 'R2', 'BLOCK', h, '「' + v + '」不是 YYYY-MM-DD', '统一改为 YYYY-MM-DD（如 ' + BASE_DATE + '）', 'date:' + ci);
+      });
+    }
+    // R3 重复行
+    if (R.r3 && dupSet.length){
+      var key = dupSet.map(function(ci){ return (row[ci]||'').trim(); }).join('\u0001');
+      if (seen[key] !== undefined){
+        add(ri, 'R3', 'BLOCK', dupSet.map(function(ci){ return S.headers[ci]; }).join('+'),
+          '与第 ' + (seen[key] + 2) + ' 行关键列完全相同', '后出现的重复行：并入首行后忽略本行', 'dup');
+      } else {
+        seen[key] = ri;
+      }
+    }
+    // R4 数值
+    if (R.r4){
+      S.headers.forEach(function(h, ci){
+        if (!isNumericCol(h)) return;
+        var v = (row[ci] || '').trim();
+        if (v === '') return;
+        var n = parseFloat(v);
+        if (isNaN(n) || !isFinite(n)){
+          add(ri, 'R4', 'BLOCK', h, '「' + v + '」不是有效数字', '修正为数字', 'num:' + ci);
+        } else if (!isNaN(minV) && n < minV){
+          add(ri, 'R4', 'BLOCK', h, '数值 ' + v + ' 低于最小值 ' + minV, '修正到允许范围内并复核来源', 'clampmin:' + ci);
+        } else if (!isNaN(maxV) && n > maxV){
+          add(ri, 'R4', 'BLOCK', h, '数值 ' + v + ' 超过最大值 ' + maxV, '修正到允许范围内并复核来源', 'clampmax:' + ci);
+        }
+      });
+    }
+    // R5 链接
+    if (R.r5){
+      S.headers.forEach(function(h, ci){
+        if (!isLinkCol(h)) return;
+        var v = (row[ci] || '').trim();
+        if (v === '') return;
+        if (!/^https?:\/\//.test(v)) add(ri, 'R5', 'WARN', h, '「' + v.slice(0,40) + '」非 http(s):// 开头', '修正链接协议（提醒不拦截）', 'link:' + ci);
+      });
+    }
+  });
+
+  S.findings = F; S.scanned = true;
+  renderResult();
+  var blocks = F.filter(function(f){ return f.level==='BLOCK'; }).length;
+  var warns = F.filter(function(f){ return f.level==='WARN'; }).length;
+  log('守门扫描完成：' + activeRows() + ' 行有效数据，启用规则 ' + enabled + '/5，拦截 ' + blocks + ' 项，提醒 ' + warns + ' 项', blocks ? 't-red' : 't-green');
+  log('硬结论：' + (blocks ? '⛔ BLOCKED —— 存在不合规行，禁止进入下一环节' : '✅ CLEAR —— 机扫项全部通过' + (warns ? '，另有 ' + warns + ' 条提醒需人工确认' : '')), blocks ? 't-red' : 't-green');
+}
+
+function activeRows(){ var n=0; S.rows.forEach(function(_,i){ if(!S.ignored[i]) n++; }); return n; }
+
+/* ---------- 结果渲染 ---------- */
+function renderResult(){
+  var F = S.findings;
+  var blocks = F.filter(function(f){ return f.level==='BLOCK' && !f.fixed; });
+  var warns = F.filter(function(f){ return f.level==='WARN' && !f.fixed; });
+  var fixedCnt = S.fixedLog.length;
+
+  // 横幅
+  var b = $('banner');
+  if (!S.scanned){ b.className='banner'; b.style.display='none'; }
+  else if (blocks.length){
+    b.className = 'banner blocked'; b.style.display='flex';
+    b.innerHTML = '⛔ BLOCKED：' + blocks.length + ' 项不合规，禁止进入下一环节<div class="sub">逐条「按建议修复」或改规则后重新扫描，全部清零才能放行（CLEAR 不保证内容全对，只保证机扫项全过）</div>';
+  } else {
+    b.className = 'banner clear'; b.style.display='flex';
+    b.innerHTML = '✅ CLEAR：机扫项全部通过' + (warns.length ? '，另有 ' + warns.length + ' 条提醒（WARN 不拦截）需人工确认' : '') + (fixedCnt ? '，本轮修复 ' + fixedCnt + ' 项' : '') + '<div class="sub">诚实边界：CLEAR 只代表规则包能扫的都过了，内容准确性仍要看「人工核对清单」</div>';
+  }
+
+  // 统计
+  var st = $('stats'); st.style.display='grid';
+  var manDone = Array.prototype.slice.call(document.querySelectorAll('.manChk')).filter(function(c){return c.checked;}).length;
+  var ruleCnt = [ $('onR1').checked,$('onR2').checked,$('onR3').checked,$('onR4').checked,$('onR5').checked].filter(Boolean).length;
+  var cards = [
+    {v:activeRows(), k:'有效数据行', c:''},
+    {v:blocks.length, k:'拦截项 BLOCK', c: blocks.length?'red':'green'},
+    {v:warns.length, k:'提醒项 WARN', c: warns.length?'orange':''},
+    {v:ruleCnt + '/5', k:'启用规则数', c:'purple'},
+    {v:manDone + '/3', k:'人工核对进度', c:''}
+  ];
+  st.innerHTML = cards.map(function(c){ return '<div class="stat ' + c.c + '"><div class="v">' + c.v + '</div><div class="k">' + c.k + '</div></div>'; }).join('');
+
+  // 明细表：现存问题 + 已修复历史
+  var thead = $('dtlTable').tHead, tbody = $('dtlTable').tBodies[0];
+  thead.innerHTML = '<tr><th>行号</th><th>规则</th><th>级别</th><th>字段</th><th>问题证据</th><th>修复建议</th><th>状态</th></tr>';
+  tbody.innerHTML = '';
+  function rowHtml(f, isHist, isIgnoredHist){
+    var tr = document.createElement('tr');
+    tr.className = (isHist || isIgnoredHist) ? 'ignrow' : (f.level==='BLOCK' ? 'blockrow' : 'warnrow');
+    var status = isIgnoredHist ? '<span class="pill ig">已并入</span>'
+      : isHist ? '<span class="pill ok">已修复</span>'
+      : (f.level==='BLOCK' ? '<span class="pill b">待处理</span>' : '<span class="pill w">提醒</span>');
+    var fixBtn = (!isHist && !isIgnoredHist && f.level==='BLOCK')
+      ? ' <button class="btn small fix" data-fix="' + f._idx + '">按建议修复</button>' : '';
+    tr.innerHTML = '<td>第 ' + f.row + ' 行</td><td><b>' + f.rule + '</b></td>'
+      + '<td>' + (f.level==='BLOCK' ? '<span class="pill b">BLOCK</span>' : '<span class="pill w">WARN</span>') + '</td>'
+      + '<td>' + esc(f.col) + '</td><td class="evi">' + esc(f.evi) + '</td>'
+      + '<td>' + esc(f.advice) + fixBtn + '</td><td>' + status + '</td>';
+    return tr;
+  }
+  var activeList = F.filter(function(f){ return !S.ignored[f.rowIdx]; });
+  var ignoredRows = {};
+  F.forEach(function(f){ if (S.ignored[f.rowIdx]) ignoredRows[f.row] = true; });
+  Object.keys(ignoredRows).forEach(function(r){
+    var first = F.filter(function(f){ return String(f.row)===r; })[0];
+    tbody.appendChild(rowHtml({row:first.row, rule:'R3', level:'BLOCK', col:first.col, evi:'重复行已并入首行，本行 ' + F.filter(function(f){return String(f.row)===r;}).length + ' 项问题一并关闭', advice:'—'}, false, true));
+  });
+  activeList.forEach(function(f){ f._idx = F.indexOf(f); tbody.appendChild(rowHtml(f, false, false)); });
+  S.fixedLog.forEach(function(f){ tbody.appendChild(rowHtml(f, true, false)); });
+  if (!activeList.length && !S.fixedLog.length){
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--ink2);padding:18px">没有发现任何问题——但请别高兴太早，先过一遍右侧人工核对清单。</td></tr>';
+  }
+
+  $('resultArea').style.display = 'grid';
+  // 修复按钮事件
+  tbody.querySelectorAll('[data-fix]').forEach(function(btn){
+    btn.onclick = function(){ applyFix(parseInt(btn.getAttribute('data-fix'), 10)); };
+  });
+}
+
+/* ---------- 修复 ---------- */
+function syncPaste(){
+  if (!S.headers) return;
+  $('pasteArea').value = S.headers.join('\t') + '\n' + S.rows.map(function(r){ return r.join('\t'); }).join('\n');
+}
+function applyFix(fi){
+  var f = S.findings[fi];
+  if (!f || f.fixed) return;
+  var parts = f.fixType.split(':');
+  var ci = parts.length > 1 ? parseInt(parts[1], 10) : -1;
+  var row = S.rows[f.rowIdx];
+  var action;
+  switch (parts[0]){
+    case 'missing':
+      row[ci] = isDateCol(S.headers[ci]) ? BASE_DATE : (isLinkCol(S.headers[ci]) ? 'https://example.com/待补录' : (isNumericCol(S.headers[ci]) ? '0' : '待补录'));
+      action = '补录为「' + row[ci] + '」';
+      break;
+    case 'date': row[ci] = BASE_DATE; action = '改为「' + BASE_DATE + '」'; break;
+    case 'dup': action = '并入首行忽略'; break;
+    case 'num': row[ci] = '0'; action = '修正为「0」'; break;
+    case 'clampmin': row[ci] = String($('minVal').value); action = '压到最小值「' + row[ci] + '」并请复核来源'; break;
+    case 'clampmax': row[ci] = String($('maxVal').value); action = '压到最大值「' + row[ci] + '」并请复核来源'; break;
+    case 'link': row[ci] = 'https://' + row[ci].replace(/^https?:\/\//,'').replace(/^htp:\/\//,''); action = '协议修正为 https://'; break;
+  }
+  f.fixed = true;
+  if (parts[0] === 'dup'){
+    // 重复行整行并入：该行所有现存问题一并记入修复历史
+    S.findings.forEach(function(o){
+      if (o.rowIdx === f.rowIdx){
+        o.fixed = true;
+        S.fixedLog.push({row:o.row, rule:o.rule, level:o.level, col:o.col, evi:o.evi, advice:'随重复行并入首行一并关闭'});
+      }
+    });
+    S.ignored[f.rowIdx] = true;
+    log('第' + f.row + '行已并入首行，行内问题一并关闭', 't-green');
+  } else {
+    S.fixedLog.push({row:f.row, rule:f.rule, level:f.level, col:f.col, evi:f.evi, advice:'已修复：' + action});
+    log('已修复 第' + f.row + '行 ' + f.rule + '「' + f.col + '」：' + action, 't-green');
+  }
+  syncPaste();
+  scan();
+}
+
+/* ---------- 人工清单 ---------- */
+document.querySelectorAll('.manChk').forEach(function(c){
+  c.addEventListener('change', function(){
+    var done = Array.prototype.slice.call(document.querySelectorAll('.manChk')).filter(function(x){return x.checked;}).length;
+    $('manProg').textContent = '人工核对 ' + done + '/3' + (done===3 ? ' ✅ 三件都过了' : '');
+    if (S.scanned) renderResult();
+    log('人工核对项更新：' + done + '/3', done===3 ? 't-green' : '');
+  });
+});
+
+/* ---------- 导出 ---------- */
+function reportRows(){
+  var out = [];
+  S.findings.forEach(function(f){
+    if (S.ignored[f.rowIdx]) return;
+    out.push([ '第'+f.row+'行', f.rule, f.level, f.col, f.evi, f.advice,
+      f.fixed ? '已修复' : (f.level==='BLOCK' ? '待处理' : '提醒') ]);
+  });
+  S.fixedLog.forEach(function(f){
+    out.push([ '第'+f.row+'行', f.rule, f.level, f.col, f.evi, f.advice, '已修复' ]);
+  });
+  return out;
+}
+$('btnCsv').onclick = function(){
+  if (!S.scanned){ log('尚未扫描，先点「开始守门扫描」', 't-orange'); return; }
+  var head = ['行号','规则','级别','字段','问题证据','修复建议','状态'];
+  var lines = [head.join(',')].concat(reportRows().map(function(r){
+    return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(',');
+  }));
+  var blob = new Blob(['\uFEFF' + lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '表格守门报告.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  log('守门报告 CSV 已导出（' + reportRows().length + ' 条记录，带 BOM）', 't-green');
+};
+$('btnCopy').onclick = function(){
+  if (!S.scanned){ log('尚未扫描，先点「开始守门扫描」', 't-orange'); return; }
+  var blocks = S.findings.filter(function(f){return f.level==='BLOCK' && !f.fixed;}).length;
+  var warns = S.findings.filter(function(f){return f.level==='WARN' && !f.fixed;}).length;
+  var txt = '【表格合规守门器】规则包 v' + $('packVer').value + '\n结论：' + (blocks ? '⛔ BLOCKED（' + blocks + ' 项待处理）' : '✅ CLEAR') + '\n'
+    + '有效行 ' + activeRows() + '，拦截 ' + blocks + '，提醒 ' + warns + '，启用规则 ' + [ $('onR1').checked,$('onR2').checked,$('onR3').checked,$('onR4').checked,$('onR5').checked].filter(Boolean).length + '/5\n'
+    + '明细：\n' + reportRows().map(function(r){ return r.join(' | '); }).join('\n');
+  var done = function(){ log('守门摘要已复制到剪贴板', 't-green'); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); });
+  } else { fallbackCopy(txt); done(); }
+};
+function fallbackCopy(txt){
+  var ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+/* ---------- 顶部按钮 ---------- */
+$('btnScan').onclick = function(){ importData(); scan(); };
+$('btnClear').onclick = function(){
+  $('pasteArea').value = ''; S.headers = null; S.rows = null; S.scanned = false; S.findings = []; S.fixedLog = [];
+  document.querySelectorAll('#chips .chip').forEach(function(el){ el.style.background=''; el.style.fontWeight=400; });
+  $('dataInfo').textContent = '';
+  $('banner').className='banner'; $('banner').style.display='none';
+  $('stats').style.display='none'; $('resultArea').style.display='none';
+  $('log').textContent = '等待导入数据…';
+  log('已清空数据与结果');
+};
+</script>
+</body>
+</html>
