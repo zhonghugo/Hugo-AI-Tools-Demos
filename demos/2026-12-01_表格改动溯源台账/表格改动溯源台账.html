@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表格改动溯源台账</title>
+<style>
+  :root{--ink:#1c2330;--sub:#5b6472;--line:#e3e7ee;--bg:#f4f6fa;--card:#ffffff;--pri:#2f5fd7;--pri-dk:#24499f;--red:#c93434;--redbg:#fdeeee;--yel:#9a6b00;--yelbg:#fff7e0;--grn:#1e7d3c;--grnbg:#e9f6ec;--blu:#2456b8;--blubg:#eaf1fd;--grybg:#f0f2f6;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;padding:20px 16px 40px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:14px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{padding:7px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);cursor:pointer;font-size:13px;color:var(--sub);transition:.15s}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  #banner{padding:12px 16px;border-radius:10px;margin-bottom:14px;font-weight:600;font-size:14px}
+  #banner.bad{background:var(--redbg);color:var(--red);border:1px solid #f0c4c4}
+  #banner.good{background:var(--grnbg);color:var(--grn);border:1px solid #bfe3c9}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat .v{font-size:20px;font-weight:700}
+  .stat .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .split{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:14px;align-items:start}
+  .split .card{min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{font-size:15px;margin-bottom:10px}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px}
+  .tableWrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:var(--grybg);padding:7px 9px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+  td{padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+  #grid td.ed{cursor:pointer}
+  #grid td.ed:hover{background:var(--blubg)}
+  #grid td.sel{outline:2px solid var(--pri);outline-offset:-2px;background:var(--blubg)}
+  #grid td.cellRed{box-shadow:inset 3px 0 0 var(--red)}
+  #grid td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .lbl{font-size:12px;color:var(--sub);margin:10px 0 4px}
+  .lbl:first-child{margin-top:0}
+  input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+  input[type=text]:focus,select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+  .btn{display:inline-block;padding:9px 16px;border:none;border-radius:8px;background:var(--pri);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--pri-dk)}
+  .btn.ghost{background:var(--grybg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .btn.sm{padding:4px 10px;font-size:12px;border-radius:6px}
+  .btn.warn{background:var(--red)}
+  .btn.warn:hover{background:#a52828}
+  .btn.ok{background:var(--grn)}
+  .btn.ok:hover{background:#16632f}
+  .rowBtns{display:flex;gap:10px;margin-top:12px}
+  #editErr{color:var(--red);font-size:12px;margin-top:8px;min-height:16px;font-weight:600}
+  #pctHint{font-size:12px;color:var(--blu);margin-top:6px;min-height:16px;font-weight:600}
+  .rules{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
+  .rules .lbl{margin-top:8px}
+  .mini{font-size:11px;color:var(--sub);margin-top:6px}
+  .filters{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .filters select{width:auto;min-width:130px;padding:6px 8px;font-size:12px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+  .t-green{background:var(--grnbg);color:var(--grn)}
+  .t-yellow{background:var(--yelbg);color:var(--yel)}
+  .t-red{background:var(--redbg);color:var(--red)}
+  .t-pending{background:var(--yelbg);color:var(--yel)}
+  .t-rejected{background:var(--grybg);color:var(--sub)}
+  #detail td{white-space:normal}
+  .arrow{color:var(--sub)}
+  .newV{font-weight:700}
+  .histItem{padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .histItem:last-child{border-bottom:none}
+  .histItem .t{color:var(--sub);font-size:12px;margin-right:8px}
+  .empty{color:var(--sub);font-size:13px;padding:8px 0}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;display:none;z-index:99}
+  @media (max-width:760px){
+    .split{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    body{padding:14px 10px 30px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>表格改动溯源台账</h1>
+  <div class="sub">灵感来源：AWS Quick Sheets「Agent 光标可见 + 改动带来源」——每一次改动都记录 <b>谁改的 / 改了哪个单元格 / 依据什么来源</b>，Agent 越权限线先待人工确认，无依据改动必须补录依据后才能闭环。示例数据已固化，可直接点击体验。</div>
+  <div class="chips" id="chips"></div>
+  <div id="banner"></div>
+  <div class="stats" id="stats"></div>
+  <div class="split">
+    <div class="card">
+      <h2>表格本体（点击单元格编辑 / 查看历史）</h2>
+      <div class="tableWrap"><table id="grid"></table></div>
+      <div class="hint">💡 左侧红条 = 该格存在无依据改动；灰色表头列（科目/明细）为身份列不可编辑。改动值先按风控规则分级，Agent 超权限线的改动<b>不直接生效</b>，进入待确认队列。</div>
+    </div>
+    <div class="card">
+      <h2>编辑卡</h2>
+      <div id="editPanel"><div class="empty">← 点击左侧表格中任一可编辑单元格开始</div></div>
+      <div class="rules">
+        <h2 style="font-size:14px">风控规则</h2>
+        <div class="lbl">① 单格改动幅度预警线（%，绝对值）</div>
+        <input type="text" id="rBand" value="20">
+        <div class="lbl">② Agent 单格改动权限线（¥，绝对差额，超线转人工）</div>
+        <input type="text" id="rPerm" value="50000">
+        <div class="lbl">③ 依据必填（来源选「无依据」→ 高风险，须补录后闭环）</div>
+        <div class="mini">规则调整仅影响之后的新改动，历史记录不重算。</div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <h2>溯源明细（审计日志）</h2>
+    <div class="filters">
+      <select id="fWho"><option value="all">全部修改人</option></select>
+      <select id="fRisk">
+        <option value="all">全部风险级</option>
+        <option value="green">🟢 正常</option>
+        <option value="yellow">🟡 越线</option>
+        <option value="red">🔴 无依据</option>
+        <option value="pending">⏳ 待确认</option>
+        <option value="rejected">🚫 已驳回</option>
+      </select>
+      <span id="fCount" style="font-size:12px;color:var(--sub);align-self:center"></span>
+    </div>
+    <div class="tableWrap"><table id="detail"></table></div>
+  </div>
+  <div class="card">
+    <h2>单元格历史链（点击表格单元格查看）</h2>
+    <div id="cellHist"><div class="empty">尚未选中单元格</div></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnCsv">导出审计 CSV</button>
+    <button class="btn ghost" id="btnCopy">复制摘要</button>
+    <button class="btn ghost" id="btnReset">重置本场景</button>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+var WHO=[{id:'me',label:'本人（洪）'},{id:'a1',label:'Agent·数采助手'},{id:'a2',label:'Agent·预算测算器'},{id:'a3',label:'Agent·汇报整理员'}];
+var SRC=['ERP 12月账套','上期实际数','部门申报单','市场同比数据','人工估算','无依据'];
+var SCEN=[
+ {name:'12月部门预算表',tag:'预算',
+  cols:['科目','明细','10月实际(¥)','11月预算(¥)','12月预算(¥)','负责人','备注'],num:[2,3,4],
+  rows:[
+   ['市场推广','双12活动投放',182000,150000,150000,'王倩','含直播投流'],
+   ['人力外包','客服坐席外包',96000,96000,102000,'李强','12月临时扩容2人'],
+   ['物流仓储','仓租+配送',123400,118000,118000,'赵敏','含年货节备仓'],
+   ['系统软件','SaaS订阅',15800,15800,15800,'本人','年付已锁价'],
+   ['差旅费','客户拜访',21400,20000,18000,'王倩',''],
+   ['培训费','团队认证',8000,8000,12000,'李强','新增AI工具认证']],
+  seeds:[
+   {r:0,c:4,old:150000,nw:202500,who:'a2',src:'无依据',risk:'red',status:'done',ts:'12-01 08:47'},
+   {r:2,c:4,old:118000,nw:186000,who:'a2',src:'ERP 12月账套',risk:'pending',status:'pending',ts:'12-01 09:12'},
+   {r:4,c:6,old:'',nw:'压缩非必要出差',who:'me',src:'部门申报单',risk:'green',status:'done',ts:'12-01 09:20'}]},
+ {name:'销售结算明细表',tag:'结算',
+  cols:['客户','项目','合同额(¥)','已回款(¥)','应收余额(¥)','账龄','负责人','备注'],num:[2,3,4],
+  rows:[
+   ['华南连锁','门店系统二期',480000,150000,330000,'30天内','王倩','按里程碑收款'],
+   ['华东制造','数据看板项目',268000,80000,188000,'31-60天','李强','尾款待验收'],
+   ['西南零售','RPA流程外包',156000,156000,0,'已结清','赵敏','续约谈判中'],
+   ['北方物流','接口开发',98000,40000,58000,'31-60天','王倩',''],
+   ['港资贸易','小程序商城',132000,66000,66000,'60天以上','李强','风险客户']],
+  seeds:[
+   {r:1,c:2,old:268000,nw:402000,who:'a1',src:'无依据',risk:'red',status:'done',ts:'12-01 08:52'},
+   {r:0,c:3,old:150000,nw:210000,who:'a2',src:'ERP 12月账套',risk:'pending',status:'pending',ts:'12-01 09:05'},
+   {r:3,c:7,old:'',nw:'已对账，等待回款',who:'me',src:'部门申报单',risk:'green',status:'done',ts:'12-01 09:18'}]},
+ {name:'项目成本台账',tag:'成本',
+  cols:['项目','阶段','人力成本(¥)','采购成本(¥)','其他(¥)','负责人','备注'],num:[2,3,4],
+  rows:[
+   ['预算中台','开发',158000,45000,12000,'本人','核心项目'],
+   ['岗位雷达','测试',42000,8000,3000,'本人',''],
+   ['Demo流水线','运行',96000,22000,5000,'本人','每日自动产出'],
+   ['RPA试点','验收',68000,31000,8000,'王倩',''],
+   ['数据迁移','收尾',35000,9000,2000,'赵敏','']],
+  seeds:[
+   {r:2,c:2,old:96000,nw:158000,who:'a2',src:'无依据',risk:'red',status:'done',ts:'12-01 08:58'},
+   {r:0,c:3,old:45000,nw:120000,who:'a1',src:'上期实际数',risk:'pending',status:'pending',ts:'12-01 09:09'},
+   {r:3,c:6,old:'',nw:'阶段验收通过',who:'me',src:'部门申报单',risk:'green',status:'done',ts:'12-01 09:22'}]}
+];
+var RISKL={green:'🟢 正常',yellow:'🟡 越线',red:'🔴 无依据',pending:'⏳ 待确认',rejected:'🚫 已驳回'};
+var STATL={done:'已生效',pending:'待确认',rejected:'已驳回'};
+var st={scen:0,rows:null,recs:[],seq:0,bandPct:20,permLine:50000,sel:null,fixing:null,fWho:'all',fRisk:'all'};
+function $id(x){return document.getElementById(x)}
+function isNum(c){return SCEN[st.scen].num.indexOf(c)>=0}
+function fmtV(c,v){if(isNum(c))return '¥'+Number(v).toLocaleString('zh-CN');return v===''?'(空)':String(v)}
+function colL(c){var s='';c++;while(c>0){var m=(c-1)%26;s=String.fromCharCode(65+m)+s;c=Math.floor((c-1)/26)}return s}
+function cellId(r,c){return colL(c)+(r+2)}
+function dispD(r,c,v){return isNum(c)?fmtV(c,v):(v===''?'(空)':v)}
+function nowTs(){var d=new Date();function p(n){return (n<10?'0':'')+n}return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())}
+function whoLabel(id){for(var i=0;i<WHO.length;i++)if(WHO[i].id===id)return WHO[i].label;return id}
+function loadChip(i){
+  st.scen=i;st.rows=JSON.parse(JSON.stringify(SCEN[i].rows));st.recs=[];st.seq=0;
+  st.sel=null;st.fixing=null;st.fWho='all';st.fRisk='all';
+  SCEN[i].seeds.forEach(function(s){
+    st.seq++;
+    st.recs.push({id:st.seq,ts:s.ts,r:s.r,c:s.c,oldRaw:s.old,newRaw:s.nw,who:s.who,src:s.src,risk:s.risk,status:s.status,note:''});
+    if(s.status==='done'&&s.risk!=='red')st.rows[s.r][s.c]=s.nw;
+    if(s.status==='done'&&s.risk==='red')st.rows[s.r][s.c]=s.nw;
+  });
+  $id('fWho').value='all';$id('fRisk').value='all';
+  renderAll();
+}
+function renderChips(){
+  var h='';SCEN.forEach(function(s,i){h+='<button class="chip'+(i===st.scen?' on':'')+'" data-i="'+i+'">'+s.tag+'｜'+s.name+'</button>'});
+  $id('chips').innerHTML=h;
+  Array.prototype.forEach.call($id('chips').children,function(el){el.onclick=function(){loadChip(+el.getAttribute('data-i'))}});
+}
+function renderGrid(){
+  var sc=SCEN[st.scen],h='<thead><tr>';
+  sc.cols.forEach(function(c){h+='<th>'+c+'</th>'});
+  h+='</tr></thead><tbody>';
+  st.rows.forEach(function(row,r){
+    h+='<tr>';
+    row.forEach(function(v,c){
+      var cls=[];
+      if(c>=2)cls.push('ed');
+      if(isNum(c))cls.push('num');
+      if(st.sel&&st.sel.r===r&&st.sel.c===c)cls.push('sel');
+      if(st.recs.some(function(x){return x.r===r&&x.c===c&&x.risk==='red'&&x.status==='done'}))cls.push('cellRed');
+      h+='<td class="'+cls.join(' ')+'" data-r="'+r+'" data-c="'+c+'">'+(isNum(c)?fmtV(c,v):(v===''?'<span style="color:var(--sub)">—</span>':v))+'</td>';
+    });
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  $id('grid').innerHTML=h;
+  Array.prototype.forEach.call($id('grid').querySelectorAll('td.ed'),function(td){
+    td.onclick=function(){openEdit(+td.getAttribute('data-r'),+td.getAttribute('data-c'))};
+  });
+  Array.prototype.forEach.call($id('grid').querySelectorAll('td:not(.ed)'),function(td){
+    td.onclick=function(){showHist(+td.getAttribute('data-r'),+td.getAttribute('data-c'))};
+  });
+}
+function openEdit(r,c){
+  st.sel={r:r,c:c};st.fixing=null;
+  showHist(r,c);renderGrid();renderEdit();
+}
+function renderEdit(){
+  if(!st.sel){$id('editPanel').innerHTML='<div class="empty">← 点击左侧表格中任一可编辑单元格开始</div>';return}
+  var r=st.sel.r,c=st.sel.c,old=st.rows[r][c];
+  var whoH='';WHO.forEach(function(w){whoH+='<option value="'+w.id+'">'+w.label+'</option>'});
+  var srcH='';SRC.forEach(function(s){srcH+='<option value="'+s+'">'+s+'</option>'});
+  $id('editPanel').innerHTML=
+   '<div style="background:var(--grybg);border-radius:8px;padding:9px 12px;margin-bottom:4px;font-size:13px">'+
+   '单元格 <b>'+cellId(r,c)+'</b> · 字段 <b>'+SCEN[st.scen].cols[c]+'</b><br>旧值：<b>'+dispD(r,c,old)+'</b></div>'+
+   '<div class="lbl">新值'+(isNum(c)?'（数值，元）':'')+'</div><input type="text" id="eNew" placeholder="输入新值">'+
+   '<div id="pctHint"></div>'+
+   '<div class="lbl">修改人</div><select id="eWho">'+whoH+'</select>'+
+   '<div class="lbl">依据来源（必选，无依据将标红）</div><select id="eSrc">'+srcH+'</select>'+
+   '<div class="rowBtns"><button class="btn" id="eSubmit">提交改动</button><button class="btn ghost" id="eCancel">取消</button></div>'+
+   '<div id="editErr"></div>';
+  $id('eNew').oninput=function(){
+    var v=this.value,n=parseFloat(v.replace(/[^0-9.\-]/g,''));
+    if(isNum(c)&&!isNaN(n)&&old!==0){
+      var pct=(n-old)/Math.abs(old)*100;
+      $id('pctHint').textContent='改动幅度 '+(pct>=0?'+':'')+pct.toFixed(1)+'%'+(Math.abs(pct)>st.bandPct?'（超预警线 '+st.bandPct+'%，将标黄）':'');
+    }else $id('pctHint').textContent='';
+  };
+  $id('eSubmit').onclick=submitEdit;
+  $id('eCancel').onclick=function(){st.sel=null;renderGrid();renderEdit();$id('cellHist').innerHTML='<div class="empty">尚未选中单元格</div>'};
+}
+function submitEdit(){
+  var r=st.sel.r,c=st.sel.c,old=st.rows[r][c];
+  var raw=$id('eNew').value.trim(),who=$id('eWho').value,src=$id('eSrc').value,err='';
+  var nv;
+  if(isNum(c)){
+    nv=parseFloat(raw.replace(/[^0-9.\-]/g,''));
+    if(raw===''||isNaN(nv))err='新值不能为空，且必须是数值';
+    else if(nv===old)err='新值与旧值相同，无需改动';
+  }else{
+    nv=raw;
+    if(nv===String(old))err='新值与旧值相同，无需改动';
+  }
+  if(err){$id('editErr').textContent='⚠️ '+err;return}
+  var risk='green',status='done';
+  if(src==='无依据'){risk='red';status='done'}
+  else if(who!=='me'&&isNum(c)&&Math.abs(nv-old)>st.permLine){risk='pending';status='pending'}
+  else if(isNum(c)&&old!==0&&Math.abs(nv-old)/Math.abs(old)*100>st.bandPct){risk='yellow'}
+  st.seq++;
+  st.recs.push({id:st.seq,ts:nowTs(),r:r,c:c,oldRaw:old,newRaw:nv,who:who,src:src,risk:risk,status:status,note:''});
+  if(status==='done')st.rows[r][c]=nv;
+  var msg=status==='pending'?'已提交，金额超 Agent 权限线 ¥'+st.permLine.toLocaleString('zh-CN')+'，待人工确认':(risk==='red'?'已提交，无依据改动已标红，须补录依据':'改动已生效并留痕');
+  toast(msg);st.sel={r:r,c:c};
+  renderAll();showHist(r,c);
+}
+function actApprove(id){
+  var rec=findRec(id);if(!rec)return;
+  rec.status='done';rec.risk='yellow';rec.note='越线已批准';
+  st.rows[rec.r][rec.c]=rec.newRaw;
+  toast('已批准，改动生效并按越线留痕');renderAll();
+}
+function actReject(id){
+  var rec=findRec(id);if(!rec)return;
+  rec.status='rejected';rec.risk='rejected';rec.note='人工驳回，表格值保持旧值';
+  toast('已驳回，表格保持旧值');renderAll();
+}
+function actFix(id){
+  st.fixing=id;renderDetail();
+  var sel=$id('fixSel');
+  if(sel)sel.onchange=function(){};$id('fixGo').onclick=function(){
+    var rec=findRec(id),v=$id('fixSel').value;
+    if(v==='无依据'){$id('fixErr').textContent='⚠️ 补录依据不能仍选「无依据」';return}
+    rec.src=v;rec.risk='green';rec.status='done';rec.note='依据已补录：'+v;
+    st.fixing=null;toast('依据已补录，风险降为正常');renderAll();
+  };
+}
+function findRec(id){for(var i=0;i<st.recs.length;i++)if(st.recs[i].id===id)return st.recs[i];return null}
+function filtered(){
+  return st.recs.filter(function(x){
+    return (st.fWho==='all'||x.who===st.fWho)&&(st.fRisk==='all'||x.risk===st.fRisk);
+  });
+}
+function renderDetail(){
+  var whoH='<option value="all">全部修改人</option>';
+  WHO.forEach(function(w){whoH+='<option value="'+w.id+'"'+(st.fWho===w.id?' selected':'')+'>'+w.label+'</option>'});
+  $id('fWho').innerHTML=whoH;$id('fRisk').value=st.fRisk;
+  var fs=filtered();
+  $id('fCount').textContent='共 '+fs.length+' / '+st.recs.length+' 条';
+  var h='<thead><tr><th>时间</th><th>单元格</th><th>旧值 → 新值</th><th>修改人</th><th>依据</th><th>风险/状态</th><th>操作</th></tr></thead><tbody>';
+  if(!fs.length)h+='<tr><td colspan="7" class="empty">无匹配记录</td></tr>';
+  fs.forEach(function(x){
+    var ops='';
+    if(x.status==='pending')ops='<button class="btn sm ok" data-a="ap" data-id="'+x.id+'">批准</button> <button class="btn sm warn" data-a="rj" data-id="'+x.id+'">驳回</button>';
+    else if(x.risk==='red'&&x.status==='done')ops='<button class="btn sm" data-a="fx" data-id="'+x.id+'">补依据</button>';
+    else ops='<span style="color:var(--sub);font-size:12px">—</span>';
+    h+='<tr><td>'+x.ts+'</td><td>'+cellId(x.r,x.c)+'</td><td>'+dispD(x.r,x.c,x.oldRaw)+' <span class="arrow">→</span> <span class="newV">'+dispD(x.r,x.c,x.newRaw)+'</span></td><td>'+whoLabel(x.who)+'</td><td>'+x.src+(x.note?'<br><span style="color:var(--blu);font-size:11px">'+x.note+'</span>':'')+'</td><td><span class="tag t-'+x.risk+'">'+RISKL[x.risk]+'</span><br><span style="font-size:11px;color:var(--sub)">'+STATL[x.status]+'</span></td><td>'+ops+'</td></tr>';
+    if(st.fixing===x.id){
+      var srcH='';SRC.forEach(function(s){srcH+='<option value="'+s+'">'+s+'</option>'});
+      h+='<tr><td colspan="7" style="background:var(--grybg)"><b style="font-size:12px">补录依据：</b><select id="fixSel" style="width:auto;min-width:180px">'+srcH+'</select> <button class="btn sm" id="fixGo">确认补录</button> <span id="fixErr" style="color:var(--red);font-size:12px;font-weight:600"></span></td></tr>';
+    }
+  });
+  h+='</tbody>';
+  $id('detail').innerHTML=h;
+  Array.prototype.forEach.call($id('detail').querySelectorAll('button[data-a]'),function(b){
+    b.onclick=function(){
+      var id=+b.getAttribute('data-id'),a=b.getAttribute('data-a');
+      if(a==='ap')actApprove(id);else if(a==='rj')actReject(id);else actFix(id);
+    };
+  });
+  $id('fWho').onchange=function(){st.fWho=this.value;st.fixing=null;renderDetail()};
+  $id('fRisk').onchange=function(){st.fRisk=this.value;st.fixing=null;renderDetail()};
+}
+function showHist(r,c){
+  var list=st.recs.filter(function(x){return x.r===r&&x.c===c});
+  var h='单元格 <b>'+cellId(r,c)+'</b>（'+SCEN[st.scen].cols[c]+'）· '+list.length+' 条改动';
+  if(!list.length)h+='<div class="empty">该单元格暂无改动记录</div>';
+  list.forEach(function(x){
+    h+='<div class="histItem"><span class="t">'+x.ts+'</span>'+dispD(x.r,x.c,x.oldRaw)+' → '+dispD(x.r,x.c,x.newRaw)+' · '+whoLabel(x.who)+' · '+x.src+' · <span class="tag t-'+x.risk+'">'+RISKL[x.risk]+'</span>'+(x.note?'<br><span style="color:var(--blu);font-size:11px">'+x.note+'</span>':'')+'</div>';
+  });
+  $id('cellHist').innerHTML=h;
+}
+function renderStats(){
+  var t=st.recs.length;
+  var ag=st.recs.filter(function(x){return x.who!=='me'}).length;
+  var pd=st.recs.filter(function(x){return x.status==='pending'}).length;
+  var rd=st.recs.filter(function(x){return x.risk==='red'&&x.status==='done'}).length;
+  var rj=st.recs.filter(function(x){return x.status==='rejected'}).length;
+  var data=[[t,'总改动'],[t?Math.round(ag/t*1000)/10+'%':'0%','Agent 改动占比'],[pd,'待确认'],[rd,'无依据'],[rj,'已驳回']];
+  $id('stats').innerHTML=data.map(function(d){return '<div class="stat"><div class="v">'+d[0]+'</div><div class="k">'+d[1]+'</div></div>'}).join('');
+}
+function renderBanner(){
+  var pd=st.recs.filter(function(x){return x.status==='pending'}).length;
+  var rd=st.recs.filter(function(x){return x.risk==='red'&&x.status==='done'}).length;
+  var b=$id('banner');
+  if(pd+rd>0){b.className='bad';b.innerHTML='⛔ 台账待处理：'+pd+' 条 Agent 改动待人工确认、'+rd+' 条无依据改动待补录依据 —— 处理完毕前不建议对外引用本表';}
+  else{b.className='good';b.innerHTML='✅ 台账干净：全部改动均可溯源（谁改的 / 改了哪格 / 依据什么来源），风险已闭环';}
+}
+function renderAll(){renderChips();renderGrid();renderStats();renderBanner();renderDetail();if(st.sel)renderEdit();}
+function exportCsv(){
+  var rows=[['序号','时间','单元格','字段','旧值','新值','修改人','依据','风险','状态','注记']];
+  st.recs.forEach(function(x,i){
+    rows.push([i+1,x.ts,cellId(x.r,x.c),SCEN[st.scen].cols[x.c],dispD(x.r,x.c,x.oldRaw),dispD(x.r,x.c,x.newRaw),whoLabel(x.who),x.src,RISKL[x.risk],STATL[x.status],x.note||'']);
+  });
+  var csv='\uFEFF'+rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='改动溯源_'+(st.scen===0?'1201预算':st.scen===1?'1201结算':'1201成本')+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  toast('审计 CSV 已导出（含 BOM，Excel 可直接打开）');
+}
+function copySummary(){
+  var t=st.recs.length;
+  var ag=st.recs.filter(function(x){return x.who!=='me'}).length;
+  var pd=st.recs.filter(function(x){return x.status==='pending'}).length;
+  var rd=st.recs.filter(function(x){return x.risk==='red'&&x.status==='done'}).length;
+  var rj=st.recs.filter(function(x){return x.status==='rejected'}).length;
+  var txt='【表格改动溯源台账】场景：'+SCEN[st.scen].name+'\n总改动 '+t+' 条｜Agent 占比 '+(t?Math.round(ag/t*1000)/10:0)+'%｜待确认 '+pd+'｜无依据 '+rd+'｜已驳回 '+rj+'\n生成时间 '+nowTs();
+  var done=function(){toast('摘要已复制到剪贴板')};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy(txt);done()});
+  }else{fallbackCopy(txt);done()}
+}
+function fallbackCopy(t){
+  var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();
+}
+function toast(m){
+  var t=$id('toast');t.textContent=m;t.style.display='block';
+  clearTimeout(t._tm);t._tm=setTimeout(function(){t.style.display='none'},2200);
+}
+$id('btnCsv').onclick=exportCsv;
+$id('btnCopy').onclick=copySummary;
+$id('btnReset').onclick=function(){loadChip(st.scen);toast('已重置为初始示例数据')};
+$id('rBand').onchange=function(){var v=parseFloat(this.value);if(isNaN(v)||v<=0||v>100){this.value=st.bandPct;toast('幅度预警线须为 1-100 的数字')}else{st.bandPct=v;toast('幅度预警线已更新为 '+v+'%，仅影响新改动')}};
+$id('rPerm').onchange=function(){var v=parseFloat(String(this.value).replace(/[^0-9.]/g,''));if(isNaN(v)||v<=0){this.value=st.permLine;toast('权限线须为正数')}else{st.permLine=v;toast('Agent 权限线已更新为 ¥'+v.toLocaleString('zh-CN')+'，仅影响新改动')}};
+loadChip(0);
+</script>
+</body>
+</html>
