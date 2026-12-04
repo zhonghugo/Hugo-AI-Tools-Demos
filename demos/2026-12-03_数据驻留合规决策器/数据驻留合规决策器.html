@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据驻留合规决策器</title>
+<style>
+  :root{--ink:#1c2330;--sub:#5b6472;--line:#e3e7ee;--bg:#f4f6fa;--card:#ffffff;--pri:#2f5fd7;--pri-dk:#24499f;--red:#c93434;--redbg:#fdeeee;--yel:#9a6b00;--yelbg:#fff7e0;--grn:#1e7d3c;--grnbg:#e9f6ec;--blu:#2456b8;--blubg:#eaf1fd;--grybg:#f0f2f6;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;padding:20px 16px 40px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:14px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{padding:7px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);cursor:pointer;font-size:13px;color:var(--sub);transition:.15s}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  #banner{padding:12px 16px;border-radius:10px;margin-bottom:14px;font-weight:600;font-size:14px;display:none}
+  #banner.bad{background:var(--redbg);color:var(--red);border:1px solid #f0c4c4}
+  #banner.warn{background:var(--yelbg);color:var(--yel);border:1px solid #ecd9a0}
+  #banner.good{background:var(--grnbg);color:var(--grn);border:1px solid #bfe3c9}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat .v{font-size:20px;font-weight:700}
+  .stat .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .split{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:14px;align-items:start}
+  .split .card{min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:10px}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px}
+  .lbl{font-size:12px;color:var(--sub);margin:10px 0 4px}
+  .lbl:first-child{margin-top:0}
+  select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
+  select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+  .btn{display:inline-block;padding:9px 16px;border:none;border-radius:8px;background:var(--pri);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--pri-dk)}
+  .btn.ghost{background:var(--grybg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .rowBtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .tableWrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:var(--grybg);padding:7px 9px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+  td{padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.mcell{white-space:nowrap;font-weight:700}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+  .t-green{background:var(--grnbg);color:var(--grn)}
+  .t-yellow{background:var(--yelbg);color:var(--yel)}
+  .t-red{background:var(--redbg);color:var(--red)}
+  .t-pri{background:var(--blubg);color:var(--blu)}
+  .reason{font-size:12px;color:var(--sub);white-space:normal;min-width:180px}
+  .clause{padding:8px 10px;border-bottom:1px dashed var(--line);font-size:13px}
+  .clause:last-child{border-bottom:none}
+  .clause .ct{display:inline-block;background:var(--blubg);color:var(--blu);border-radius:8px;padding:1px 8px;font-size:11px;font-weight:600;margin-right:8px}
+  .clause .dis{color:var(--sub);font-size:11px;margin-top:4px}
+  .fixItem{padding:8px 10px;border-bottom:1px dashed var(--line);font-size:13px}
+  .fixItem:last-child{border-bottom:none}
+  .logItem{padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .logItem:last-child{border-bottom:none}
+  .logItem .t{color:var(--sub);font-size:12px;margin-right:8px}
+  .empty{color:var(--sub);font-size:13px;padding:8px 0}
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;display:none;z-index:99}
+  @media (max-width:760px){
+    .split{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    body{padding:14px 10px 30px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>数据驻留合规决策器</h1>
+  <div class="sub">灵感来源：AWS re:Invent「Claude 首次支持客户数据中心本地部署（AWS AI Factories）+ Nitro v7 零操作员访问」——AI 上云还是落地机房，不该拍脑袋：输入业务画像（行业 / 数据敏感度 / 出境要求 / 审计隔离 / 运维能力），规则引擎对 <b>云 API / VPC 内托管 / 本地数据中心部署</b> 三种模式逐条做硬约束判定与适配打分，输出推荐矩阵、理由卡与合规依据条款。示例条款已固化，仅供演示，不构成法律意见。</div>
+  <div class="chips" id="chips"></div>
+  <div id="banner"></div>
+  <div class="stats" id="stats" style="display:none"></div>
+  <div class="split">
+    <div class="card">
+      <h2>三模式适配矩阵</h2>
+      <div class="tableWrap"><table id="matrixT"><thead><tr><th>部署模式</th><th>判定</th><th>适配分</th><th>数据驻留边界</th><th>上线时长</th><th>相对成本</th><th>运维责任</th></tr></thead><tbody id="matrixB"><tr><td colspan="7" class="empty">← 选业务画像并点「开始评估」</td></tr></tbody></table></div>
+      <div class="hint" id="reasonHint">💡 判定顺序：先硬约束（命中即不适用），再适配分排序出首选。硬约束未全清时首选会带 ⚠️ 补偿措施，交付前须落实。</div>
+    </div>
+    <div class="card">
+      <h2>业务画像（合规输入）</h2>
+      <div class="lbl">① 所属行业</div>
+      <select id="industry">
+        <option>金融</option><option>医疗健康</option><option>政务公共</option><option>电信</option>
+        <option>互联网</option><option>制造</option><option>教育</option><option>零售电商</option>
+      </select>
+      <div class="lbl">② 数据敏感度</div>
+      <select id="sensitivity">
+        <option>公开</option><option>内部</option><option selected>敏感</option><option>核心</option>
+      </select>
+      <div class="lbl">③ 数据跨境要求</div>
+      <select id="crossBorder">
+        <option selected>仅境内存储</option><option>允许跨境（已完成出境评估）</option><option>禁止出境</option>
+      </select>
+      <div class="lbl">④ 是否涉及个人敏感信息</div>
+      <label style="font-size:13px"><input type="checkbox" id="personalSensitive" checked> 是（身份证件 / 金融账户 / 健康数据等）</label>
+      <div class="lbl">⑤ 是否要求零操作员访问 / 物理隔离审计</div>
+      <label style="font-size:13px"><input type="checkbox" id="zeroOps"> 是（厂商人员一律不可接触数据）</label>
+      <div class="lbl">⑥ 运维能力</div>
+      <select id="opsCapability">
+        <option selected>无专职运维</option><option>有云运维团队</option><option>有本地机房与运维团队</option>
+      </select>
+      <div class="rowBtns">
+        <button class="btn" id="btnDecide">开始评估</button>
+        <button class="btn ghost" id="btnCsv">导出决策报告 CSV</button>
+        <button class="btn ghost" id="btnCopy">复制摘要</button>
+        <button class="btn ghost" id="btnReset">重置</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="fixCard" style="display:none">
+    <h2 id="fixTitle">整改 / 补偿措施清单</h2>
+    <div id="fixList"></div>
+    <div class="hint">⚠️ 硬约束未清前不得上线；补偿措施须全部勾兑落实并在审计中留痕。</div>
+  </div>
+  <div class="card">
+    <h2>合规依据条款（示例摘录）</h2>
+    <div id="clauseList"><div class="empty">评估后按行业自动带出</div></div>
+    <div class="hint">以上为示例条款摘录，仅供产品演示，实际合规结论请以最新法规原文与法务意见为准。</div>
+  </div>
+  <div class="card">
+    <h2>决策日志</h2>
+    <div id="log"><div class="empty">尚无评估记录</div></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+var MODES = [
+  {key:'cloud', name:'云 API',   boundary:'数据出域至服务商托管环境，按服务商数据策略处理', days:'1–2 周',  cost:'1×', ops:'服务商托管，客户零运维'},
+  {key:'vpc',   name:'VPC 内托管', boundary:'数据留在云厂商客户专属子网内，不出云边界',       days:'3–6 周',  cost:'2×', ops:'双方共担（客户管配置与密钥）'},
+  {key:'local', name:'本地数据中心部署', boundary:'数据留在客户机房，可选 Nitro v7 式零操作员访问', days:'8–16 周', cost:'5×', ops:'客户全责，厂商到场安装运维'}
+];
+var CHIPS = [
+  {name:'🏦 银行流水 AI 抽取', inp:{industry:'金融', sensitivity:'敏感', crossBorder:'仅境内存储', personalSensitive:true,  zeroOps:false, opsCapability:'无专职运维'}},
+  {name:'📦 供应链周报摘要',   inp:{industry:'制造', sensitivity:'内部', crossBorder:'仅境内存储', personalSensitive:false, zeroOps:false, opsCapability:'有云运维团队'}},
+  {name:'🏛️ 政务档案问答',     inp:{industry:'政务公共', sensitivity:'核心', crossBorder:'禁止出境', personalSensitive:false, zeroOps:true,  opsCapability:'有本地机房与运维团队'}}
+];
+var CLAUSES = [
+  {tag:'金融', txt:'JR/T 0197-2020《金融数据安全 数据安全分级指南》：金融数据按 5 级分级，5 级数据（如批量明文个人金融信息）原则上不得离开机构自有可控环境。'},
+  {tag:'金融', txt:'JR/T 0171《个人金融信息保护技术规范》：个人金融信息传输与存储须加密，C3 类字段禁止留存于第三方可访问环境。'},
+  {tag:'医疗健康', txt:'《人口健康信息管理办法（试行）》：人口健康信息应当存储境内，委托托管须经卫生行政部门同意。'},
+  {tag:'政务公共', txt:'政务数据管理要求：涉密及核心政务数据须运行于符合等级保护三级及以上的自有受控环境。'},
+  {tag:'通用', txt:'《个人信息保护法》第 28 条：处理敏感个人信息须有特定目的与充分必要性，并采取严格保护措施。'},
+  {tag:'通用', txt:'《个人信息保护法》第 40 条：关键信息基础设施运营者处理个人信息应境内存储；确需出境的须通过安全评估或签署标准合同。'},
+  {tag:'通用', txt:'《数据出境安全评估办法》（2022-09 施行）：重要数据与大规模个人信息出境须申报数据出境安全评估。'},
+  {tag:'技术', txt:'AWS AI Factories（re:Invent 发布）：Claude 全系模型可部署至客户数据中心，Nitro v7 提供「零操作员访问」，AWS 与模型方均无法接触客户数据。'}
+];
+var STRONG = ['金融','医疗健康','政务公共'];
+var lastReport = null, logSeq = 0;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(function(){ t.style.display='none'; },2200); }
+function nowStr(){ var d=new Date(); function p(n){ return (n<10?'0':'')+n; } return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
+
+function readInput(){
+  return {
+    industry: $('industry').value,
+    sensitivity: $('sensitivity').value,
+    crossBorder: $('crossBorder').value,
+    personalSensitive: $('personalSensitive').checked,
+    zeroOps: $('zeroOps').checked,
+    opsCapability: $('opsCapability').value
+  };
+}
+
+function decide(inp){
+  var blocks={}, warns={}, reasons={}, scores={};
+  ['cloud','vpc','local'].forEach(function(k){ blocks[k]=[]; warns[k]=[]; reasons[k]=[]; scores[k]=0; });
+
+  // ---- 云 API 硬约束 ----
+  if (inp.sensitivity === '核心')
+    blocks.cloud.push('核心级数据禁止出域到第三方托管环境（硬约束 R1）');
+  if (inp.industry === '金融' && inp.sensitivity === '敏感')
+    blocks.cloud.push('金融行业敏感级数据不建议直接经公有云 API 处理（硬约束 R1，需先脱敏或改 VPC 内）');
+  if (inp.industry === '政务公共' && (inp.sensitivity === '敏感' || inp.sensitivity === '核心'))
+    blocks.cloud.push('政务敏感/核心数据须留在自有受控环境，不得走公有云 API（硬约束 R1）');
+  if (inp.crossBorder === '禁止出境')
+    blocks.cloud.push('禁止出境场景下，云 API 的调用链路无法承诺数据不出境（硬约束 R2）');
+  if (inp.zeroOps)
+    blocks.cloud.push('要求零操作员访问 / 物理隔离审计，共享云 API 无法满足（硬约束 R4）');
+  if (inp.personalSensitive)
+    warns.cloud.push('涉及个人敏感信息：调用前须落实字段脱敏/加密与调用日志留存（补偿措施 C1）');
+  if (inp.crossBorder === '允许跨境（已完成出境评估）')
+    warns.cloud.push('出境评估批复与年度自查记录须留存备查（补偿措施 C2）');
+
+  // ---- VPC 内托管 ----
+  if (inp.zeroOps)
+    blocks.vpc.push('VPC 仍属共享云环境，满足不了零操作员访问的物理隔离要求（硬约束 R4）');
+  if (inp.industry === '政务公共' && inp.sensitivity === '核心')
+    blocks.vpc.push('政务核心级数据按驻留要求不落共享云环境（硬约束 R1）');
+  if (inp.personalSensitive)
+    warns.vpc.push('涉及个人敏感信息：VPC 内须开启加密存储与访问审计（补偿措施 C1）');
+
+  // ---- 本地数据中心部署 ----
+  if (inp.opsCapability !== '有本地机房与运维团队')
+    blocks.local.push('暂无本地机房与专职运维团队，本地部署无法落地（硬约束 R5）');
+
+  // ---- 适配分 ----
+  var lowSens = (inp.sensitivity === '公开' || inp.sensitivity === '内部');
+  var highSens = (inp.sensitivity === '敏感' || inp.sensitivity === '核心');
+  scores.cloud = 80 + (lowSens ? 10 : 0) - (inp.personalSensitive ? 25 : 0) - (inp.crossBorder === '允许跨境（已完成出境评估）' ? 20 : 0);
+  scores.vpc = 70 + (highSens ? 15 : 0) - (lowSens ? 10 : 0) - (inp.personalSensitive ? 5 : 0);
+  scores.local = 65 + (inp.zeroOps ? 20 : 0) + (STRONG.indexOf(inp.industry) >= 0 && highSens ? 10 : 0) - (lowSens ? 15 : 0);
+
+  reasons.cloud = lowSens && !inp.personalSensitive && inp.crossBorder !== '允许跨境（已完成出境评估）'
+    ? ['非敏感数据走公有云 API 上线最快、成本最低，风险敞口可接受']
+    : ['敏感度或出境因素拉高风险，若要上云须先落实补偿措施'];
+  reasons.vpc = highSens
+    ? ['敏感数据不出云边界即可用上托管推理，是上云与自持的折中']
+    : ['非敏感数据上 VPC 属隔离开销，性价比一般'];
+  reasons.local = inp.zeroOps || (STRONG.indexOf(inp.industry) >= 0 && highSens)
+    ? ['零操作员访问/强监管场景的最优解，数据物理不出客户机房']
+    : ['数据敏感度不高时自建机房属过度投入'];
+
+  var eligible = MODES.filter(function(m){ return blocks[m.key].length === 0; });
+  var best = null;
+  eligible.forEach(function(m){ if (!best || scores[m.key] > scores[best.key]) best = m; });
+  var allWarns = warns.cloud.concat(warns.vpc, warns.local);
+  return {inp:inp, blocks:blocks, warns:warns, reasons:reasons, scores:scores,
+          eligible:eligible, best:best, allWarns:allWarns,
+          hardCount: blocks.cloud.length + blocks.vpc.length + blocks.local.length};
+}
+
+function pickClauses(inp){
+  var out = CLAUSES.filter(function(c){
+    if (c.tag === inp.industry) return true;
+    if (c.tag === '通用') return true;
+    if (c.tag === '技术') return true;
+    return false;
+  });
+  if (inp.crossBorder === '仅境内存储' && !inp.personalSensitive) {
+    out = out.filter(function(c){ return c.txt.indexOf('出境') < 0 || c.tag === '技术'; });
+  }
+  return out;
+}
+
+function render(rep){
+  var banner = $('banner');
+  banner.style.display = 'block';
+  if (rep.eligible.length === 0) {
+    banner.className = 'bad';
+    banner.textContent = '⛔ 三种部署模式均被硬约束拦截（' + rep.hardCount + ' 条）——先落实下方整改清单，再重新评估';
+  } else {
+    var w = rep.allWarns.length;
+    if (w > 0) { banner.className = 'warn'; banner.textContent = '⚠️ 首选「' + rep.best.name + '」（' + rep.best.days + '，成本 ' + rep.best.cost + '），另有 ' + w + ' 条补偿措施须落实后再上线'; }
+    else { banner.className = 'good'; banner.textContent = '✅ 首选「' + rep.best.name + '」（适配分 ' + rep.scores[rep.best.key] + '，' + rep.best.days + '，成本 ' + rep.best.cost + '），硬约束零命中，可按此推进'; }
+  }
+
+  // stats
+  var clauses = pickClauses(rep.inp);
+  var st = $('stats');
+  st.style.display = 'grid';
+  var bestDays = rep.best ? rep.best.days : '—';
+  st.innerHTML =
+    '<div class="stat"><div class="v">'+rep.hardCount+'</div><div class="k">硬约束命中</div></div>'+
+    '<div class="stat"><div class="v">'+rep.allWarns.length+'</div><div class="k">补偿措施</div></div>'+
+    '<div class="stat"><div class="v">'+(rep.best ? esc(rep.best.name) : '无')+'</div><div class="k">首选模式</div></div>'+
+    '<div class="stat"><div class="v">'+bestDays+'</div><div class="k">预估上线时长</div></div>'+
+    '<div class="stat"><div class="v">'+clauses.length+'</div><div class="k">合规依据条数</div></div>';
+
+  // matrix
+  var tb = $('matrixB');
+  tb.innerHTML = MODES.map(function(m){
+    var blocked = rep.blocks[m.key].length > 0;
+    var isBest = rep.best && rep.best.key === m.key;
+    var verdict = blocked ? '<span class="tag t-red">⛔ 不适用</span>'
+      : (isBest ? '<span class="tag t-green">★ 首选</span>' : '<span class="tag t-yellow">可接受</span>');
+    var score = blocked ? '—' : rep.scores[m.key] + (isBest ? '（最高）' : '');
+    var why = blocked ? rep.blocks[m.key].join('；') : rep.reasons[m.key].join('；') + (rep.warns[m.key].length ? '。' + rep.warns[m.key].join('；') : '');
+    return '<tr><td class="mcell">'+esc(m.name)+'</td><td>'+verdict+'</td><td>'+score+'</td><td>'+esc(m.boundary)+'</td><td>'+m.days+'</td><td>'+m.cost+'</td><td class="reason">'+esc(m.ops)+'</td></tr>'+
+           '<tr><td colspan="7" class="reason">'+esc(why)+'</td></tr>';
+  }).join('');
+
+  // fix card
+  var fixes = [];
+  if (rep.eligible.length === 0) {
+    $('fixTitle').textContent = '整改清单（硬约束未清，禁止上线）';
+    if (rep.inp.zeroOps) fixes.push('放宽「零操作员访问」要求前，先与合规部确认是否可接受厂商受控运维；不可接受则必须自建/租赁专属机房');
+    if (rep.inp.opsCapability !== '有本地机房与运维团队') fixes.push('补齐本地机房与专职运维（或先以 VPC 内托管过渡，同步启动机房建设立项）');
+    if (rep.inp.sensitivity === '核心' && rep.inp.industry !== '政务公共') fixes.push('核心级数据先做脱敏降级到敏感/内部级，再评估 VPC 内托管路径');
+    if (rep.inp.crossBorder === '禁止出境') fixes.push('云链路方案需重选境内区域并重做链路数据流图，确认无境外节点后再评估');
+  } else if (rep.allWarns.length > 0) {
+    $('fixTitle').textContent = '补偿措施清单（须全部落实后上线）';
+    rep.allWarns.forEach(function(w){ fixes.push(w); });
+  }
+  if (fixes.length > 0) {
+    $('fixCard').style.display = 'block';
+    $('fixList').innerHTML = fixes.map(function(f,i){ return '<div class="fixItem">'+(i+1)+'. '+esc(f)+'</div>'; }).join('');
+  } else {
+    $('fixCard').style.display = 'none';
+  }
+
+  // clauses
+  $('clauseList').innerHTML = clauses.length
+    ? clauses.map(function(c){ return '<div class="clause"><span class="ct">'+esc(c.tag)+'</span>'+esc(c.txt)+'</div>'; }).join('')
+    : '<div class="empty">当前画像无命中条款</div>';
+
+  // log
+  var logEl = $('log');
+  if (logEl.querySelector('.empty')) logEl.innerHTML = '';
+  logSeq++;
+  var inpText = rep.inp.industry + ' / ' + rep.inp.sensitivity + ' / ' + rep.inp.crossBorder + (rep.inp.personalSensitive ? ' / 含个人敏感' : '') + (rep.inp.zeroOps ? ' / 要零操作员' : '') + ' / ' + rep.inp.opsCapability;
+  var resText = rep.best ? ('首选「' + rep.best.name + '」适配分 ' + rep.scores[rep.best.key] + '，硬约束 ' + rep.hardCount + ' 条，补偿 ' + rep.allWarns.length + ' 条') : ('三模式均被拦截（硬约束 ' + rep.hardCount + ' 条）');
+  var div = document.createElement('div');
+  div.className = 'logItem';
+  div.innerHTML = '<span class="t">#'+logSeq+' '+nowStr()+'</span>'+esc(inpText)+' → '+esc(resText);
+  logEl.insertBefore(div, logEl.firstChild);
+
+  lastReport = rep;
+  lastReport.clauses = clauses;
+}
+
+function csvText(rep){
+  var lines = [];
+  var inp = rep.inp;
+  lines.push(['决策时间', nowStr()].join(','));
+  lines.push(['行业', inp.industry].join(','));
+  lines.push(['数据敏感度', inp.sensitivity].join(','));
+  lines.push(['跨境要求', inp.crossBorder].join(','));
+  lines.push(['个人敏感信息', inp.personalSensitive ? '是' : '否'].join(','));
+  lines.push(['零操作员访问', inp.zeroOps ? '是' : '否'].join(','));
+  lines.push(['运维能力', inp.opsCapability].join(','));
+  lines.push('部署模式,判定,适配分,数据驻留边界,上线时长,相对成本,原因');
+  MODES.forEach(function(m){
+    var blocked = rep.blocks[m.key].length > 0;
+    var isBest = rep.best && rep.best.key === m.key;
+    var verdict = blocked ? '不适用' : (isBest ? '首选' : '可接受');
+    var score = blocked ? '-' : rep.scores[m.key];
+    var why = blocked ? rep.blocks[m.key].join('；') : rep.reasons[m.key].join('；');
+    lines.push([m.name, verdict, score, m.boundary, m.days, m.cost, '"' + why + '"'].join(','));
+  });
+  lines.push('');
+  lines.push('合规依据（示例摘录，不构成法律意见）');
+  rep.clauses.forEach(function(c, i){ lines.push([i+1, '"' + c.tag + '：' + c.txt + '"'].join(',')); });
+  return '\uFEFF' + lines.join('\n');
+}
+
+function summaryText(rep){
+  if (!rep.best) return '数据驻留决策：三模式均被硬约束拦截（' + rep.hardCount + ' 条），需先整改。';
+  return '数据驻留决策摘要：' + rep.inp.industry + ' / ' + rep.inp.sensitivity + ' / ' + rep.inp.crossBorder +
+    ' → 首选「' + rep.best.name + '」（适配分 ' + rep.scores[rep.best.key] + '，上线 ' + rep.best.days + '，成本 ' + rep.best.cost +
+    '），硬约束 ' + rep.hardCount + ' 条、补偿措施 ' + rep.allWarns.length + ' 条，合规依据 ' + rep.clauses.length + ' 条（示例摘录）。';
+}
+
+function downloadCsv(){
+  if (!lastReport) { toast('请先点「开始评估」'); return; }
+  var blob = new Blob([csvText(lastReport)], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '数据驻留决策报告.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('已导出决策报告 CSV');
+}
+
+function loadChip(i){
+  var c = CHIPS[i], inp = c.inp;
+  $('industry').value = inp.industry;
+  $('sensitivity').value = inp.sensitivity;
+  $('crossBorder').value = inp.crossBorder;
+  $('personalSensitive').checked = inp.personalSensitive;
+  $('zeroOps').checked = inp.zeroOps;
+  $('opsCapability').value = inp.opsCapability;
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(el, j){ el.classList.toggle('on', j === i); });
+}
+
+CHIPS.forEach(function(c, i){
+  var b = document.createElement('button');
+  b.className = 'chip';
+  b.textContent = c.name;
+  b.addEventListener('click', function(){ loadChip(i); });
+  $('chips').appendChild(b);
+});
+loadChip(0);
+
+$('btnDecide').addEventListener('click', function(){ render(decide(readInput())); });
+$('btnCsv').addEventListener('click', downloadCsv);
+$('btnCopy').addEventListener('click', function(){
+  if (!lastReport) { toast('请先点「开始评估」'); return; }
+  var s = summaryText(lastReport);
+  function fb(){ toast('摘要已生成（浏览器剪贴板受限，请手动复制）'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).then(function(){ toast('摘要已复制'); }, fb);
+  } else fb();
+});
+$('btnReset').addEventListener('click', function(){
+  loadChip(0);
+  $('banner').style.display = 'none';
+  $('stats').style.display = 'none';
+  $('fixCard').style.display = 'none';
+  $('matrixB').innerHTML = '<tr><td colspan="7" class="empty">← 选业务画像并点「开始评估」</td></tr>';
+  $('clauseList').innerHTML = '<div class="empty">评估后按行业自动带出</div>';
+  $('log').innerHTML = '<div class="empty">尚无评估记录</div>';
+  lastReport = null;
+  toast('已重置');
+});
+</script>
+</body>
+</html>
