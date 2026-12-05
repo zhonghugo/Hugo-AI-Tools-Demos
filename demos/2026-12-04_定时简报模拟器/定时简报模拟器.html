@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>定时简报模拟器</title>
+<style>
+  :root{--ink:#1c2330;--sub:#5b6472;--line:#e3e7ee;--bg:#f4f6fa;--card:#ffffff;--pri:#2f5fd7;--pri-dk:#24499f;--red:#c93434;--redbg:#fdeeee;--yel:#9a6b00;--yelbg:#fff7e0;--grn:#1e7d3c;--grnbg:#e9f6ec;--blu:#2456b8;--blubg:#eaf1fd;--grybg:#f0f2f6;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;padding:20px 16px 40px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:14px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{padding:7px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);cursor:pointer;font-size:13px;color:var(--sub)}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  #banner{padding:12px 16px;border-radius:10px;margin-bottom:14px;font-weight:600;font-size:14px;display:none}
+  #banner.bad{background:var(--redbg);color:var(--red);border:1px solid #f0c4c4}
+  #banner.warn{background:var(--yelbg);color:var(--yel);border:1px solid #ecd9a0}
+  #banner.good{background:var(--grnbg);color:var(--grn);border:1px solid #bfe3c9}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat .v{font-size:20px;font-weight:700}
+  .stat .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .split{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;margin-bottom:14px;align-items:start}
+  .split .card{min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:10px}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px}
+  .lbl{font-size:12px;color:var(--sub);margin:10px 0 4px}
+  .lbl:first-child{margin-top:0}
+  input[type=text],input[type=time],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink);font-family:inherit}
+  textarea{resize:vertical;min-height:64px}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+  .btn{display:inline-block;padding:9px 16px;border:none;border-radius:8px;background:var(--pri);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--pri-dk)}
+  .btn.ghost{background:var(--grybg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .rowBtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .thread{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:var(--grybg)}
+  .thread .hd{padding:9px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .thread .hd b{font-size:13px}
+  .thread .bd{display:none;padding:10px 12px;border-top:1px dashed var(--line);background:#fff;border-radius:0 0 10px 10px;font-size:13px}
+  .thread.open .bd{display:block}
+  .brief{background:var(--blubg);border-radius:8px;padding:9px 11px;margin:8px 0;white-space:pre-wrap;font-size:13px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+  .t-green{background:var(--grnbg);color:var(--grn)}
+  .t-yellow{background:var(--yelbg);color:var(--yel)}
+  .t-pri{background:var(--blubg);color:var(--blu)}
+  .qa{background:var(--grnbg);border-radius:8px;padding:8px 11px;margin-top:8px;font-size:13px}
+  .qa b{color:var(--grn)}
+  .mailItem{padding:8px 10px;border-bottom:1px dashed var(--line);font-size:13px}
+  .mailItem:last-child{border-bottom:none}
+  .mailItem .no{color:var(--sub);font-size:12px}
+  .logItem{padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .logItem:last-child{border-bottom:none}
+  .logItem .t{color:var(--sub);font-size:12px;margin-right:8px}
+  .empty{color:var(--sub);font-size:13px;padding:8px 0}
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;display:none;z-index:99}
+  @media (max-width:760px){
+    .split{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    body{padding:14px 10px 30px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>定时简报模拟器</h1>
+  <div class="sub">灵感来源：Grok Automations（2026-12-04 上线，定时类任务免费开放）——用自然语言写一份任务书，之后每次触发都是「<b>同一份任务书 + 最新数据</b>」：定时计划（每天 / 仅工作日 / 每周）或邮件触发（命中发件人 / 主题过滤条件才启动），每次触发开启一段对话线程，运行历史可回看、可续聊。本工具把这条链路做成可交互讲义，全部数据固化在本页，纯本地演示。</div>
+  <div class="chips" id="chips"></div>
+  <div id="banner"></div>
+  <div class="stats" id="stats" style="display:none"></div>
+  <div class="split">
+    <div>
+      <div class="card">
+        <h2>① 任务书配置（保存后不再改，像 Grok 一样「说一次需求」）</h2>
+        <div class="lbl">任务名</div>
+        <input type="text" id="tName" placeholder="如：行业AI简报">
+        <div class="lbl">任务书（每次触发都会按这份要求执行）</div>
+        <textarea id="tBook" placeholder="描述要它每次做什么、输出什么格式"></textarea>
+        <div class="lbl">触发方式</div>
+        <select id="tTrig"><option value="定时">定时触发</option><option value="邮件">邮件触发</option></select>
+        <div id="cronBox">
+          <div class="lbl">定时计划</div>
+          <select id="tFreq"><option value="每天">每天</option><option value="仅工作日">仅工作日（跳过周六日）</option><option value="每周一">每周一</option><option value="仅一次">仅一次</option></select>
+          <div class="lbl">触发时间</div>
+          <input type="time" id="tTime" value="08:30">
+        </div>
+        <div id="mailBox" style="display:none">
+          <div class="lbl">邮件过滤条件（同时命中才触发）</div>
+          <input type="text" id="mFrom" placeholder="发件人包含，如：sales">
+          <input type="text" id="mSubj" placeholder="主题包含，如：报价" style="margin-top:8px">
+        </div>
+        <div class="lbl">汇报渠道</div>
+        <select id="tChan"><option value="邮件">邮件</option><option value="App通知">App通知</option><option value="两者都要">两者都要</option><option value="暂不汇报">暂不汇报</option></select>
+        <div class="rowBtns">
+          <button class="btn" id="btnSave">保存任务书</button>
+          <button class="btn ghost" id="btnReset">重置</button>
+        </div>
+        <div class="hint" id="saveHint">未保存。保存后任务书锁定，模拟触发一律按已保存版本执行。</div>
+      </div>
+      <div class="card">
+        <h2>② 模拟触发</h2>
+        <div id="runBox" style="display:none">
+          <div class="rowBtns" style="margin-top:0">
+            <button class="btn" id="btnDay">推进一天（定时）</button>
+            <button class="btn" id="btnMail">模拟收一封邮件</button>
+          </div>
+          <div class="hint" id="simHint">模拟日程从 2026-12-01（周二）开始，「推进一天」逐日走到 12-08。注意 12/05、12/06 是周六日——「仅工作日」任务会跳过。</div>
+        </div>
+        <div id="mailPoolCard" style="display:none">
+          <div class="lbl" style="margin-top:12px">收件箱队列（顺序取信）</div>
+          <div id="mailPool"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>③ 运行历史（每次触发 = 一段独立对话线程）</h2>
+        <div id="threads"><div class="empty">还没有运行记录——先保存任务书，再模拟触发</div></div>
+        <div class="hint">点线程卡展开详情；「续聊」在原线程追加一条追问，Grok 的运行历史支持接着聊。</div>
+      </div>
+      <div class="card">
+        <h2>④ 触发日志</h2>
+        <div id="logList"><div class="empty">暂无日志</div></div>
+        <div class="rowBtns"><button class="btn ghost" id="btnCsv">导出运行报告 CSV</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var saved=null, threads=[], logs=[], simDay=0, mailIdx=0, skipped=0, mailMiss=0, followups=0, csvRows=[];
+var WD=['周日','周一','周二','周三','周四','周五','周六'];
+function dstr(off){var d=new Date(2026,11,1+off);return (d.getMonth()+1)+'/'+d.getDate()+' '+WD[d.getDay()];}
+var dayPool=[
+ {digest:'3条资讯入库：Grok Automations 上线、forma 登日榜、Cursor 2.1 发布',pts:['xAI 上线 Automations：定时+邮件触发，定时任务免费','forma 2MB Rust 3D 引擎登 GitHub 日榜第一（+2570 星）','Cursor 2.1 强化多 Agent 并行会话']},
+ {digest:'3条资讯入库：MiniMax M4 发布、微软 FreeHand 开源、豆包 AI 同事开放',pts:['MiniMax M4：2.74T 参数 MoE，主打长程编码','微软开源极简 Agent 框架 FreeHand（200 词描述+bash）','豆包「AI 同事」向企业开放，千余家企业接入']},
+ {digest:'3条资讯入库：ChatGPT 内嵌 Figma 画布、Copilot Code 预览、Chronos-3 发布',pts:['ChatGPT 内嵌 Figma 实时协作画布，MCP 直写','微软 Copilot Code 预览：一句话生成可运行小工具','Amazon Chronos-3：自然语言引导时间序列预测，三榜第一']},
+ {digest:'3条资讯入库：Qwen4-35B 开源、Comfy Agent 本地版、MolmoWeb 2 开放',pts:['阿里开源 Qwen4-35B-A3B：18GB 内存可本地跑','Comfy Agent 登陆本地版：缺节点现场 Vibe Code','Ai2 MolmoWeb 2：开源视觉浏览器 Agent，27B 超 Opus 4.6']},
+ {digest:'周六无日报，数据源为周末快照：2条热议帖子',pts:['HN 热议：Agent 评测该怎么验收','Reddit：小团队用定时 Agent 省出每周 6 小时']},
+ {digest:'周日无日报，数据源为周末快照：2条热议帖子',pts:['Product Hunt 周日榜不更新，社区转向年榜投票','微信公众号热文：自动化任务的失败恢复设计']},
+ {digest:'3条资讯入库：星辰 Xing4.1 发布、Rook 上榜、天翼 Token 领取通道开启',pts:['中国电信星辰 Xing4.1-Preview 发布：全栈国产训练','Rook for Agent Assurance：Agent QA 品类走热','天翼平台 12/15 前可领 10 亿 Token 体验额度']},
+ {digest:'3条资讯入库：月度盘点、融资周报、开源趋势',pts:['11 月 Agent 工具融资超 8 亿美元','开源趋势：小模型+确定性工具链组合走强','行业盘点：企业 Agent 落地三大拦路虎（验收/权限/成本）']}
+];
+var mailPoolDef=[
+ {from:'sales@acme.com',subj:'报价申请：12月团餐预算',hit:'发件人与主题均命中过滤条件'},
+ {from:'hr@company.com',subj:'12月团建活动通知',hit:'主题不含关键词'},
+ {from:'sales@bright.cn',subj:'询价：明年一季度餐标方案',hit:'发件人与主题均命中过滤条件'},
+ {from:'wang@vendor.com',subj:'报价单已收到（转发）',hit:'发件人不含关键词'},
+ {from:'sales@golden.com',subj:'合作意向沟通',hit:'主题不含关键词'},
+ {from:'sales@acme.com',subj:'报价变更：人数从200调整为350',hit:'发件人与主题均命中过滤条件'}
+];
+var chips=[
+ {name:'行业AI简报·每天08:30',v:{tName:'行业AI简报',tBook:'汇总今日 AI 工具圈要点：新产品发布、开源项目动态、行业大事件，每条一句话+一句话点评，结尾给一条对数字化运营人的落地建议。',tTrig:'定时',tFreq:'每天',tTime:'08:30',tChan:'两者都要'}},
+ {name:'销售待办汇总·仅工作日',v:{tName:'销售待办汇总',tBook:'把今日新增销售线索与未跟进的报价单汇总成一页待办清单，按优先级排序，标注最晚跟进时间与负责部门。',tTrig:'定时',tFreq:'仅工作日',tTime:'18:00',tChan:'App通知'}},
+ {name:'客户询价自动回信·邮件触发',v:{tName:'客户询价自动回信',tBook:'识别来信中的产品与人数需求，回复标准报价框架（按人数区间分档），并提示销售经理将于次日上午跟进。',tTrig:'邮件',mFrom:'sales',mSubj:'报价',tChan:'邮件'}}
+];
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2200);}
+function log(msg){var d=new Date();var ts=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');logs.unshift('['+ts+'] '+msg);$('logList').innerHTML=logs.map(function(l){return '<div class="logItem">'+l+'</div>'}).join('');}
+function banner(){var b=$('banner');b.style.display='block';
+ if(!saved){b.className='bad';b.textContent='⛔ 请先保存任务书（任务名与任务书内容均必填），保存后才能模拟触发';return;}
+ var last=threads[0];
+ if(last&&last.skip){b.className='warn';b.textContent='⚠️ '+last.when+' '+saved.tFreq+'任务跳过未运行——这就是「仅工作日」计划的边界行为';return;}
+ b.className='good';b.textContent='✅ 任务「'+saved.tName+'」已保存 · '+saved.tTrig+'触发 · 已运行 '+threads.filter(function(t){return !t.skip}).length+' 次 · 汇报渠道：'+saved.tChan;}
+function renderStats(){$('stats').style.display='grid';
+ $('stats').innerHTML=[['模拟天数',simDay],['运行次数',threads.filter(function(t){return !t.skip}).length],['计划跳过',skipped],['邮件未触发',mailMiss],['续聊次数',followups]].map(function(s){return '<div class="stat"><div class="v">'+s[1]+'</div><div class="k">'+s[0]+'</div></div>'}).join('');}
+function renderThreads(){
+ if(!threads.length){$('threads').innerHTML='<div class="empty">还没有运行记录——先保存任务书，再模拟触发</div>';return;}
+ $('threads').innerHTML=threads.map(function(t,i){
+  if(t.skip)return '<div class="thread"><div class="hd"><span class="tag t-yellow">计划跳过</span><b>'+t.when+'</b><span class="no" style="color:var(--sub);font-size:12px">'+t.reason+'</span></div></div>';
+  return '<div class="thread" data-i="'+i+'"><div class="hd"><span class="tag t-pri">'+t.trigger+'</span><b>'+t.when+' '+t.time+'</b><span class="tag t-green">'+t.chan+'</span></div>'+
+   '<div class="bd"><div style="color:var(--sub);font-size:12px;margin-bottom:4px">数据源：'+t.digest+'</div><div class="brief">'+t.brief.replace(/</g,'&lt;')+'</div>'+
+   t.qas.map(function(q){return '<div class="qa"><b>续聊 · '+q.q+'</b><br>'+q.a+'</div>'}).join('')+
+   '<div class="rowBtns"><button class="btn ghost btnFollow" data-i="'+i+'">续聊一条</button></div></div></div>';
+ }).join('');}
+$('threads').addEventListener('click',function(e){
+ var th=e.target.closest('.thread');if(!th)return;
+ if(e.target.classList.contains('btnFollow')){var t=threads[+e.target.dataset.i];
+  t.qas.push({q:'把要点2展开说说？',a:'围绕「'+t.digest.split('：')[0]+'」展开：'+t.pts[1]+'——对咱们这类要写落地案例的场景，可以直接引用这条做素材。'});
+  followups++;log('线程「'+t.when+'」续聊 1 条');renderThreads();renderStats();return;}
+ th.classList.toggle('open');});
+function renderMailPool(){$('mailPool').innerHTML=mailPoolDef.map(function(m,i){
+ var done=i<mailIdx;return '<div class="mailItem">'+(done?'✅ ':'⬜ ')+'<b>'+m.from+'</b> · '+m.subj+(done?' <span class="no">（已处理）</span>':'')+'</div>'}).join('');}
+function loadChip(i){var v=chips[i].v;document.querySelectorAll('.chip').forEach(function(c,j){c.classList.toggle('on',j===i)});
+ $('tName').value=v.tName;$('tBook').value=v.tBook;$('tTrig').value=v.tTrig;
+ $('tFreq').value=v.tFreq||'每天';$('tTime').value=v.tTime||'08:30';$('mFrom').value=v.mFrom||'';$('mSubj').value=v.mSubj||'';$('tChan').value=v.tChan;
+ toggleTrig();saved=null;threads=[];logs=[];simDay=0;mailIdx=0;skipped=0;mailMiss=0;followups=0;csvRows=[];
+ $('threads').innerHTML='<div class="empty">还没有运行记录——先保存任务书，再模拟触发</div>';
+ $('logList').innerHTML='<div class="empty">暂无日志</div>';renderMailPool();$('saveHint').textContent='未保存。已载入示例「'+chips[i].name+'」，点「保存任务书」后生效。';
+ $('stats').style.display='none';banner();}
+function toggleTrig(){var m=$('tTrig').value==='邮件';$('cronBox').style.display=m?'none':'block';$('mailBox').style.display=m?'block':'none';}
+$('chips').innerHTML=chips.map(function(c,i){return '<div class="chip" data-i="'+i+'">'+c.name+'</div>'}).join('');
+$('chips').addEventListener('click',function(e){var c=e.target.closest('.chip');if(c)loadChip(+c.dataset.i)});
+$('tTrig').addEventListener('change',toggleTrig);
+$('btnSave').addEventListener('click',function(){
+ var n=$('tName').value.trim(),b=$('tBook').value.trim();
+ if(!n||!b){banner();toast('⛔ 任务名与任务书内容均必填');log('保存拦截：任务名或任务书为空');return;}
+ if($('tTrig').value==='定时'&&!$('tTime').value){banner();toast('⛔ 定时触发必须设置触发时间');log('保存拦截：触发时间为空');return;}
+ if($('tTrig').value==='邮件'&&(!$('mFrom').value.trim()&&!$('mSubj').value.trim())){banner();toast('⛔ 邮件触发至少填写一个过滤条件');log('保存拦截：邮件过滤条件为空');return;}
+ saved={tName:n,tBook:b,tTrig:$('tTrig').value,tFreq:$('tFreq').value,tTime:$('tTime').value||'08:30',mFrom:$('mFrom').value.trim(),mSubj:$('mSubj').value.trim(),tChan:$('tChan').value};
+ $('runBox').style.display='block';$('mailPoolCard').style.display=saved.tTrig==='邮件'?'block':'none';
+ $('btnDay').style.display=saved.tTrig==='定时'?'inline-block':'none';$('btnMail').style.display=saved.tTrig==='邮件'?'inline-block':'none';
+ $('saveHint').textContent='已保存（锁定）。触发方式：'+saved.tTrig+(saved.tTrig==='定时'?' · '+saved.tFreq+' '+saved.tTime:' · 发件人含「'+(saved.mFrom||'—')+'」主题含「'+(saved.mSubj||'—')+'」');
+ banner();log('任务书已保存：'+n);renderStats();toast('✅ 任务书已保存');});
+$('btnDay').addEventListener('click',function(){
+ if(!saved)return;
+ if(simDay>=8){log('模拟日程已走完 8 天（12/01–12/08），点「重置」可重来');toast('日程已走完');banner();return;}
+ var off=simDay;simDay++;renderStats();
+ var d=new Date(2026,11,1+off),wd=d.getDay(),when=dstr(off),wk=WD[wd];
+ var due=false,reason='';
+ if(saved.tFreq==='每天')due=true;
+ else if(saved.tFreq==='仅工作日'){if(wd===0||wd===6){due=false;reason='非工作日（'+wk+'），计划跳过'}else due=true;}
+ else if(saved.tFreq==='每周一'){if(wd===1)due=true;else{due=false;reason='非周一（今天'+wk+'），计划跳过'}}
+ else if(saved.tFreq==='仅一次'){if(threads.length===0&&skipped===0)due=true;else{due=false;reason='仅一次任务已触发过，不再运行'}}
+ if(!due){skipped++;threads.unshift({skip:true,when:when+' '+saved.tTime,reason:reason});log(when+'（'+wk+'）计划跳过：'+reason);banner();renderThreads();renderStats();return;}
+ var day=dayPool[off];
+ var brief='【'+saved.tName+'】'+when+' '+saved.tTime+'\n任务书：'+saved.tBook.slice(0,40)+(saved.tBook.length>40?'…':'')+'\n——今日要点（同一任务书 × 最新数据）——\n· '+day.pts.join('\n· ')+'\n落地建议：挑一条与流程自动化相关的，本周内做一次小范围试运行。';
+ threads.unshift({when:when,time:saved.tTime,trigger:'定时('+saved.tFreq+')',digest:day.digest,pts:day.pts,brief:brief,chan:saved.tChan,qas:[]});
+ csvRows.push([when,saved.tTime,'定时('+saved.tFreq+')',day.digest,day.pts.join('；'),saved.tChan]);
+ log(when+' '+saved.tTime+' 定时触发，生成简报线程（要点 '+day.pts.length+' 条）');banner();renderThreads();renderStats();toast('✅ '+when+' 已触发运行');});
+$('btnMail').addEventListener('click',function(){
+ if(!saved)return;
+ if(mailIdx>=mailPoolDef.length){log('收件箱队列已取完（6 封），点「重置」可重来');toast('队列已取完');return;}
+ var m=mailPoolDef[mailIdx];mailIdx++;renderMailPool();
+ var okF=!saved.mFrom||m.from.toLowerCase().indexOf(saved.mFrom.toLowerCase())>=0;
+ var okS=!saved.mSubj||m.subj.toLowerCase().indexOf(saved.mSubj.toLowerCase())>=0;
+ var when=dstr(Math.min(simDay,7));if(simDay===0)simDay=1,renderStats();
+ if(!(okF&&okS)){mailMiss++;log(m.from+'「'+m.subj+'」未触发：'+m.hit);renderStats();
+  threads.unshift({skip:true,when:when+' 收信',reason:'未触发——'+m.hit+'（邮件不作为上下文，任务不运行）'});banner();renderThreads();return;}
+ var brief='【'+saved.tName+'】邮件触发回信预览\n收到来函：'+m.from+'「'+m.subj+'」\n——按任务书生成回复——\n您好，来函已收悉。按您描述的需求，我们按标准报价框架回复：分档计价、量大有折，明细见附表。\n销售经理将于次日上午与您确认人数与餐标细节。\n（汇报渠道：'+saved.tChan+'）';
+ threads.unshift({when:when+' 收信',time:'—',trigger:'邮件触发',digest:'来函：'+m.from+'「'+m.subj+'」',pts:[m.hit],brief:brief,chan:saved.tChan,qas:[]});
+ csvRows.push([when,'邮件','邮件触发',m.from+'「'+m.subj+'」','回信预览已生成',saved.tChan]);
+ log(m.from+'「'+m.subj+'」命中过滤条件，触发运行并生成回信');banner();renderThreads();renderStats();toast('✅ 邮件命中，已触发运行');});
+$('btnReset').addEventListener('click',function(){
+ saved=null;threads=[];logs=[];simDay=0;mailIdx=0;skipped=0;mailMiss=0;followups=0;csvRows=[];
+ $('tName').value='';$('tBook').value='';$('tTrig').value='定时';toggleTrig();$('tFreq').value='每天';$('tTime').value='08:30';$('mFrom').value='';$('mSubj').value='';$('tChan').value='邮件';
+ $('runBox').style.display='none';$('mailPoolCard').style.display='none';$('saveHint').textContent='未保存。保存后任务书锁定，模拟触发一律按已保存版本执行。';
+ $('threads').innerHTML='<div class="empty">还没有运行记录——先保存任务书，再模拟触发</div>';
+ $('logList').innerHTML='<div class="empty">暂无日志</div>';renderMailPool();$('stats').style.display='none';document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('on')});banner();toast('已重置');});
+$('btnCsv').addEventListener('click',function(){
+ if(!csvRows.length){toast('暂无可导出的运行记录');return;}
+ var head=['日期','时间','触发来源','当日数据摘要','输出要点','汇报渠道'];
+ var esc=function(s){s=String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ var csv='\uFEFF'+[head.join(',')].concat(csvRows.map(function(r){return r.map(esc).join(',')})).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='定时简报运行报告.csv';document.body.appendChild(a);a.click();a.remove();
+ log('已导出运行报告 CSV（'+csvRows.length+' 条）');toast('CSV 已导出');});
+loadChip(0);banner();
+</script>
+</body>
+</html>

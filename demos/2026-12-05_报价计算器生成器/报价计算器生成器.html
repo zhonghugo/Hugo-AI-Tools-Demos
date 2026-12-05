@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报价计算器生成器</title>
+<style>
+  :root{--ink:#1c2330;--sub:#5b6472;--line:#e3e7ee;--bg:#f4f6fa;--card:#ffffff;--pri:#2f5fd7;--pri-dk:#24499f;--red:#c93434;--redbg:#fdeeee;--yel:#9a6b00;--yelbg:#fff7e0;--grn:#1e7d3c;--grnbg:#e9f6ec;--blu:#2456b8;--blubg:#eaf1fd;--grybg:#f0f2f6;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;padding:20px 16px 40px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  .sub{color:var(--sub);font-size:13px;margin-bottom:14px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{padding:7px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);cursor:pointer;font-size:13px;color:var(--sub)}
+  .chip.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  #banner{padding:12px 16px;border-radius:10px;margin-bottom:14px;font-weight:600;font-size:14px;display:none}
+  #banner.bad{background:var(--redbg);color:var(--red);border:1px solid #f0c4c4}
+  #banner.warn{background:var(--yelbg);color:var(--yel);border:1px solid #ecd9a0}
+  #banner.good{background:var(--grnbg);color:var(--grn);border:1px solid #bfe3c9}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat .v{font-size:20px;font-weight:700}
+  .stat .k{font-size:12px;color:var(--sub);margin-top:2px}
+  .split{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:14px;align-items:start}
+  .split .card{min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:15px;margin-bottom:10px}
+  .hint{font-size:12px;color:var(--sub);margin-top:8px}
+  .lbl{font-size:12px;color:var(--sub);margin:10px 0 4px}
+  .lbl:first-child{margin-top:0}
+  input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink);font-family:inherit}
+  input:focus,select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+  .btn{display:inline-block;padding:9px 16px;border:none;border-radius:8px;background:var(--pri);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--pri-dk)}
+  .btn.ghost{background:var(--grybg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .rowBtns{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .tableWrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th{background:var(--grybg);padding:6px 7px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+  td{padding:6px 7px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tierGrid{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:6px;align-items:center}
+  .tierGrid .th{font-size:11px;color:var(--sub)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+  .t-green{background:var(--grnbg);color:var(--grn)}
+  .t-yellow{background:var(--yelbg);color:var(--yel)}
+  .t-pri{background:var(--blubg);color:var(--blu)}
+  .resLine{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .resLine.total{font-size:16px;font-weight:700;border-bottom:none;padding-top:10px}
+  .resLine .v{font-weight:600}
+  #codeMeta{font-size:12px;color:var(--sub);margin-top:6px}
+  iframe{width:100%;border:1px solid var(--line);border-radius:10px;min-height:430px;background:#fff;margin-top:8px}
+  .logItem{padding:7px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .logItem:last-child{border-bottom:none}
+  .logItem .t{color:var(--sub);font-size:12px;margin-right:8px}
+  .empty{color:var(--sub);font-size:13px;padding:8px 0}
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;display:none;z-index:99}
+  @media (max-width:760px){
+    .split{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    body{padding:14px 10px 30px}
+    .tierGrid{grid-template-columns:1.2fr 1fr 1fr}
+    .tierGrid .c4{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>报价计算器生成器</h1>
+  <div class="sub">灵感来源：微软 Copilot Code 预览版（2026-12-04，Windows Insider）——自然语言一句话生成可运行小工具，官方示例正是「<b>Excel 费率表直接变报价计算器</b>」。本工具把「表格进、工具出」做成可交互讲义：左侧用业务表单录入费率档位与计价规则，右侧实时试算预览，点「生成工具」产出一份<b>独立单文件 HTML 报价计算器</b>，可下载、可转发、file:// 直接运行。全部数据固化在本页，纯本地演示。</div>
+  <div class="chips" id="chips"></div>
+  <div id="banner"></div>
+  <div class="stats" id="stats" style="display:none"></div>
+  <div class="split">
+    <div>
+      <div class="card">
+        <h2>① 费率档位（业务表单录入）</h2>
+        <div class="lbl">计价方式</div>
+        <select id="mode"><option value="人数">按人数（单价 = ¥/人·天）</option><option value="金额">按金额（单价 = 收费比例 %）</option></select>
+        <div class="tierGrid" style="margin-top:10px">
+          <div class="th">档位名</div><div class="th">区间下限</div><div class="th">区间上限（空=不设上限）</div><div class="th c4" id="priceTh">单价 ¥/人·天</div>
+        </div>
+        <div id="tierRows"></div>
+        <div class="hint" id="tierHint">至少填写 2 个完整档位；区间不得重叠，允许留档间空隙（会提示但可生成）。</div>
+      </div>
+      <div class="card">
+        <h2>② 计价规则</h2>
+        <div class="lbl">计算器标题</div>
+        <input type="text" id="cTitle" value="团餐项目报价计算器">
+        <div class="lbl">服务费率 %（0 = 不收）</div>
+        <input type="number" id="cSvc" value="0" min="0" max="100" step="0.5">
+        <div class="lbl">满量优惠：满多少单位（0 = 不启用）</div>
+        <input type="number" id="cFrom" value="500" min="0">
+        <div class="lbl">优惠幅度 %（在小计基础上减）</div>
+        <input type="number" id="cDisc" value="3" min="0" max="100" step="0.5">
+        <div class="rowBtns">
+          <button class="btn" id="btnCalc">试算预览</button>
+          <button class="btn ghost" id="btnReset">重置</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>③ 实时试算预览</h2>
+        <div class="lbl" id="qtyLbl">输入数量（人）</div>
+        <input type="number" id="qty" value="500" min="0">
+        <div id="result"><div class="empty">填好档位后点「试算预览」</div></div>
+      </div>
+      <div class="card">
+        <h2>④ 生成独立工具（表格进 · 工具出）</h2>
+        <div class="rowBtns" style="margin-top:0">
+          <button class="btn" id="btnGen">生成计算器 HTML</button>
+          <button class="btn ghost" id="btnDl" disabled>下载 .html</button>
+          <button class="btn ghost" id="btnCopy" disabled>复制代码</button>
+        </div>
+        <div id="codeMeta">尚未生成。生成的文件是单文件自包含 HTML，浏览器打开即用，可直接发给业务同事。</div>
+        <iframe id="prev" title="生成结果预览" style="display:none"></iframe>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑤ 费率档位表</h2>
+    <div class="tableWrap"><table id="tierT"><thead><tr><th>档位</th><th>区间</th><th>单价</th></tr></thead><tbody id="tierTB"><tr><td colspan="3" class="empty">录入档位后自动带出</td></tr></tbody></table></div>
+    <div class="rowBtns"><button class="btn ghost" id="btnCsv">导出费率档位表 CSV</button></div>
+  </div>
+  <div class="card">
+    <h2>⑥ 操作日志</h2>
+    <div id="logList"><div class="empty">暂无日志</div></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var logs=[],genCount=0,lastCode='';
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2200);}
+function log(msg){var d=new Date();var ts=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');logs.unshift('['+ts+'] '+msg);$('logList').innerHTML=logs.map(function(l){return '<div class="logItem">'+l+'</div>'}).join('');}
+var chips=[
+ {name:'团餐餐费·按人数（5档）',mode:'人数',title:'团餐项目报价计算器',svc:0,from:500,disc:3,tiers:[
+  ['小型（<100人）',0,99,28],['标准（100-299人）',100,299,25],['大型（300-499人）',300,499,22],['特大型（500-999人）',500,999,19],['超大型（1000人以上）',1000,'',17]]},
+ {name:'印刷加工·按金额（4档）',mode:'金额',title:'印刷加工费报价计算器',svc:0,from:0,disc:0,tiers:[
+  ['零单（<5千元）',0,4999,8],['批量（5千-2万）',5000,19999,6.5],['大单（2万-5万）',20000,49999,5],['框架（5万以上）',50000,'',4]]},
+ {name:'保洁服务·按人数+服务费（3档）',mode:'人数',title:'保洁服务月度报价计算器',svc:6,from:30,disc:5,tiers:[
+  ['驻场小组（<20人）',0,19,260],['标准驻场（20-49人）',20,49,235],['规模驻场（50人以上）',50,'',210]]}
+];
+var TIER_N=5;
+function renderTierRows(vals){vals=vals||[[],[],[],[],[]];
+ var html='';
+ for(var i=0;i<TIER_N;i++){var v=vals[i]||['','','',''];
+  html+='<div class="tierGrid" style="margin-top:6px">'+
+   '<input type="text" class="tg" data-r="'+i+'" data-c="0" value="'+esc(v[0])+'" placeholder="档位名">'+
+   '<input type="number" class="tg" data-r="'+i+'" data-c="1" value="'+v[1]+'" placeholder="下限">'+
+   '<input type="number" class="tg" data-r="'+i+'" data-c="2" value="'+v[2]+'" placeholder="上限（可空）">'+
+   '<input type="number" class="tg c4" data-r="'+i+'" data-c="3" value="'+v[3]+'" placeholder="单价">'+
+   '</div>';}
+ $('tierRows').innerHTML=html;}
+function priceLabel(){var m=$('mode').value;$('priceTh').textContent=m==='人数'?'单价 ¥/人·天':'收费比例 %';$('qtyLbl').textContent='输入数量（'+(m==='人数'?'人':'元')+'）';}
+function collect(){var tiers=[];
+ document.querySelectorAll('.tg').forEach(function(el){var r=+el.dataset.r,c=+el.dataset.c;if(!tiers[r])tiers[r]=['','','',''];tiers[r][c]=el.value.trim();});
+ return {mode:$('mode').value,title:$('cTitle').value.trim(),svc:parseFloat($('cSvc').value)||0,from:parseFloat($('cFrom').value)||0,disc:parseFloat($('cDisc').value)||0,tiers:tiers};}
+function validate(cfg){
+ var filled=cfg.tiers.filter(function(t){return t[0]&&t[1]!==''&&t[3]!==''});
+ if(filled.length<2)return {ok:false,err:'⛔ 至少填写 2 个完整档位（档位名/下限/单价）',warn:''};
+ for(var i=0;i<cfg.tiers.length;i++){var t=cfg.tiers[i];if(!t[0]&&!t[1]&&!t[2]&&!t[3])continue;
+  if(!t[0]||t[1]===''||t[3]==='')return {ok:false,err:'⛔ 第 '+(i+1)+' 行档位不完整：档位名、下限、单价均必填（上限可留空）',warn:''};
+  if(parseFloat(t[1])<0||parseFloat(t[3])<0)return {ok:false,err:'⛔ 第 '+(i+1)+' 行下限与单价不能为负数',warn:''};
+  if(t[2]!==''&&parseFloat(t[2])<parseFloat(t[1]))return {ok:false,err:'⛔ 第 '+(i+1)+' 行上限不能小于下限',warn:''};}
+ var rows=cfg.tiers.filter(function(t){return t[0]||t[1]!==''||t[3]!==''}).map(function(t){return {name:t[0],lo:parseFloat(t[1]),hi:t[2]===''?null:parseFloat(t[2]),price:parseFloat(t[3])}});
+ rows.sort(function(a,b){return a.lo-b.lo});
+ var openCnt=rows.filter(function(r){return r.hi===null}).length;
+ if(openCnt>1)return {ok:false,err:'⛔ 不设上限的档位最多 1 个（且应为最高档）',warn:''};
+ if(openCnt===1&&rows[rows.length-1].hi!==null)return {ok:false,err:'⛔ 不设上限的开放档必须排在最高区间',warn:''};
+ for(var j=1;j<rows.length;j++){
+  if(rows[j].lo<=rows[j-1].hi)return {ok:false,err:'⛔ 区间重叠：「'+rows[j-1].name+'」（上限 '+rows[j-1].hi+'）与「'+rows[j].name+'」（下限 '+rows[j].lo+'）重叠，请调整',warn:''};
+  if(rows[j].lo>rows[j-1].hi+1)var gap=(gap||[]).concat(rows[j].name);}
+ var warn=gap&&gap.length?'⚠️ 区间不连续：'+gap.join('、')+' 的下限高于上一档上限+1，落在空隙的数量将无法匹配档位':'';
+ return {ok:true,rows:rows,warn:warn};}
+function calcOne(rows,cfg,qty){
+ var hit=null;
+ for(var i=0;i<rows.length;i++){var r=rows[i];if(qty>=r.lo&&(r.hi===null||qty<=r.hi)){hit=r;break;}}
+ if(!hit)return null;
+ var sub=cfg.mode==='金额'?qty*hit.price/100:qty*hit.price;
+ var svcFee=sub*cfg.svc/100;
+ var discAmt=(cfg.from>0&&qty>=cfg.from)?sub*cfg.disc/100:0;
+ var total=sub+svcFee-discAmt;
+ return {hit:hit,sub:sub,svcFee:svcFee,discAmt:discAmt,total:Math.round(total*100)/100};}
+function renderTable(rows,cfg){
+ $('tierTB').innerHTML=rows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+r.lo+' ~ '+(r.hi===null?'不设上限':r.hi)+'</td><td>'+(cfg.mode==='人数'?'¥'+r.price+'/人·天':r.price+'%')+'</td></tr>'}).join('');}
+function renderRes(rows,cfg,qty,r){
+ if(!r){$('result').innerHTML='<div class="empty" style="color:var(--red)">⛔ 数量 '+qty+' 落在档位空隙里，无法匹配费率档位（检查区间是否连续）</div>';return;}
+ var unit=cfg.mode==='人数'?'¥'+r.hit.price+'/人·天':r.hit.price+'%';
+ $('result').innerHTML=
+  '<div class="resLine"><span>命中档位</span><span class="v"><span class="tag t-green">'+esc(r.hit.name)+'</span></span></div>'+
+  '<div class="resLine"><span>单价</span><span class="v">'+unit+'</span></div>'+
+  '<div class="resLine"><span>小计</span><span class="v">¥'+r.sub.toFixed(2)+'</span></div>'+
+  '<div class="resLine"><span>服务费（'+cfg.svc+'%）</span><span class="v">¥'+r.svcFee.toFixed(2)+'</span></div>'+
+  '<div class="resLine"><span>满量优惠'+(cfg.from>0?'（满'+cfg.from+'减'+cfg.disc+'%）':'（未启用）')+'</span><span class="v">-¥'+r.discAmt.toFixed(2)+'</span></div>'+
+  '<div class="resLine total"><span>合计</span><span class="v" style="color:var(--pri)">¥'+r.total.toFixed(2)+'</span></div>';}
+function banner(cls,msg){var b=$('banner');b.style.display='block';b.className=cls;b.textContent=msg;}
+function buildTool(rows,cfg){
+ var cfgJson=JSON.stringify({mode:cfg.mode,title:cfg.title,svc:cfg.svc,from:cfg.from,disc:cfg.disc,rows:rows});
+ var s='<'+''+'script>';
+ var e='<'+''+'/script>';
+ return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>'+esc(cfg.title)+'</title>\n<style>\n'
+ +'*{box-sizing:border-box;margin:0;padding:0}\nbody{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1c2330;font-size:14px;line-height:1.5;padding:20px 16px 40px}\n.wrap{max-width:640px;margin:0 auto}\nh1{font-size:20px;margin-bottom:14px}\n.card{background:#fff;border:1px solid #e3e7ee;border-radius:12px;padding:16px;margin-bottom:12px}\n.lbl{font-size:12px;color:#5b6472;margin-bottom:6px}\ninput{width:100%;padding:9px 10px;border:1px solid #e3e7ee;border-radius:8px;font-size:15px}\nbutton{padding:10px 18px;border:none;border-radius:8px;background:#2f5fd7;color:#fff;font-size:14px;font-weight:600;cursor:pointer;margin-top:12px}\n.resLine{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e3e7ee;font-size:13px}\n.resLine.total{font-size:17px;font-weight:700;border-bottom:none;padding-top:10px}\ntable{border-collapse:collapse;width:100%;font-size:12px;margin-top:10px}\nth{background:#f0f2f6;padding:5px 7px;text-align:left}\ntd{padding:5px 7px;border-bottom:1px solid #e3e7ee}\n.foot{color:#5b6472;font-size:12px;margin-top:10px}\n</style>\n</head>\n<body>\n<div class="wrap">\n<h1>'+esc(cfg.title)+'</h1>\n<div class="card">\n<div class="lbl">输入数量（'+(cfg.mode==='人数'?'人':'元')+'）</div>\n<input type="number" id="q" min="0" placeholder="0">\n<button onclick="go()">计算报价</button>\n<div id="out" style="margin-top:12px"></div>\n</div>\n<div class="card">\n<div style="font-weight:700;font-size:14px;margin-bottom:4px">费率档位</div>\n<table><tr><th>档位</th><th>区间</th><th>单价</th></tr>'
+ +rows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+r.lo+' ~ '+(r.hi===null?'不设上限':r.hi)+'</td><td>'+(cfg.mode==='人数'?'¥'+r.price+'/人·天':r.price+'%')+'</td></tr>'}).join('')
+ +'</table>\n<div class="foot">由「报价计算器生成器」生成 · 生成日期 '+(new Date().getFullYear()+'-'+(new Date().getMonth()+1)+'-'+new Date().getDate())+' · 单文件自包含，可离线运行</div>\n</div>\n</div>\n'
+ +s+'\nvar CFG='+cfgJson+';\nfunction go(){var v=document.getElementById("q").value;if(v===""||isNaN(+v)||+v<0){document.getElementById("out").innerHTML="<p style=color:#c93434>请输入有效数量（非负数字）</p>";return}var qty=+v,h=null;for(var i=0;i<CFG.rows.length;i++){var r=CFG.rows[i];if(qty>=r.lo&&(r.hi===null||qty<=r.hi)){h=r;break}}if(!h){document.getElementById("out").innerHTML="<p style=color:#c93434>数量 "+qty+" 落在档位空隙里，请联系销售确认费率</p>";return}var sub=CFG.mode==="金额"?qty*h.price/100:qty*h.price;var svc=sub*CFG.svc/100;var disc=(CFG.from>0&&qty>=CFG.from)?sub*CFG.disc/100:0;var total=Math.round((sub+svc-disc)*100)/100;var unit=CFG.mode==="人数"?"¥"+h.price+"/人·天":h.price+"%";document.getElementById("out").innerHTML="<div class=resLine><span>命中档位</span><span>"+h.name+"</span></div><div class=resLine><span>单价</span><span>"+unit+"</span></div><div class=resLine><span>小计</span><span>¥"+sub.toFixed(2)+"</span></div><div class=resLine><span>服务费（"+CFG.svc+"%）</span><span>¥"+svc.toFixed(2)+"</span></div><div class=resLine><span>优惠</span><span>-¥"+disc.toFixed(2)+"</span></div><div class=resLine total><span>合计</span><span>¥"+total.toFixed(2)+"</span></div>"}\n'
+ +e+'\n</body>\n</html>';}
+function refreshStats(cfg,rows){
+ $('stats').style.display='grid';
+ $('stats').innerHTML=[['档位数',rows.length],['计价方式',cfg.mode],['服务费率',cfg.svc+'%'],['优惠',cfg.from>0?'满'+cfg.from+'减'+cfg.disc+'%':'未启用'],['生成次数',genCount]].map(function(s){return '<div class="stat"><div class="v">'+s[1]+'</div><div class="k">'+s[0]+'</div></div>'}).join('');}
+function loadChip(i){var c=chips[i];document.querySelectorAll('.chip').forEach(function(x,j){x.classList.toggle('on',j===i)});
+ $('mode').value=c.mode;$('cTitle').value=c.title;$('cSvc').value=c.svc;$('cFrom').value=c.from;$('cDisc').value=c.disc;
+ renderTierRows(c.tiers);priceLabel();$('result').innerHTML='<div class="empty">填好档位后点「试算预览」</div>';
+ $('tierTB').innerHTML='<tr><td colspan="3" class="empty">录入档位后自动带出</td></tr>';
+ $('btnDl').disabled=true;$('btnCopy').disabled=true;$('prev').style.display='none';$('prev').removeAttribute('srcdoc');
+ $('codeMeta').textContent='尚未生成。生成的文件是单文件自包含 HTML，浏览器打开即用，可直接发给业务同事。';
+ lastCode='';banner('good','✅ 已载入示例「'+c.name+'」——点「试算预览」看结果，点「生成计算器 HTML」产出独立工具');log('载入示例：'+c.name);}
+$('chips').innerHTML=chips.map(function(c,i){return '<div class="chip" data-i="'+i+'">'+c.name+'</div>'}).join('');
+$('chips').addEventListener('click',function(e){var c=e.target.closest('.chip');if(c)loadChip(+c.dataset.i)});
+$('mode').addEventListener('change',priceLabel);
+$('btnCalc').addEventListener('click',function(){
+ var cfg=collect(),v=validate(cfg);
+ if(!v.ok){banner('bad',v.err);log('试算拦截：'+v.err.slice(2));$('result').innerHTML='<div class="empty">请先修正档位错误</div>';return;}
+ banner(v.warn?'warn':'good',v.warn||'✅ 档位校验通过，共 '+v.rows.length+' 档');renderTable(v.rows,cfg);
+ var q=$('qty').value;if(q===''||isNaN(+q)||+q<0){$('result').innerHTML='<div class="empty" style="color:var(--red)">⛔ 请输入有效的非负数量</div>';log('试算拦截：数量无效');refreshStats(cfg,v.rows);return;}
+ var r=calcOne(v.rows,cfg,+q);renderRes(v.rows,cfg,+q,r);
+ log('试算：'+(q||0)+(cfg.mode==='人数'?'人':'元')+' → '+(r?r.hit.name+' 合计 ¥'+r.total.toFixed(2):'未命中档位'));
+ refreshStats(cfg,v.rows);});
+$('btnGen').addEventListener('click',function(){
+ var cfg=collect(),v=validate(cfg);
+ if(!v.ok){banner('bad',v.err);log('生成拦截：'+v.err.slice(2));return;}
+ banner(v.warn?'warn':'good',(v.warn?v.warn+'（已生成，空隙数量将提示联系销售）':'✅ 档位校验通过，工具已生成：共 '+v.rows.length+' 档'));renderTable(v.rows,cfg);refreshStats(cfg,v.rows);
+ lastCode=buildTool(v.rows,cfg);genCount++;
+ $('btnDl').disabled=false;$('btnCopy').disabled=false;
+ $('codeMeta').textContent='已生成：'+lastCode.length+' 字符 · '+v.rows.length+' 个档位 · 可下载或复制发给同事（第 '+genCount+' 次）';
+ $('prev').style.display='block';$('prev').setAttribute('srcdoc',lastCode);
+ log('生成计算器 HTML：'+esc(cfg.title)+'（'+lastCode.length+' 字符，含档位表与试算核心）');toast('✅ 工具已生成，右侧 iframe 可直接试用');});
+$('btnDl').addEventListener('click',function(){
+ if(!lastCode){toast('请先生成');return;}
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastCode],{type:'text/html;charset=utf-8'}));
+ a.download=($('cTitle').value.trim()||'报价计算器')+'.html';document.body.appendChild(a);a.click();a.remove();
+ log('已下载生成的计算器 HTML（'+lastCode.length+' 字符）');toast('已下载，浏览器打开即用');});
+$('btnCopy').addEventListener('click',function(){
+ if(!lastCode){toast('请先生成');return;}
+ var done=function(){log('代码已复制到剪贴板（'+lastCode.length+' 字符）');toast('代码已复制');};
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastCode).then(done,function(){toast('复制失败，请用下载按钮')});}
+ else{var ta=document.createElement('textarea');ta.value=lastCode;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done();}});
+$('btnCsv').addEventListener('click',function(){
+ var cfg=collect(),v=validate(cfg);
+ if(!v.ok){banner('bad',v.err);toast('请先修正档位错误');return;}
+ var head=['档位名','下限','上限','单价'];
+ var rows=v.rows.map(function(r){return [r.name,r.lo,r.hi===null?'':r.hi,cfg.mode==='人数'?r.price:r.price+'%']});
+ var e2=function(s){s=String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ var csv='\uFEFF'+[head.join(',')].concat(rows.map(function(r){return r.map(e2).join(',')})).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='费率档位表.csv';document.body.appendChild(a);a.click();a.remove();
+ log('已导出费率档位表 CSV（'+rows.length+' 档）');toast('CSV 已导出');});
+$('btnReset').addEventListener('click',function(){
+ logs=[];$('logList').innerHTML='<div class="empty">暂无日志</div>';genCount=0;lastCode='';
+ $('btnDl').disabled=true;$('btnCopy').disabled=true;$('prev').style.display='none';$('stats').style.display='none';
+ loadChip(0);toast('已重置');});
+loadChip(0);
+</script>
+</body>
+</html>
