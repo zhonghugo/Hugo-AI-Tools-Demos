@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>复式账本AI问答台 · Mikama for Stripe 交互讲义</title>
+<style>
+:root{--primary:#1a5fb4;--primary-d:#143d78;--accent:#3584e4;--bg:#f2f5f9;--card:#fff;--line:#dfe5ec;--text:#1f2937;--muted:#6b7280;--ok:#1a7f37;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:14px}
+.wrap{max-width:1060px;margin:0 auto;padding:18px 14px 30px}
+header{text-align:center;padding:20px 0 6px}
+.badge{display:inline-block;font-size:12px;color:var(--primary-d);background:#e8eff9;border:1px solid #c9daf2;border-radius:20px;padding:3px 14px;margin-bottom:8px}
+h1{font-size:24px;font-weight:800;letter-spacing:.5px}
+.sub{color:var(--muted);font-size:13px;margin-top:6px;max-width:680px;margin-left:auto;margin-right:auto}
+.stat{display:flex;justify-content:center;gap:22px;margin-top:14px;flex-wrap:wrap}
+.stat div{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 18px;min-width:120px}
+.stat b{font-size:20px;color:var(--primary);display:block}
+.stat span{font-size:11.5px;color:var(--muted)}
+.banner{margin:16px 0;padding:12px 16px;border-radius:12px;font-weight:600;font-size:14px;border:1px solid}
+.banner.b-ok{background:#e6f4ea;color:var(--ok);border-color:#a8d5b2}
+.banner.b-warn{background:#fef3e2;color:var(--warn);border-color:#f2d3a0}
+.banner.b-bad{background:#fdeaea;color:var(--bad);border-color:#f0b6b6}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;justify-content:center}
+.chip{border:1.5px solid var(--primary);color:var(--primary-d);background:#fff;border-radius:20px;padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.chip:hover{background:var(--primary);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px;box-shadow:0 1px 3px rgba(16,42,67,.05)}
+.card h2{font-size:15.5px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .tag{font-size:11px;font-weight:600;color:var(--primary-d);background:#e8eff9;border-radius:10px;padding:2px 10px}
+.card .hint{font-size:12px;color:var(--muted);margin-bottom:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.split .card{margin-top:0;min-width:0}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px;font-weight:600}
+input,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px;font-family:inherit;background:#fff;color:var(--text)}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+.btn{display:inline-block;background:var(--primary);color:#fff;border:none;border-radius:9px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s;font-family:inherit}
+.btn:hover{background:var(--primary-d)}
+.btn.ghost{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn.sm{padding:6px 12px;font-size:12.5px;border-radius:8px}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+th{background:#eef2f7;color:#475569;text-align:left;padding:7px 9px;font-weight:600;white-space:nowrap;border-bottom:1.5px solid var(--line)}
+td{padding:6px 9px;border-bottom:1px solid #eef1f5;white-space:nowrap}
+tr.hl td{background:#fff3c4 !important;animation:hlflash 1.2s ease 2}
+@keyframes hlflash{0%,100%{background:#fff3c4}50%{background:#ffe58f}}
+.dr{color:var(--bad)}.cr{color:var(--ok)}
+.amt-cell{text-align:right;font-variant-numeric:tabular-nums}
+.st-pill{display:inline-block;font-size:11px;font-weight:600;border-radius:10px;padding:1px 9px}
+.st-done{background:#e6f4ea;color:var(--ok)}.st-part{background:#fef3e2;color:var(--warn)}.st-open{background:#e8eff9;color:var(--primary-d)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.mini .m{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.mini .m b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.mini .m span{font-size:11px;color:var(--muted)}
+.mini .m .sm2{font-size:12px;color:var(--muted);font-weight:400}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tri>div{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.tri h3{font-size:13px;font-weight:700;margin-bottom:6px;color:var(--primary-d)}
+.tri .row{display:flex;justify-content:space-between;font-size:12.5px;padding:2.5px 0;border-bottom:1px dashed #e7ecf2}
+.tri .row:last-child{border-bottom:none;font-weight:700}
+.bal{color:var(--ok);font-size:11.5px;font-weight:600}
+#answers{display:flex;flex-direction:column;gap:12px}
+.ans{background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ans .q{font-size:12px;color:var(--muted);margin-bottom:6px}
+.ans .a{font-size:13.5px;line-height:1.8}
+.ans .a b.num{color:var(--primary-d);cursor:pointer;border-bottom:1.5px dotted var(--accent);font-variant-numeric:tabular-nums}
+.srcbadge{display:inline-block;font-size:11px;background:#e8eff9;color:var(--primary-d);border:1px solid #c9daf2;border-radius:10px;padding:1px 9px;margin-left:6px;cursor:pointer;font-family:inherit}
+.srcbadge:hover{background:var(--accent);color:#fff}
+.ans .trust{margin-top:8px;font-size:11.5px;color:var(--ok);font-weight:600}
+.ans .trust::before{content:"🔐 "}
+.ans .src-line{margin-top:6px;font-size:12px;color:var(--muted)}
+.drill{background:#fffbe9;border:1px dashed #d9b44a;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:12.5px}
+.drill .t{font-weight:700;margin-bottom:5px;color:#8a6d1a}
+.drill .row{display:flex;gap:8px;flex-wrap:wrap;padding:2px 0}
+#drillbox{display:none}
+.qbar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.qbar input{flex:1;min-width:180px}
+#log{font-size:12px;color:var(--muted);max-height:130px;overflow-y:auto;line-height:1.9}
+#log b{color:var(--text)}
+.err{color:var(--bad);font-size:12.5px;font-weight:600;margin-top:8px;display:none}
+.okmsg{color:var(--ok);font-size:12.5px;font-weight:600;margin-top:8px;display:none}
+.foot{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:12.5px;color:var(--muted)}
+.foot b{color:var(--text)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:700px){.split,.tri,.mini{grid-template-columns:1fr}.stat{gap:10px}.stat div{min-width:100px;padding:6px 12px}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">参考 Mikama for Stripe：Stripe 流水变复式账本，账本可给 Claude/ChatGPT 直接读（PH 12/6 · 5星）</span>
+  <h1>复式账本 AI 问答台</h1>
+  <p class="sub">录入收支流水 → 自动生成借贷分录 → 三表摘要 + payout 对账 → 内置 AI 问答：AI 只解读、数字全部来自账本，每个答案可钻取到底层分录。</p>
+  <div class="stat">
+    <div><b id="stEnt">0</b><span>分录笔数</span></div>
+    <div><b id="stBank">¥0</b><span>银行存款余额</span></div>
+    <div><b id="stTransit">¥0</b><span>在途 payout</span></div>
+    <div><b id="stProfit">¥0</b><span>本月净利</span></div>
+    <div><b id="stFee">0%</b><span>手续费率</span></div>
+  </div>
+</header>
+
+<div id="banner" class="banner b-bad">⛔ 账本是空的——先载入示例或记一笔流水</div>
+
+<div class="chips">
+  <button class="chip" id="chip1">🍽 示例① SaaS 创业团队（含在途 payout）</button>
+  <button class="chip" id="chip2">🏪 示例② 线下门店（全部对平）</button>
+  <button class="chip" id="chip3">💻 示例③ 自由职业者（含退款冲减）</button>
+  <button class="chip" id="chipReset" style="border-color:#b91c1c;color:#b91c1c">🗑 清空账本</button>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>📝 流水录入 <span class="tag">业务表单</span></h2>
+    <div class="hint">选交易类型→填金额→记一笔，自动生成借贷分录。payout 与银行到账分开记，才能演示「对不上」的真实痛点。</div>
+    <label>交易类型</label>
+    <select id="fKind">
+      <option value="sale">Stripe 收款（借 待结算 / 贷 收入）</option>
+      <option value="fee">Stripe 手续费（借 手续费 / 贷 待结算）</option>
+      <option value="refund">退款（借 收入红冲 / 贷 待结算）</option>
+      <option value="payout">payout 发起（借 在途 / 贷 待结算）</option>
+      <option value="arrive">银行到账（借 银行存款 / 贷 在途，FIFO 核销）</option>
+      <option value="expense">费用支出（借 费用科目 / 贷 银行存款）</option>
+    </select>
+    <div id="fExpWrap" style="display:none">
+      <label>费用科目</label>
+      <select id="fExp">
+        <option value="市场投放">市场投放</option>
+        <option value="人力成本">人力成本</option>
+        <option value="房租水电">房租水电</option>
+        <option value="其他费用">其他费用</option>
+      </select>
+    </div>
+    <label>日期</label><input type="date" id="fDate" value="2026-12-26">
+    <label>金额（¥）</label><input type="number" id="fAmt" min="0" step="0.01" placeholder="如 12000">
+    <label>说明</label><input type="text" id="fMemo" placeholder="如：企业年费套餐×3">
+    <div style="margin-top:12px"><button class="btn" id="btnAdd">➕ 记一笔（生成分录）</button></div>
+    <div class="err" id="formErr"></div>
+  </div>
+  <div class="card">
+    <h2>💰 payout 对账队列 <span class="tag">FIFO 核销</span></h2>
+    <div class="hint">payout 发起进在途队列，银行到账按先进先出核销；全对平才能出绿色横幅。</div>
+    <div class="tblwrap"><table id="payTbl"><thead><tr><th>payout 凭证</th><th>日期</th><th class="amt-cell">金额</th><th class="amt-cell">已核销</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+    <div id="payEmpty" style="font-size:12.5px;color:var(--muted);padding:8px 0">暂无 payout 记录。</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🤖 AI 问答 <span class="tag">只解读账本 · 不编数字</span></h2>
+  <div class="hint">点预设问题或自由输入。回答里每个数字都带「📎分录×N」来源徽章——点它钻取到底层分录并高亮台账行。账本答不了的问题会被诚实拦截。</div>
+  <div class="chips" style="margin:0 0 4px">
+    <button class="chip" data-q="这个月净赚多少？">这个月净赚多少？</button>
+    <button class="chip" data-q="还有多少 payout 没到账？">还有多少 payout 没到账？</button>
+    <button class="chip" data-q="钱都花在哪儿了？">钱都花在哪儿了？</button>
+    <button class="chip" data-q="银行里现在有多少钱？">银行里现在有多少钱？</button>
+    <button class="chip" data-q="收入是怎么构成的？">收入是怎么构成的？</button>
+    <button class="chip" data-q="手续费吃了多少？">手续费吃了多少？</button>
+  </div>
+  <div class="qbar">
+    <input type="text" id="qInput" placeholder="比如：银行里现在有多少钱？（账本之外的问题会被拦截）">
+    <button class="btn" id="btnAsk">问一问</button>
+  </div>
+  <div class="err" id="qErr"></div>
+  <div id="answers"></div>
+  <div id="drillbox" class="drill"><div class="t" id="drillT"></div><div id="drillRows"></div></div>
+</div>
+
+<div class="split">
+  <div class="card">
+    <h2>📒 分录台账 <span class="tag">复式记账</span></h2>
+    <div class="hint">每笔交易一借一贷，借贷必相等；点 AI 回答里的来源徽章会高亮对应行。</div>
+    <div class="tblwrap"><table id="entTbl"><thead><tr><th>凭证</th><th>日期</th><th>摘要</th><th>借方</th><th class="amt-cell">借方金额</th><th>贷方</th><th class="amt-cell">贷方金额</th><th>对账</th></tr></thead><tbody></tbody></table></div>
+    <div id="entEmpty" style="font-size:12.5px;color:var(--muted);padding:8px 0">账本为空，先载入示例 chip 或记一笔。</div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>📊 三表摘要 <span class="tag">自动汇总</span></h2>
+      <div class="tri">
+        <div><h3>资产负债摘要</h3><div id="bsBody"></div></div>
+        <div><h3>利润摘要</h3><div id="plBody"></div></div>
+        <div><h3>现金流摘要</h3><div id="cfBody"></div></div>
+      </div>
+      <div class="bal" id="balChk"></div>
+    </div>
+    <div class="card">
+      <h2>🧾 操作日志</h2>
+      <div id="log"></div>
+    </div>
+    <div class="card">
+      <h2>📤 导出</h2>
+      <div class="actions">
+        <button class="btn ghost sm" id="btnCsv">⬇️ 分录台账 CSV（带BOM）</button>
+        <button class="btn ghost sm" id="btnCopy">📋 复制三表摘要</button>
+      </div>
+      <div class="okmsg" id="expOk"></div>
+    </div>
+  </div>
+</div>
+
+<div class="foot"><b>信任设计：</b>AI 问答不生成任何数字——每个数字都从账本科目汇总实时取数，答案带分录来源徽章，可逐笔钻取核对；账本之外的问题（如预测、账外数据）直接拦截。这正是 Mikama「AI 读账但数字必须来自账本」的范式：AI 负责检索和解释，确定性系统提供数字。</div>
+</div>
+<script>
+"use strict";
+// ===== 科目表 =====
+var ACCTS = {
+  bank:{name:"银行存款",type:"asset"},
+  transit:{name:"在途资金",type:"asset"},
+  pending:{name:"Stripe待结算",type:"asset"},
+  income:{name:"主营业务收入",type:"income"},
+  fee:{name:"手续费费用",type:"expense"},
+  市场投放:{name:"市场投放",type:"expense"},
+  人力成本:{name:"人力成本",type:"expense"},
+  房租水电:{name:"房租水电",type:"expense"},
+  其他费用:{name:"其他费用",type:"expense"}
+};
+var KINDS = {
+  sale:{label:"Stripe 收款",dr:"pending",cr:"income"},
+  fee:{label:"Stripe 手续费",dr:"fee",cr:"pending"},
+  refund:{label:"退款",dr:"income",cr:"pending"},
+  payout:{label:"payout 发起",dr:"transit",cr:"pending"},
+  arrive:{label:"银行到账",dr:"bank",cr:"transit"},
+  expense:{label:"费用支出",dr:null,cr:"bank"} // dr 按所选费用科目
+};
+var entries = []; // {id,date,kind,memo,drAcct,drAmt,crAcct,crAmt,ref}
+var payQueue = []; // {id, date, amt, applied}
+var seq = 0;
+var logArr = [];
+
+function fmt(n){return "¥" + Math.round(n).toLocaleString("zh-CN");}
+function today(){return (document.getElementById("fDate").value||"2026-12-26");}
+function logit(msg){
+  logArr.unshift(msg);
+  if(logArr.length>40)logArr.pop();
+  document.getElementById("log").innerHTML = logArr.map(function(m,i){return (i===0?"<b>›</b> ":"&nbsp;&nbsp;")+m;}).join("<br>");
+}
+
+// ===== 分录生成 =====
+function addEntry(kind, amt, date, memo, expAcct, ref){
+  seq++;
+  var id = "J" + (seq<10?"00"+seq:(seq<100?"0"+seq:seq));
+  var drAcct = kind==="expense" ? expAcct : KINDS[kind].dr;
+  var e = {id:id, date:date, kind:kind, memo:memo, drAcct:drAcct, drAmt:amt, crAcct:KINDS[kind].cr, crAmt:amt, ref:ref||""};
+  entries.push(e);
+  return e;
+}
+function bal(acctKey){
+  var d=0,c=0;
+  entries.forEach(function(e){
+    if(e.drAcct===acctKey)d+=e.drAmt;
+    if(e.crAcct===acctKey)c+=e.crAmt;
+  });
+  return {dr:d,cr:c,bal:d-c};
+}
+function acctBal(key){
+  var t=ACCTS[key].type,b=bal(key);
+  return t==="asset"? b.bal : (t==="income"? b.cr-b.dr : b.dr-b.cr);
+}
+
+// ===== 录入表单 =====
+document.getElementById("fKind").addEventListener("change",function(){
+  document.getElementById("fExpWrap").style.display = this.value==="expense" ? "block":"none";
+});
+function formErr(msg){var el=document.getElementById("formErr");if(msg){el.textContent="⛔ "+msg;el.style.display="block";}else{el.style.display="none";}}
+document.getElementById("btnAdd").addEventListener("click",function(){
+  formErr("");
+  var kind=document.getElementById("fKind").value;
+  var amt=parseFloat(document.getElementById("fAmt").value);
+  var memo=document.getElementById("fMemo").value.trim();
+  var date=today();
+  if(!amt||amt<=0){formErr("请填写大于 0 的金额");return;}
+  if(!memo){formErr("请填写说明，账本每笔都要说得清来源");return;}
+  if(kind==="payout"){
+    var pend=acctBal("pending");
+    if(amt>pend+1e-9){formErr("payout 金额超过 Stripe 待结算余额 "+fmt(pend)+"，不能透支结算");return;}
+    var e=addEntry(kind,amt,date,memo);
+    payQueue.push({id:e.id,date:date,amt:amt,applied:0});
+    logit("记录 payout 发起 "+fmt(amt)+" → 进入在途队列（"+e.id+"）");
+  }else if(kind==="arrive"){
+    var transit=acctBal("transit");
+    if(payQueue.length===0 || transit<=1e-9){formErr("当前没有在途 payout 可核销，先记一笔 payout 发起");return;}
+    if(amt>transit+1e-9){formErr("到账金额超过在途 payout 合计 "+fmt(transit)+"，请核对后重录");return;}
+    var e2=addEntry(kind,amt,date,memo);
+    fifoApply(e2,amt);
+    logit("银行到账 "+fmt(amt)+" → FIFO 核销在途 payout（"+e2.id+"）");
+  }else if(kind==="expense"){
+    var bank=acctBal("bank");
+    if(amt>bank+1e-9){formErr("银行存款余额只有 "+fmt(bank)+"，付不起这笔 "+fmt(amt)+" 的支出");return;}
+    var expAcct=document.getElementById("fExp").value;
+    var e3=addEntry(kind,amt,date,memo,expAcct);
+    logit("费用支出 "+expAcct+" "+fmt(amt)+"（"+e3.id+"）");
+  }else{
+    var e4=addEntry(kind,amt,date,memo);
+    logit(KINDS[kind].label+" "+fmt(amt)+"（"+e4.id+"）");
+  }
+  document.getElementById("fAmt").value="";
+  document.getElementById("fMemo").value="";
+  render();
+});
+function fifoApply(entry,amt){
+  var left=amt;
+  for(var i=0;i<payQueue.length && left>1e-9;i++){
+    var p=payQueue[i];
+    if(p.amt-p.applied<=1e-9)continue;
+    var take=Math.min(left,p.amt-p.applied);
+    p.applied+=take;left-=take;
+    entry.ref+=p.id+" ";
+  }
+}
+
+// ===== 渲染 =====
+function statusOf(p){
+  if(p.applied>=p.amt-1e-9)return '<span class="st-pill st-done">已对平</span>';
+  if(p.applied>1e-9)return '<span class="st-pill st-part">部分核销</span>';
+  return '<span class="st-pill st-open">在途</span>';
+}
+function payStatusOf(entry){
+  if(entry.kind==="payout"){
+    var p=payQueue.find(function(x){return x.id===entry.id;});
+    if(p)return statusOf(p);
+  }
+  if(entry.kind==="arrive")return '<span class="st-pill st-done">核销 '+entry.ref.trim().split(/\s+/).join(",")+'</span>';
+  return '<span style="color:#9ca3af">—</span>';
+}
+function render(){
+  // 分录表
+  var tb=document.getElementById("entTbl").getElementsByTagName("tbody")[0];
+  tb.innerHTML=entries.map(function(e){
+    return "<tr data-id=\""+e.id+"\"><td>"+e.id+"</td><td>"+e.date.slice(5)+"</td><td>"+e.memo+"</td><td class=\"dr\">"+(ACCTS[e.drAcct]?ACCTS[e.drAcct].name:e.drAcct)+"</td><td class=\"amt-cell dr\">"+fmt(e.drAmt)+"</td><td class=\"cr\">"+ACCTS[e.crAcct].name+"</td><td class=\"amt-cell cr\">"+fmt(e.crAmt)+"</td><td>"+payStatusOf(e)+"</td></tr>";
+  }).join("");
+  document.getElementById("entEmpty").style.display=entries.length?"none":"block";
+  // payout 队列
+  var ptb=document.getElementById("payTbl").getElementsByTagName("tbody")[0];
+  ptb.innerHTML=payQueue.map(function(p){
+    var done=p.applied>=p.amt-1e-9;
+    return "<tr><td>"+p.id+"</td><td>"+p.date.slice(5)+"</td><td class=\"amt-cell\">"+fmt(p.amt)+"</td><td class=\"amt-cell\">"+fmt(p.applied)+"</td><td>"+statusOf(p)+"</td></tr>";
+  }).join("");
+  document.getElementById("payEmpty").style.display=payQueue.length?"none":"block";
+  // 统计卡
+  var income=acctBal("income");
+  var expKeys=["fee","市场投放","人力成本","房租水电","其他费用"];
+  var expTotal=expKeys.reduce(function(s,k){return s+Math.max(0,acctBal(k));},0);
+  var profit=income-expTotal;
+  var bank=acctBal("bank");
+  var transit=acctBal("transit");
+  var openPay=payQueue.filter(function(p){return p.amt-p.applied>1e-9;});
+  var openAmt=openPay.reduce(function(s,p){return s+p.amt-p.applied;},0);
+  document.getElementById("stEnt").textContent=entries.length;
+  document.getElementById("stBank").textContent=fmt(bank);
+  document.getElementById("stTransit").textContent=fmt(openAmt)+(openPay.length?"（"+openPay.length+"笔）":"");
+  document.getElementById("stProfit").textContent=fmt(profit);
+  document.getElementById("stFee").textContent=income>0?(acctBal("fee")*100/income).toFixed(2)+"%":"0%";
+  // 三表
+  var bs="<div class=\"row\"><span>银行存款</span><span>"+fmt(bank)+"</span></div>"
+    +"<div class=\"row\"><span>在途资金</span><span>"+fmt(transit)+"</span></div>"
+    +"<div class=\"row\"><span>Stripe待结算</span><span>"+fmt(acctBal("pending"))+"</span></div>"
+    +"<div class=\"row\"><span>资产合计</span><span>"+fmt(bank+transit+acctBal("pending"))+"</span></div>"
+    +"<div class=\"row\"><span>负债</span><span>¥0</span></div>"
+    +"<div class=\"row\"><span>所有者权益（累计利润）</span><span>"+fmt(profit)+"</span></div>";
+  document.getElementById("bsBody").innerHTML=bs;
+  var pl="<div class=\"row\"><span>主营业务收入</span><span>"+fmt(income)+"</span></div>";
+  expKeys.forEach(function(k){
+    var v=acctBal(k);
+    if(v>0)pl+="<div class=\"row\"><span>"+ACCTS[k].name+"</span><span>-"+fmt(v)+"</span></div>";
+  });
+  pl+="<div class=\"row\"><span>净利润</span><span>"+fmt(profit)+"</span></div>";
+  document.getElementById("plBody").innerHTML=pl;
+  var inflow=entries.filter(function(e){return e.kind==="arrive";}).reduce(function(s,e){return s+e.drAmt;},0);
+  var outflow=entries.filter(function(e){return e.kind==="expense";}).reduce(function(s,e){return s+e.crAmt;},0);
+  document.getElementById("cfBody").innerHTML=
+    "<div class=\"row\"><span>经营流入（银行到账）</span><span>"+fmt(inflow)+"</span></div>"
+    +"<div class=\"row\"><span>经营流出（费用支出）</span><span>-"+fmt(outflow)+"</span></div>"
+    +"<div class=\"row\"><span>现金净增</span><span>"+fmt(inflow-outflow)+"</span></div>"
+    +"<div class=\"row\"><span>期末银行余额</span><span>"+fmt(bank)+"</span></div>";
+  // 平衡校验
+  var assets=bank+transit+acctBal("pending");
+  document.getElementById("balChk").textContent = Math.abs(assets-profit)<0.01 ? "✓ 借贷平衡校验通过：资产合计 = 所有者权益" : "⚠ 校验异常：资产 ≠ 权益";
+  // 横幅
+  var bn=document.getElementById("banner");
+  if(entries.length===0){bn.className="banner b-bad";bn.textContent="⛔ 账本是空的——先载入示例或记一笔流水";}
+  else if(openPay.length>0){bn.className="banner b-warn";bn.textContent="⚠️ 有 "+openPay.length+" 笔 payout 在途 "+fmt(openAmt)+"——到账前利润只是「账面数」，银行余额才是真钱";}
+  else{bn.className="banner b-ok";bn.textContent="✅ 账实已对平：在途清零，银行余额与账本一致（本期净利 "+fmt(profit)+"）";}
+  // 重设钻取框隐藏
+  document.getElementById("drillbox").style.display="none";
+}
+
+// ===== AI 问答 =====
+function idsOf(acctKey,kind){
+  var arr=entries.filter(function(e){
+    var hit = e.drAcct===acctKey || e.crAcct===acctKey;
+    if(kind) hit = hit && e.kind===kind;
+    return hit;
+  });
+  return arr;
+}
+function badge(list){
+  return '<button class="srcbadge" data-ids="'+list.map(function(e){return e.id;}).join(",")+'">📎分录×'+list.length+'</button>';
+}
+function numHTML(txt, list){
+  return '<b class="num" data-ids="'+list.map(function(e){return e.id;}).join(",")+'">'+txt+'</b>'+badge(list);
+}
+function answer(qTitle, html, srcText){
+  var div=document.createElement("div");
+  div.className="ans";
+  div.innerHTML='<div class="q">问：'+qTitle+'</div><div class="a">'+html+'</div>'
+    +'<div class="src-line">📎 数字来源：'+srcText+'</div>'
+    +'<div class="trust">本回答由账本科目汇总实时取数，AI 未生成任何数字，可逐笔钻取核对</div>';
+  document.getElementById("answers").prepend(div);
+  logit("AI 问答：「"+qTitle+"」→ 答案含可钻取来源徽章");
+}
+function qProfit(){
+  var income=acctBal("income");
+  var expKeys=["fee","市场投放","人力成本","房租水电","其他费用"];
+  var rows=expKeys.map(function(k){return {k:k,v:Math.max(0,acctBal(k))};}).filter(function(r){return r.v>0;});
+  var total=rows.reduce(function(s,r){return s+r.v;},0);
+  var inList=idsOf("income"), exList=entries.filter(function(e){return ACCTS[e.drAcct]&&ACCTS[e.drAcct].type==="expense";});
+  answer("这个月净赚多少？",
+    "本期收入 "+numHTML(fmt(income),inList)+"，费用合计 "+numHTML(fmt(total),exList)+"（"+rows.map(function(r){return ACCTS[r.k].name+" "+fmt(r.v);}).join("、")+"），净利 "+numHTML(fmt(income-total),inList.concat(exList))+"。注意在途 payout 未到账前这只是账面数。",
+    "主营业务收入贷方汇总 + 全部费用科目借方汇总");
+}
+function qPayout(){
+  var open=payQueue.filter(function(p){return p.amt-p.applied>1e-9;});
+  var amt=open.reduce(function(s,p){return s+p.amt-p.applied;},0);
+  var list=idsOf("transit","payout").concat(idsOf("transit","arrive"));
+  if(open.length===0){
+    answer("还有多少 payout 没到账？","在途 payout 已全部核销对平，在途资金余额 "+numHTML(fmt(acctBal("transit")),list)+"，银行里的钱和账本对得上。","在途资金科目全部分录");
+  }else{
+    var oldest=open[0];
+    answer("还有多少 payout 没到账？","在途 payout 共 "+numHTML(open.length+" 笔",idsOf("transit","payout").filter(function(e){
+      return open.some(function(p){return p.id===e.id;});}))+"、合计 "+numHTML(fmt(amt),list)+"，最旧一笔 "+oldest.date.slice(5)+"（"+oldest.id+"）。到账前这些钱不在银行账户里，利润是「账面数」。","在途资金科目借方（payout 发起）与贷方（银行到账核销）分录");
+  }
+}
+function qExpense(){
+  var expKeys=["fee","市场投放","人力成本","房租水电","其他费用"];
+  var rows=expKeys.map(function(k){return {k:k,v:Math.max(0,acctBal(k)),l:idsOf(k)};}).filter(function(r){return r.v>0;});
+  rows.sort(function(a,b){return b.v-a.v;});
+  var total=rows.reduce(function(s,r){return s+r.v;},0);
+  if(total===0){answer("钱都花在哪儿了？","本期还没有费用支出分录，费用合计 "+numHTML(fmt(0),[])+"。","费用科目借方汇总");}
+  else{
+    var top=rows[0];
+    answer("钱都花在哪儿了？","费用合计 "+numHTML(fmt(total),entries.filter(function(e){return ACCTS[e.drAcct]&&ACCTS[e.drAcct].type==="expense";}))+"，大头是「"+top.k+"」"+numHTML(fmt(top.v),top.l)+"（占 "+(top.v*100/total).toFixed(1)+"%）"+(rows[1]?"，其次是「"+rows[1].k+"」"+numHTML(fmt(rows[1].v),rows[1].l):"")+"。","各费用科目借方汇总（手续费/市场/人力/房租/其他）");
+  }
+}
+function qBank(){
+  var b=acctBal("bank");
+  var list=idsOf("bank");
+  var inflow=entries.filter(function(e){return e.kind==="arrive";}).reduce(function(s,e){return s+e.drAmt;},0);
+  var outflow=entries.filter(function(e){return e.kind==="expense";}).reduce(function(s,e){return s+e.crAmt;},0);
+  answer("银行里现在有多少钱？","银行存款余额 "+numHTML(fmt(b),list)+" = 期初 ¥0 + 银行到账 "+numHTML(fmt(inflow),idsOf("bank","arrive"))+" − 费用支出 "+numHTML(fmt(outflow),idsOf("bank","expense"))+"。这个数字来自银行存款科目余额，不是估算。","银行存款科目借方（到账）与贷方（支出）分录");
+}
+function qRevenue(){
+  var income=acctBal("income");
+  var sales=idsOf("income","sale"), refunds=idsOf("income","refund");
+  var gross=sales.reduce(function(s,e){return s+e.crAmt;},0);
+  var refund=refunds.reduce(function(s,e){return s+e.drAmt;},0);
+  answer("收入是怎么构成的？","收款毛额 "+numHTML(fmt(gross),sales)+" − 退款红冲 "+numHTML(fmt(refund),refunds)+" = 净收入 "+numHTML(fmt(income),sales.concat(refunds))+"。退款是借记收入科目红冲，不藏进费用。","主营业务收入科目贷方（收款）与借方（退款红冲）分录");
+}
+function qFee(){
+  var f=acctBal("fee");
+  var income=acctBal("income");
+  var list=idsOf("fee");
+  var pct=income>0?(f*100/income).toFixed(2):"0.00";
+  answer("手续费吃了多少？","Stripe 手续费合计 "+numHTML(fmt(f),list)+"，占净收入 "+pct+"%。手续费借记费用科目、贷记待结算，直接从 payout 里扣，不留「对不上」的差额。","手续费费用科目借方汇总");
+}
+var QA=[
+  {re:/payout|在途|到账|没到|未到|核销/,fn:qPayout},
+  {re:/手续费/,fn:qFee},
+  {re:/退款/,fn:function(){
+    var refunds=idsOf("income","refund");
+    var amt=refunds.reduce(function(s,e){return s+e.drAmt;},0);
+    answer("退款情况？","本期退款红冲 "+numHTML(fmt(amt),refunds)+"（借记收入科目），退款后收入按净额口径如实反映。","主营业务收入科目借方（退款红冲）分录");}},
+  {re:/净|赚|利润|盈利/,fn:qProfit},
+  {re:/银行|现金|余额|账上有/,fn:qBank},
+  {re:/花|费用|支出|成本/,fn:qExpense},
+  {re:/收入|构成/,fn:qRevenue}
+];
+function ask(q){
+  document.getElementById("qErr").style.display="none";
+  var hit=QA.find(function(x){return x.re.test(q);});
+  if(hit){hit.fn();return true;}
+  return false;
+}
+document.querySelectorAll(".chips .chip[data-q]").forEach(function(b){
+  b.addEventListener("click",function(){ask(b.getAttribute("data-q"));});
+});
+document.getElementById("btnAsk").addEventListener("click",function(){
+  var q=document.getElementById("qInput").value.trim();
+  if(!q){var el=document.getElementById("qErr");el.textContent="⛔ 请输入问题再问";el.style.display="block";return;}
+  if(!ask(q)){
+    var el2=document.getElementById("qErr");
+    el2.textContent="⛔ 这个问题账本答不了（比如预测未来、账外数据）——AI 只解读账本，不编数字。换个账本里有的问题试试。";
+    el2.style.display="block";
+    logit("AI 问答：「"+q+"」→ 触发幻觉拦截");
+  }
+});
+document.getElementById("qInput").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("btnAsk").click();});
+// 来源徽章钻取（事件委托）
+document.getElementById("answers").addEventListener("click",function(ev){
+  var t=ev.target;
+  var ids=t.classList && (t.classList.contains("srcbadge")||t.classList.contains("num")) ? (t.getAttribute("data-ids")||"") : null;
+  if(ids===null)return;
+  var list=ids.split(",").filter(Boolean);
+  document.querySelectorAll("#entTbl tbody tr").forEach(function(r){r.classList.remove("hl");});
+  var rows=[];list.forEach(function(id){
+    var r=document.querySelector('#entTbl tbody tr[data-id="'+id+'"]');
+    if(r){r.classList.add("hl");rows.push(r);}
+  });
+  var first=rows[0];
+  if(first)first.scrollIntoView({behavior:"smooth",block:"center"});
+  document.getElementById("drillT").textContent="📎 来源分录钻取（"+list.length+" 笔，已在下方台账高亮）";
+  document.getElementById("drillRows").innerHTML=list.map(function(id){
+    var e=entries.find(function(x){return x.id===id;});
+    if(!e)return "";
+    return '<div class="row"><b>'+e.id+'</b><span>'+e.date+'</span><span>'+e.memo+'</span><span class="dr">'+ACCTS[e.drAcct].name+' '+fmt(e.drAmt)+'</span><span class="cr">'+ACCTS[e.crAcct].name+' '+fmt(e.crAmt)+'</span></div>';
+  }).join("");
+  document.getElementById("drillbox").style.display="block";
+  logit("钻取来源分录："+list.join(", "));
+});
+
+// ===== 导出 =====
+function download(name,content){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+content],{type:"text/csv;charset=utf-8"}));
+  a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+document.getElementById("btnCsv").addEventListener("click",function(){
+  var head="序号,日期,摘要,借方科目,借方金额,贷方科目,贷方金额,关联payout,凭证ID\n";
+  var rows=entries.map(function(e,i){
+    return [i+1,e.date,'"'+e.memo+'"',ACCTS[e.drAcct].name,e.drAmt,ACCTS[e.crAcct].name,e.crAmt,'"'+e.ref.trim().replace(/ /g,",")+'"',e.id].join(",");
+  }).join("\n");
+  if(entries.length===0){var el=document.getElementById("expOk");el.textContent="账本为空，先载入示例再导出";el.style.color="#b91c1c";el.style.display="block";return;}
+  download("复式账本分录台账.csv",head+rows+"\n");
+  var el2=document.getElementById("expOk");el2.textContent="已导出 "+entries.length+" 条分录";el2.style.color="#1a7f37";el2.style.display="block";
+  logit("导出分录台账 CSV（"+entries.length+" 行）");
+});
+document.getElementById("btnCopy").addEventListener("click",function(){
+  var txt="【三表摘要 "+today()+"】\n银行存款 "+fmt(acctBal("bank"))+"\n在途资金 "+fmt(acctBal("transit"))+"\nStripe待结算 "+fmt(acctBal("pending"))+"\n净收入 "+fmt(acctBal("income"))+"\n净利润 "+fmt(acctBal("income")-Math.max(0,acctBal("fee"))-Math.max(0,acctBal("市场投放"))-Math.max(0,acctBal("人力成本"))-Math.max(0,acctBal("房租水电"))-Math.max(0,acctBal("其他费用")))+"\n分录 "+entries.length+" 笔（数字均来自账本科目汇总）";
+  function done(){var el=document.getElementById("expOk");el.textContent="摘要已复制到剪贴板";el.style.color="#1a7f37";el.style.display="block";logit("复制三表摘要");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){done();});}
+  else{var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(x){}ta.remove();done();}
+});
+
+// ===== 示例数据 =====
+function reset(){
+  entries=[];payQueue=[];seq=0;logArr=[];
+  document.getElementById("answers").innerHTML="";
+  document.getElementById("expOk").style.display="none";
+  document.getElementById("formErr").style.display="none";
+  document.getElementById("qErr").style.display="none";
+}
+function loadSample(list, name){
+  reset();
+  list.forEach(function(t){
+    var e=addEntry(t.k,t.a,t.d,t.m,t.exp||null);
+    if(t.k==="payout")payQueue.push({id:e.id,date:e.date,amt:t.a,applied:0});
+    if(t.k==="arrive")fifoApply(e,t.a);
+  });
+  logit("载入示例账本「"+name+"」（"+list.length+" 笔流水）");
+  render();
+}
+function S(k,a,d,m,exp){return {k:k,a:a,d:d,m:m,exp:exp};}
+var SAMPLES={
+  saas:{name:"SaaS 创业团队",list:[
+    S("sale",48000,"2026-12-01","企业年费套餐×3"),
+    S("sale",12600,"2026-12-05","订阅月费×42"),
+    S("fee",1212,"2026-12-08","Stripe 手续费 1.9%"),
+    S("payout",30000,"2026-12-10","payout 发起"),
+    S("arrive",30000,"2026-12-12","银行到账"),
+    S("sale",8000,"2026-12-15","一次性实施费"),
+    S("payout",16560,"2026-12-18","payout 发起"),
+    S("expense",18000,"2026-12-20","12月工资","人力成本"),
+    S("expense",6000,"2026-12-22","投放结算","市场投放"),
+    S("expense",5500,"2026-12-24","12月办公室","房租水电")
+  ]},
+  shop:{name:"线下门店",list:[
+    S("sale",8600,"2026-12-02","扫码收款 12/02"),
+    S("payout",8600,"2026-12-06","payout 发起"),
+    S("arrive",8600,"2026-12-07","银行到账"),
+    S("sale",7900,"2026-12-09","扫码收款 12/09"),
+    S("payout",7900,"2026-12-13","payout 发起"),
+    S("arrive",7900,"2026-12-14","银行到账"),
+    S("sale",9200,"2026-12-16","扫码收款 12/16"),
+    S("fee",500,"2026-12-17","聚合支付手续费"),
+    S("payout",9200,"2026-12-17","payout 发起"),
+    S("arrive",9200,"2026-12-18","银行到账"),
+    S("expense",11000,"2026-12-20","原料采购","其他费用"),
+    S("expense",9000,"2026-12-20","店员工资","人力成本")
+  ]},
+  indie:{name:"自由职业者",list:[
+    S("sale",12000,"2026-12-03","项目一期款"),
+    S("sale",6500,"2026-12-10","项目二期款"),
+    S("refund",2000,"2026-12-12","客户要求退款：退还部分尾款"),
+    S("payout",16500,"2026-12-13","payout 发起"),
+    S("arrive",16500,"2026-12-15","银行到账"),
+    S("expense",300,"2026-12-18","软件订阅","其他费用")
+  ]}
+};
+document.getElementById("chip1").addEventListener("click",function(){loadSample(SAMPLES.saas.list,"SaaS 创业团队");logit("示例①：含 1 笔在途 payout ¥16,560，注意黄色横幅与「账面数 vs 真钱」");});
+document.getElementById("chip2").addEventListener("click",function(){loadSample(SAMPLES.shop.list,"线下门店");logit("示例②：三笔 payout 全部 FIFO 对平，横幅绿色");});
+document.getElementById("chip3").addEventListener("click",function(){loadSample(SAMPLES.indie.list,"自由职业者");logit("示例③：含退款红冲收入 ¥2,000");});
+document.getElementById("chipReset").addEventListener("click",function(){reset();render();logit("已清空账本");});
+
+render();
+</script>
+</body>
+</html>
