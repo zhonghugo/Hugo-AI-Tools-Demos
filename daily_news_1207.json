@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-07",
+  "source": "AI工具资讯日报（cron_job_id 11879732282882）",
+  "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+  "table_id": "tbltCHyotV8hdemf",
+  "table_total": 549,
+  "count": 7,
+  "items": [
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "Mistral Vibe：Le Chat 重建为大型代码库编码 Agent，三模式+CLI开源+异步开PR",
+      "摘要": "Mistral 12/5 将消费级聊天助手 Le Chat 重建并更名为 Vibe，定位「大型代码库的编码 Agent」，直接对标 Claude Code、Codex 与 Cursor。一个产品三种模式：Vibe Work（skills/工作流/连接器/定时任务）、Vibe Code（开源 Apache 2.0 的终端 CLI、VS Code/JetBrains/Zed 扩展、绑定 GitHub 仓库的云端沙箱编码会话）、Vibe Chat（保留原 Le Chat 体验）。Agent 跑在 Mistral Large 4 上，覆盖终端/桌面/Web/移动/Slack，演示了团队离线时 Agent 自主写码测试并开 PR，以及一次 EC2 SSRF 漏洞的四步攻击链溯源。定价 Pro $14.99/月、Team $24.99/人。12/7 获广泛报道，HN 热议。",
+      "需求/痛点": "欧洲最大模型实验室把消费助手整体重组为编码 Agent，异步能力（人下班了 Agent 继续干活开 PR）和定时任务+技能+连接器的 Work 模式，把「编码 Agent」从工具推向了常驻同事；用户在多个编码 Agent 间又多一个高性价比选项（$14.99）",
+      "工具建议": "可作为 Claude Code/OpenCode 的对照品试玩：重点体验 Vibe Code 的云端沙箱会话与异步 PR 流；CLI 开源可本地部署；注意其基准数据是厂商自报，大型代码库能力主要靠项目扫描+多文件编辑而非超长上下文",
+      "VibeCoding小工具机会": "做「三编码Agent 异步能力对照表」网页工具：把 Mistral Vibe / Claude Code / OpenCode 的异步任务、定时触发、沙箱隔离、审批方式、定价逐项对比并可视化打分，支持勾选自己最看重的维度自动给出推荐——正好服务光叔 8 平台 Master+Subagent 框架的选型文章素材",
+      "推荐原因": "VibeCoding 主线正面对口产品：Le Chat→Vibe 的重组说明「编码 Agent + 技能/工作流/定时任务」已成大厂标配，与光叔每日流水线同构；$14.99 定价也给了工具链成本基线一个新参照",
+      "推荐指数": 5,
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://dev.to/hiroki-ii-ai/ai-daily-digest-december-7-2026-mistral-rebuilds-le-chat-as-vibe-tesla-points-optimus-at-2027-i5c",
+      "record_id": "reczz28iYcm8Mgrg"
+    },
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "Rex 终端 Mac 版正式发布：Ghostty 作者出品，会话持久化+OSC 7501 Agent 状态协议",
+      "摘要": "HashiCorp 联合创始人、Ghostty 作者 Mitchell Hashimoto 领导开发的终端多工器 Rex 12/7 正式发布 Mac 版，Windows/Linux 进入早期访问。基于 Ghostty 的 Libghostty 核心，client/server 架构：会话属于常开 Server，Mac/iOS/CLI 客户端只是屏幕，断开重连完整还原会话/标签/窗格/历史。对 Agent 场景的关键能力：公开终端状态协议 OSC 7501（程序可报告工作中/空闲/等待输入/完成/失败），支持 CLI 命令或 Lua 脚本操作，官方提供 Agent Skill 档案，手机可连服务器查看任务状态。",
+      "需求/痛点": "长任务 Agent 经常「进程活着但停下来等人」，绿色/阻塞标签本身不告诉你该介入还是等结果；Rex 用显式状态协议把终端变成清晰的「等待决策工作队列」，跨机器会话持久化则解决笔记本合盖任务丢现场的问题",
+      "工具建议": "Mac 用户可直接装正式版；重点验证 OSC 7501 与 Claude Code/OpenCode 的实际联动效果（Agent 等待审批时手机推送）；Windows/Linux 版还在早期访问，生产慎用",
+      "VibeCoding小工具机会": "做「Agent 任务状态看板」网页工具：模拟解析 OSC 7501 状态流（工作中/等待输入/完成/失败），按会话分组渲染成红绿灯看板并高亮「等人决策」项——对口光叔 Master+Subagent 编排里「协调器只回决策」的验收场景",
+      "推荐原因": "对口 Master+Subagent 编排与手机批准场景：会话持久化 + Agent 状态协议 + 手机接入，正是「人只处理决策点」工作流的终端层基建；作者背景（Ghostty/HashiCorp）保证了工程质量",
+      "推荐指数": 4,
+      "主题分类": [
+        "泛AI效率工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://redock.dev/zh/blog/what-is-superlogical-rex",
+      "record_id": "reczz28iYcsH7zSJ"
+    },
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "OpenAI 开源 mcpfs：把 MCP 服务器挂载成只读 Linux 文件系统，工具变 Bash 脚本",
+      "摘要": "OpenAI 12/1 发布 Rust 开源工具 mcpfs（Apache 2.0），把一个或多个 MCP 服务器挂载为只读 Linux 文件系统（本地 FUSE 或经 virtio-fs 供虚拟机使用）：resources/skills 变成可 cat/grep 的文件，每个 MCP 工具变成可执行 Bash 脚本（--help 打印 schema，支持命名参数或 JSON 输入），skills 遵循 MCP Skills 扩展并校验 SHA-256。Agent 用熟悉的 Unix 工具按需读取，只为实际打开的内容付 token，实测五个工具仅增加 500-1100 token。12/7 登 GitHub 日榜（+1080，约2.5K星），官方明确标注为开发者演示、非生产就绪。",
+      "需求/痛点": "MCP 工具列表和 JSON schema 全塞进上下文既贵又挤；mcpfs 用「一切皆文件」的老办法解决新问题——agent 在 shell 里 ls/cat/--help 就能用 MCP，token 只花在真正打开的文件上",
+      "工具建议": "Linux/Mac 开发者可源码构建试玩（Rust+Cargo）；官方演示挂载 OpenAI Docs 服务器用 grep 精读长文档；注意挂载时一次性处理全部目录（慢服务器会拖累整挂载点）、5 秒工具调用超时、bearer token 明文风险；生产环境勿用",
+      "VibeCoding小工具机会": "做「MCP 目录树预览器」网页工具：输入 MCP 服务器清单，模拟渲染 mcpfs 挂载后的 resources/skills/tools 目录树与 token 占用估算，对比「全量进上下文 vs 按文件读取」的成本差——直观展示省 token 逻辑，可做成面试演示",
+      "推荐原因": "官方出品（github.com/openai/mcpfs 已核实）的 MCP 生态新范式：tools-as-files 让 shell 型 Agent（Codex/Claude Code）零改造接入 MCP，且直接回应 token 成本痛点；12/1 发布、12/7 日榜 +1080 属当周热点（已如实标注发布日期）",
+      "推荐指数": 4,
+      "主题分类": [
+        "开源项目"
+      ],
+      "来源平台": [
+        "GitHub"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://github.com/openai/mcpfs",
+      "record_id": "reczz28iYcsH8uYB"
+    },
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "Claude Computer Use 简化接入：单行声明免 Beta 标头，17 项桌面操作批量自动化",
+      "摘要": "Anthropic 在「Advent of Claude」第 6 天大幅简化 Computer Use 接入：开发者只需在 tools 数组写一行声明（computer_toolset_20260801）即可启用，不再需要额外设置 Beta Header。Claude 现可执行点击、输入、截图等 17 种桌面动作，让没有 API 的旧版软件也能被自动化脚本控制。12/7 获台湾 AI 日报等多源报道。",
+      "需求/痛点": "此前接入 Computer Use 要配 Beta Header、拼工具定义，门槛劝退了一批想给老系统做自动化的团队；单行声明后「给没 API 的软件写 RPA」的启动成本降到分钟级",
+      "工具建议": "想试 RPA 场景直接用单行声明接入，优先挑「高频点击+填表」类桌面流程验证；注意 17 项操作清单以官方文档为准，生产使用需配审批与录屏审计",
+      "VibeCoding小工具机会": "做「桌面流程 RPA 脚本生成器」网页工具：用表单录入目标软件的操作步骤（点击坐标/输入内容/截图校验点），自动生成 computer_toolset 调用脚本骨架与审批检查点清单——把 11 年 RPA 经验转成可复用的生成器",
+      "推荐原因": "RPA 直接对口：Computer Use 是「没有 API 的老系统」唯一自动化通道，接入门槛从配置工程降为一行声明，正是光叔 RPA+AI 落地方向的核心能力面",
+      "推荐指数": 4,
+      "主题分类": [
+        "RPA/流程自动化"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://www.communeify.com/tw/blog/ai-daily-latest",
+      "record_id": "reczz28iYcsH9Iet"
+    },
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "Gemini API 会话中系统指令（公开预览）：中途改规则不破提示缓存",
+      "摘要": "谷歌 12/7 在 Gemini API 公开预览中新增会话中系统指令（mid-conversation instructions）：通过 Interactions API 在下一轮用户消息前插入 system_input 步骤，即可中途更新指令或工具，且之前的轮次仍按缓存 token 计价（此前系统指令只能在会话开始时设定）。报道显示适用于 Gemini 4 模型，每轮限一次，token 按普通输入价计费。",
+      "需求/痛点": "长会话 Agent 经常需要中途换规则（换工具、换审批策略），过去只能重开会话导致前缀缓存全部失效、成本翻倍；中途注入且不破缓存直接砍掉这笔隐性开支",
+      "工具建议": "跑长任务 Agent 的团队可在公开预览里验证：每轮限一次 system_input、Gemini 4 模型适用；以 Google 官方文档确认计费与限制细节后再上生产",
+      "VibeCoding小工具机会": "做「缓存命中模拟器」网页工具：输入会话轮次与每轮的 system/工具变更计划，模拟「旧方式重开会话 vs 新方式中途注入」的累计 token 费用对比曲线，给出最优注入节奏建议——把成本优化讲成可交互的一课",
+      "推荐原因": "Agent 长会话的成本与灵活性痛点被官方直接解决：规则中途可换 + 缓存不失效，是编排长任务（Master 调度多轮子任务）时的实用基建，且是官方 API 新能力而非版本号更新",
+      "推荐指数": 4,
+      "主题分类": [
+        "泛AI效率工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://blog.lyubo.dev/posts/ai-morning-briefing-december-7th-2026",
+      "record_id": "reczz28iYcsHADfL"
+    },
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "谷歌 DeepMind 发布 Gemini Robotics 2.5：VLA 模型，200+ 任务成功率提升 30%–100%",
+      "摘要": "Google DeepMind 发布视觉-语言-动作（VLA）模型 Gemini Robotics 2.5，面向非结构化真实环境的机器人灵巧操作：在 200 多项评估任务中成功率较前代提升 30% 至 100%，任务完成度提升 20%–30%，演示了夹取食物、系蝴蝶结、移液管转移液体等操作。12/7 经思否 AI 日报等中文科技媒体广泛报道。",
+      "需求/痛点": "具身智能从演示走向产线与家庭的最大瓶颈是真实非结构化环境里的操作成功率；前代模型在精细操作（系结、移液）上可靠性不足，这次 30%–100% 的提升直接瞄准该差距",
+      "工具建议": "机器人/自动化硬件团队关注接入方式与评测细节；对纯软件背景读者作为具身智能风向标跟踪即可，暂无可直接复用的 API 面",
+      "VibeCoding小工具机会": "做「VLA 模型评测雷达图」网页工具：把 Gemini Robotics 2.5 与前代及竞品在任务成功率/完成度/灵巧度等维度的公开数据做成可切换的雷达图对比页，作为 AI 资讯内容号的可视化素材",
+      "推荐原因": "今日行业级重磅（segmentfault 中文日报核实）：具身智能是 AI 落地的下一个主战场，作为资讯面记录备查；与光叔当前 RPA（软件流程自动化）主线弱相关，故 3 星",
+      "推荐指数": 3,
+      "主题分类": [
+        "泛AI效率工具"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://segmentfault.com/a/1190000048447794",
+      "record_id": "reczz28iYcsH8Bkd"
+    },
+    {
+      "日期": "2026-12-07T00:00:00.000+08:00",
+      "资讯标题": "Toat：给个人 AI 助手配一台云端专属手机（Product Hunt 当日 133 票）",
+      "摘要": "Toat 在 Product Hunt 发布（当日 133 票、发布榜第 5），提出「个人 AI 助手应该有自己的手机，而不是住在你的手机里」：产品运行一台云端托管的移动设备，AI 助手在独立环境中收发消息、装 App、跑定时任务，与用户本人手机完全隔离。",
+      "需求/痛点": "让 AI 助手用主手机干活有隐私和误操作风险，绑卡账号混用也不安全；给 Agent 一台云端专属设备，把它能碰的边界物理隔离，是「Agent 独立身份」思路的消费级落地",
+      "工具建议": "适合想给 AI 助手跑独立任务（收验证码/盯消息/定时操作 App）的用户试用；注意云端设备的账号安全与合规边界，敏感账号勿接入",
+      "VibeCoding小工具机会": "做「Agent 专用设备边界清单」网页工具：按账号/权限/风险等级生成「哪些任务适合交给云端设备 Agent、哪些必须留在本机」的决策清单与隔离方案对照表——把 Agent 隔离思路整理成可分享的判断框架",
+      "推荐原因": "新品类信号：与已入库的 AI 助手桌面/云端执行环境（Devin Bots、OpenBot）同属「Agent 独立执行面」趋势，但切到手机形态；PH 133 票当日第 5，信息源为当日发布榜聚合（productlist.info）",
+      "推荐指数": 3,
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "来源平台": [
+        "Product Hunt"
+      ],
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "链接": "https://productlist.info/daily/2026-12-07",
+      "record_id": "reczz28iYcsHDUwR"
+    }
+  ]
+}

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>编码Agent异步能力对照表</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --ink:#1f2937; --muted:#6b7280;
+    --primary:#2563eb; --primary-soft:#eff6ff;
+    --ok:#16a34a; --ok-soft:#f0fdf4; --warn:#d97706; --warn-soft:#fffbeb;
+    --bad:#dc2626; --bad-soft:#fef2f2;
+    --line:#e5e7eb; --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;padding:18px 14px 60px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{text-align:center;margin-bottom:18px}
+  .badge{display:inline-block;background:var(--primary-soft);color:var(--primary);font-size:12px;padding:3px 12px;border-radius:999px;margin-bottom:8px}
+  h1{font-size:26px;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:14px;max-width:760px;margin:0 auto}
+  .note{background:var(--warn-soft);border:1px solid #fde68a;color:#92400e;font-size:12px;border-radius:8px;padding:8px 12px;max-width:820px;margin:10px auto 0;text-align:left}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px}
+  .card h2{font-size:16px;margin-bottom:10px}
+  .card h2 .hint{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--primary);color:var(--primary)}
+  .chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .split{display:grid;grid-template-columns:1fr 1.25fr;gap:14px;margin-top:14px}
+  .split .card{margin-top:0;min-width:0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:middle}
+  th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+  .dim-name b{display:block}
+  .dim-name span{font-size:11px;color:var(--muted)}
+  select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:12px;background:#fff}
+  .must{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer}
+  .must input{accent-color:var(--primary)}
+  .must.on{color:var(--bad);font-weight:600}
+  .lv{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;cursor:pointer;border:1px solid transparent}
+  .lv2{background:var(--ok-soft);color:var(--ok);border-color:#bbf7d0}
+  .lv1{background:var(--warn-soft);color:var(--warn);border-color:#fde68a}
+  .lv0{background:#f3f4f6;color:#9ca3af;border-color:var(--line)}
+  td.cell-hit{outline:2px solid var(--primary);outline-offset:-2px;border-radius:6px}
+  .banner{border-radius:var(--radius);padding:14px 16px;font-size:15px;font-weight:600;margin-top:14px;border:1px solid}
+  .banner.ok{background:var(--ok-soft);border-color:#bbf7d0;color:var(--ok)}
+  .banner.warn{background:var(--warn-soft);border-color:#fde68a;color:#92400e}
+  .banner.bad{background:var(--bad-soft);border-color:#fecaca;color:var(--bad)}
+  .banner .reason{display:block;font-size:12.5px;font-weight:400;margin-top:6px;color:inherit;opacity:.9}
+  .bars{margin-top:12px}
+  .bar-row{display:grid;grid-template-columns:130px 1fr 88px;gap:8px;align-items:center;margin-bottom:9px;font-size:13px}
+  .bar-track{background:#eef1f5;border-radius:999px;height:18px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px;transition:width .3s}
+  .bar-fill.top{background:linear-gradient(90deg,#2563eb,#60a5fa)}
+  .bar-fill.mid{background:#93c5fd}
+  .bar-fill.veto{background:#d1d5db}
+  .bar-score{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+  .bar-score s{color:var(--bad)}
+  .agents{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .agent{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12.5px;position:relative}
+  .agent.top1{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+  .agent.vetoed{border-color:#fecaca;background:var(--bad-soft)}
+  .agent h3{font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .agent .tagline{color:var(--muted);font-size:11.5px;margin:3px 0 8px}
+  .agent .score-big{font-size:22px;font-weight:700;color:var(--primary)}
+  .agent .score-big small{font-size:11px;color:var(--muted);font-weight:400}
+  .agent .veto-tag{background:var(--bad);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
+  .agent .top-tag{background:var(--primary);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
+  .contrib{margin-top:8px;border-top:1px dashed var(--line);padding-top:7px}
+  .contrib li{list-style:none;display:flex;justify-content:space-between;gap:6px;font-size:11.5px;padding:2px 0}
+  .contrib li span:last-child{color:var(--primary);font-weight:600;white-space:nowrap}
+  .veto-reason{margin-top:7px;background:#fff;border:1px solid #fecaca;border-radius:8px;padding:6px 8px;font-size:11.5px;color:var(--bad)}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+  .stat{flex:1;min-width:120px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:20px;color:var(--primary)}
+  .stat span{font-size:11.5px;color:var(--muted)}
+  .evidence{margin-top:10px;background:var(--primary-soft);border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;font-size:12.5px;min-height:44px}
+  .evidence b{color:var(--primary)}
+  .evidence .placeholder{color:var(--muted)}
+  .log{font-size:12px;color:var(--muted);max-height:150px;overflow-y:auto}
+  .log p{padding:3px 0;border-bottom:1px dashed var(--line)}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{padding:9px 18px;border:none;border-radius:8px;font-size:13.5px;cursor:pointer;background:var(--primary);color:#fff}
+  button.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary)}
+  button:hover{opacity:.9}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111827;color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+  .toast.show{opacity:.95}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
+  @media(max-width:820px){
+    .split{grid-template-columns:1fr}
+    .agents{grid-template-columns:1fr}
+    .bar-row{grid-template-columns:96px 1fr 76px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">编码 Agent 选型 · 加权对照</span>
+    <h1>编码Agent异步能力对照表</h1>
+    <p class="sub">参考 Mistral Vibe「Le Chat 重建为大型代码库编码 Agent：Vibe Work（技能/工作流/定时任务）+ Vibe Code（Apache 2.0 终端 CLI + 云端沙箱异步开 PR）+ Vibe Chat」（2026-12-05 发布，5星）。把「三款编码 Agent 到底谁更适合我的团队」从拍脑袋变成规则算分：10 个能力维度 × 权重与必须项，一票否决 + 加权打分 + 可解释推荐。</p>
+    <div class="note">⚠️ 数据口径：能力等级与备注为 <b>2026-12-07 公开资讯的示例固化数据</b>（含厂商自报口径），仅作选型方法演示；正式选型请以各官方文档实测核实。</div>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <div class="split">
+    <div class="card">
+      <h2>① 权重与必须项<span class="hint">核心×3 · 一般×2 · 可忽略×1 · 忽略×0；勾「必须」后该维度无「强」以外……等级为「无」即一票否决</span></h2>
+      <table id="wtable"><thead><tr><th>维度</th><th>权重</th><th>必须</th></tr></thead><tbody id="wbody"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>② 对照结论</h2>
+      <div id="banner" class="banner ok"></div>
+      <div class="bars" id="bars"></div>
+      <div class="agents" id="agents"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 能力对照矩阵<span class="hint">强 / 部分 / 无；点击格子看依据备注</span></h2>
+    <div style="overflow-x:auto">
+      <table id="matrix"></table>
+    </div>
+    <div class="evidence" id="evidence"><span class="placeholder">点击矩阵中的任意格子，查看该能力的判定依据。</span></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <h2>④ 操作日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="btns">
+    <button id="btnCsv">导出对照报告 CSV（带 BOM）</button>
+    <button id="btnCopy" class="ghost">复制选型摘要</button>
+    <button id="btnReset" class="ghost">重置</button>
+  </div>
+
+  <footer>编码Agent异步能力对照表 · 单文件自包含 HTML · file:// 打开即用 · 数据为 2026-12-07 资讯口径示例</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 固化数据（2026-12-07 公开资讯口径示例） ================= */
+const AGENTS = [
+  {id:"vibe",   name:"Mistral Vibe", tagline:"Le Chat 重建版：Work/Code/Chat 三模式，Pro $14.99/月", price:"$14.99/月"},
+  {id:"claude", name:"Claude Code",  tagline:"Anthropic 终端编码 Agent，MCP 生态最大", price:"$20 起/月（重度更高）"},
+  {id:"openco", name:"OpenCode",     tagline:"开源 TUI 编码 Agent，自带 key 按 token 付费", price:"$0 固定月费 + token"}
+];
+const DIMS = [
+  {id:"async", name:"异步任务", desc:"人下班 Agent 继续跑、自主开 PR"},
+  {id:"cron",  name:"定时触发", desc:"cron / 定时任务原生支持"},
+  {id:"sbox",  name:"沙箱隔离", desc:"云端沙箱 / 权限隔离执行环境"},
+  {id:"gate",  name:"人工审批闸门", desc:"重大操作前的人工确认机制"},
+  {id:"mobile",name:"移动端接入", desc:"手机查看 / 触发任务"},
+  {id:"cli",   name:"终端 CLI", desc:"终端体验与脚本化能力"},
+  {id:"ide",   name:"IDE 集成", desc:"VS Code / JetBrains 等扩展"},
+  {id:"eco",   name:"技能 / 连接器生态", desc:"skills、MCP、工作流连接器"},
+  {id:"oss",   name:"开源可自部署", desc:"核心可自托管、许可友好"},
+  {id:"cost",  name:"月费成本", desc:"固定订阅价格高低"}
+];
+/* lv: 2=强 1=部分 0=无 */
+const DATA = {
+  vibe:{
+    async:{lv:2, note:"云端沙箱会话异步开 PR：官方演示团队离线时 Agent 自主写码、测试并开 PR（12/5 发布演示）"},
+    cron:{lv:2, note:"Vibe Work 内置定时任务"},
+    sbox:{lv:2, note:"绑定 GitHub 仓库的云端沙箱编码会话"},
+    gate:{lv:1, note:"异步产出走 PR 评审，未见显式审批闸门报道"},
+    mobile:{lv:2, note:"官方称覆盖终端/桌面/Web/移动/Slack"},
+    cli:{lv:2, note:"Vibe Code 终端 CLI（Apache 2.0 开源）"},
+    ide:{lv:2, note:"VS Code / JetBrains / Zed 官方扩展"},
+    eco:{lv:2, note:"skills / 工作流 / 连接器体系"},
+    oss:{lv:1, note:"CLI 开源（Apache 2.0）可自部署，云端部分闭源"},
+    cost:{lv:2, note:"Pro $14.99/月，为三者公开报价最低"}
+  },
+  claude:{
+    async:{lv:1, note:"有后台任务能力，离线自主开 PR 链路未达 Vibe 演示形态"},
+    cron:{lv:1, note:"可经 hooks / 外部 cron 间接实现，产品内无原生定时任务"},
+    sbox:{lv:1, note:"本地权限模式 + 容器方案，默认非托管云端沙箱"},
+    gate:{lv:2, note:"权限确认 / 计划模式审批闸门成熟"},
+    mobile:{lv:0, note:"无移动端接入公开报道"},
+    cli:{lv:2, note:"终端 CLI 成熟"},
+    ide:{lv:2, note:"VS Code / JetBrains 原生扩展"},
+    eco:{lv:2, note:"MCP 生态最大，skills 体系完善"},
+    oss:{lv:0, note:"闭源"},
+    cost:{lv:0, note:"Pro $20 起，重度使用月成本远高于 $14.99"}
+  },
+  openco:{
+    async:{lv:1, note:"后台代理可跑长任务，无托管异步开 PR 链路"},
+    cron:{lv:0, note:"无原生定时触发"},
+    sbox:{lv:1, note:"本地运行 + 社区沙箱方案"},
+    gate:{lv:1, note:"基础确认提示，闸门机制较简单"},
+    mobile:{lv:0, note:"无移动端接入公开报道"},
+    cli:{lv:2, note:"开源 TUI，终端体验完整"},
+    ide:{lv:1, note:"社区扩展为主，官方 IDE 集成较弱"},
+    eco:{lv:1, note:"兼容 MCP，自有生态较小"},
+    oss:{lv:2, note:"MIT 完全开源可自部署"},
+    cost:{lv:2, note:"自带 API key 按 token 付费，可做到 $0 固定月费"}
+  }
+};
+const WEIGHTS = [
+  {v:0, label:"忽略 ×0"}, {v:1, label:"可忽略 ×1"}, {v:2, label:"一般 ×2"}, {v:3, label:"核心 ×3"}
+];
+const LV_LABEL = {2:"强", 1:"部分", 0:"无"};
+
+/* ================= 状态 ================= */
+const state = {
+  weights:{}, must:{}, log:[], evidenceHit:null
+};
+DIMS.forEach(d=>{ state.weights[d.id]=2; state.must[d.id]=false; });
+
+function log(msg){
+  const t = new Date().toLocaleTimeString("zh-CN",{hour12:false});
+  state.log.unshift("["+t+"] "+msg);
+  if(state.log.length>40) state.log.pop();
+  renderLog();
+}
+function renderLog(){
+  document.getElementById("log").innerHTML = state.log.map(l=>"<p>"+l+"</p>").join("") || "<p>暂无操作</p>";
+}
+
+/* ================= 计算 ================= */
+function compute(){
+  const wSum = DIMS.reduce((s,d)=>s+state.weights[d.id],0);
+  const results = AGENTS.map(a=>{
+    let score=0, veto=null;
+    const contrib=[];
+    DIMS.forEach(d=>{
+      const w=state.weights[d.id], cell=DATA[a.id][d.id];
+      const pts=w*cell.lv;
+      if(pts>0) contrib.push({dim:d.name, w, lv:cell.lv, pts});
+      score+=pts;
+      if(state.must[d.id] && cell.lv===0 && !veto) veto={dim:d.name, note:cell.note};
+    });
+    contrib.sort((x,y)=>y.pts-x.pts);
+    return {agent:a, score, veto, contrib};
+  });
+  const maxScore = DIMS.reduce((s,d)=>s+state.weights[d.id]*2,0);
+  const live = results.filter(r=>!r.veto);
+  live.sort((x,y)=>y.score-x.score);
+  return {wSum, maxScore, results, live};
+}
+
+/* ================= 渲染 ================= */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function renderWeights(){
+  document.getElementById("wbody").innerHTML = DIMS.map(d=>
+    '<tr><td class="dim-name"><b>'+esc(d.name)+'</b><span>'+esc(d.desc)+'</span></td>'+
+    '<td><select data-dim="'+d.id+'" class="wsel">'+
+      WEIGHTS.map(w=>'<option value="'+w.v+'"'+(state.weights[d.id]===w.v?" selected":"")+'>'+w.label+'</option>').join("")+
+    '</select></td>'+
+    '<td><label class="must'+(state.must[d.id]?" on":"")+'"><input type="checkbox" data-dim="'+d.id+'" class="mchk"'+(state.must[d.id]?" checked":"")+'>必须</label></td></tr>'
+  ).join("");
+  document.querySelectorAll(".wsel").forEach(el=>el.addEventListener("change",e=>{
+    state.weights[e.target.dataset.dim]=Number(e.target.value);
+    log("权重调整：「"+DIMS.find(x=>x.id===e.target.dataset.dim).name+"」→ "+e.target.options[e.target.selectedIndex].text);
+    document.querySelectorAll(".chip.on").forEach(el=>el.classList.remove("on"));
+    renderAll();
+  }));
+  document.querySelectorAll(".mchk").forEach(el=>el.addEventListener("change",e=>{
+    const d=DIMS.find(x=>x.id===e.target.dataset.dim);
+    state.must[d.id]=e.target.checked;
+    log((e.target.checked?"设":"取消")+"必须项：「"+d.name+"」"+(e.target.checked?"（等级为「无」的 Agent 一票否决）":""));
+    document.querySelectorAll(".chip.on").forEach(el=>el.classList.remove("on"));
+    renderAll();
+  }));
+}
+
+function renderChips(activeIdx){
+  const CHIPS=[
+    {name:"远程团队 · 异步优先", desc:"异步=核心+必须，定时/沙箱=核心，移动=一般",
+     set:{async:[3,true], cron:[3,false], sbox:[3,false], mobile:[2,false], gate:[2,false], cost:[2,false], cli:[1,false], ide:[1,false], eco:[1,false], oss:[1,false]}},
+    {name:"安全合规 · 必须可自部署", desc:"开源=核心+必须，沙箱/审批=核心",
+     set:{oss:[3,true], sbox:[3,false], gate:[3,false], cron:[0,false], async:[1,false], cost:[1,false], ide:[1,false], eco:[1,false], mobile:[0,false], cli:[0,false]}},
+    {name:"个人开发者 · 预算敏感", desc:"月费=核心+必须，开源/CLI=核心，其余忽略",
+     set:{cost:[3,true], oss:[3,false], cli:[3,false], async:[0,false], cron:[0,false], sbox:[0,false], gate:[0,false], mobile:[0,false], ide:[0,false], eco:[0,false]}}
+  ];
+  state._chips=CHIPS;
+  document.getElementById("chips").innerHTML = CHIPS.map((c,i)=>'<button class="chip'+(i===activeIdx?" on":"")+'" data-i="'+i+'">'+esc(c.name)+'</button>').join("");
+  document.querySelectorAll(".chip").forEach(el=>el.addEventListener("click",()=>{
+    const i=Number(el.dataset.i), c=CHIPS[i];
+    DIMS.forEach(d=>{ const s=c.set[d.id]||[0,false]; state.weights[d.id]=s[0]; state.must[d.id]=s[1]; });
+    state.evidenceHit=null;
+    log("载入画像「"+c.name+"」（"+c.desc+"）");
+    renderChips(i); renderWeights(); renderAll();
+  }));
+}
+
+function renderResult(){
+  const {wSum, maxScore, results, live} = compute();
+  const banner=document.getElementById("banner");
+  if(wSum===0){
+    banner.className="banner bad";
+    banner.innerHTML='⛔ 请先设置至少一个维度权重（当前全部为「忽略 ×0」，无法打分）<div class="reason">把任一维度调成「可忽略 / 一般 / 核心」即可出结论。</div>';
+  } else if(live.length===0){
+    banner.className="banner bad";
+    banner.innerHTML='⛔ 必须项把三款 Agent 全部一票否决<div class="reason">没有候选能满足全部必须项，建议放宽必须项或降低该维度权重。</div>';
+  } else {
+    const top=live[0], second=live[1];
+    const topPts = top.contrib.slice(0,3).map(c=>c.dim+"+"+c.pts).join("、");
+    if(second && second.score===top.score){
+      banner.className="banner warn";
+      banner.innerHTML='⚠️ '+esc(top.agent.name)+' 与 '+esc(second.agent.name)+' 并列领先（各 '+top.score+' 分）<div class="reason">建议用「必须项」或「核心权重」在关键维度上拉开差距后再定。</div>';
+    } else {
+      const lead = second ? top.score-second.score : top.score;
+      const vetoed = results.filter(r=>r.veto);
+      const vetoNote = vetoed.length ? "；"+vetoed.map(r=>esc(r.agent.name)+" 因「"+r.veto.dim+"」等级为无被一票否决").join("，") : "";
+      banner.className="banner ok";
+      banner.innerHTML='✅ 首选 <b>'+esc(top.agent.name)+'</b>（'+top.score+' / '+maxScore+' 分，领先第二名 '+lead+' 分）'+ (top.agent===results.find(r=>r.agent.id==="vibe").agent ? " · 恰合本条资讯主角 Mistral Vibe 的强项：异步开 PR + 定时任务 + 云端沙箱" : "") +'<div class="reason">得分主要来自：'+esc(topPts)+'。'+vetoNote+'</div>';
+    }
+  }
+  /* bars */
+  const order=[...results].sort((a,b)=>(b.veto?-1:b.score)-(a.veto?-1:a.score));
+  document.getElementById("bars").innerHTML = order.map(r=>{
+    const pct=maxScore? Math.round(r.score/maxScore*100):0;
+    const cls=r.veto?"veto":(r===live[0]?"top":"mid");
+    return '<div class="bar-row"><div>'+esc(r.agent.name)+(r.veto?' <s style="color:var(--bad)">⛔</s>':'')+'</div>'+
+      '<div class="bar-track"><div class="bar-fill '+cls+'" style="width:'+pct+'%"></div></div>'+
+      '<div class="bar-score">'+r.score+' 分'+(r.veto?'（<s>否决</s>）':' · '+pct+'%')+'</div></div>';
+  }).join("");
+  /* agent cards */
+  document.getElementById("agents").innerHTML = order.map(r=>{
+    const isTop = !r.veto && r===live[0] && live.length>0;
+    const contrib = r.contrib.slice(0,4).map(c=>'<li><span>'+esc(c.dim)+'（权重×'+c.w+'·'+LV_LABEL[c.lv]+'）</span><span>+'+c.pts+'</span></li>').join("");
+    return '<div class="agent'+(isTop?" top1":"")+(r.veto?" vetoed":"")+'">'+
+      '<h3>'+esc(r.agent.name)+(r.veto?'<span class="veto-tag">⛔ 一票否决</span>':(isTop?'<span class="top-tag">★ 首选</span>':''))+'</h3>'+
+      '<div class="tagline">'+esc(r.agent.tagline)+'</div>'+
+      '<div class="score-big">'+r.score+'<small> / '+maxScore+' 分</small></div>'+
+      (r.veto
+        ? '<div class="veto-reason">必须项「'+esc(r.veto.dim)+'」等级为「无」：'+esc(r.veto.note)+'</div>'
+        : '<div class="contrib"><ul>'+contrib+'</ul></div>')+
+      '</div>';
+  }).join("");
+}
+
+function renderMatrix(){
+  const t=document.getElementById("matrix");
+  let html='<thead><tr><th style="width:150px">维度</th>'+AGENTS.map(a=>'<th>'+esc(a.name)+'</th>').join("")+'</tr></thead><tbody>';
+  DIMS.forEach(d=>{
+    html+='<tr><td class="dim-name"><b>'+esc(d.name)+'</b><span>'+esc(d.desc)+'</span></td>';
+    AGENTS.forEach(a=>{
+      const c=DATA[a.id][d.id];
+      const hit=state.evidenceHit && state.evidenceHit.agent===a.id && state.evidenceHit.dim===d.id;
+      html+='<td class="'+(hit?"cell-hit":"")+'"><span class="lv lv'+c.lv+'" data-a="'+a.id+'" data-d="'+d.id+'">'+LV_LABEL[c.lv]+'</span></td>';
+    });
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  t.innerHTML=html;
+  t.querySelectorAll(".lv").forEach(el=>el.addEventListener("click",()=>{
+    const a=AGENTS.find(x=>x.id===el.dataset.a), d=DIMS.find(x=>x.id===el.dataset.d), c=DATA[a.id][d.id];
+    state.evidenceHit={agent:a.id, dim:d.id};
+    document.getElementById("evidence").innerHTML='<b>'+esc(a.name)+' · '+esc(d.name)+' = '+LV_LABEL[c.lv]+'</b>（权重当前 ×'+state.weights[d.id]+(state.must[d.id]?' · 必须项':'')+'）<br>'+esc(c.note);
+    renderMatrix();
+    log("查看依据："+a.name+" · "+d.name+"（"+LV_LABEL[c.lv]+"）");
+  }));
+}
+
+function renderStats(){
+  const {maxScore, results, live}=compute();
+  const coreN=DIMS.filter(d=>state.weights[d.id]===3).length;
+  const mustN=DIMS.filter(d=>state.must[d.id]).length;
+  const vetoN=results.filter(r=>r.veto).length;
+  const top=live[0];
+  const gap=(live[1]&&top)? top.score-live[1].score : (top?top.score:0);
+  const items=[
+    {b:coreN, s:"核心维度数（×3）"},
+    {b:mustN, s:"必须项数（一票否决）"},
+    {b:top? top.score+"/"+maxScore : "—", s:"首选得分（占比 "+(top&&maxScore?Math.round(top.score/maxScore*100)+"%":"—")+"）"},
+    {b:live.length>1? gap : "—", s:"首选领先分差"},
+    {b:vetoN, s:"被否决 Agent 数"}
+  ];
+  document.getElementById("stats").innerHTML=items.map(i=>'<div class="stat"><b>'+esc(i.b)+'</b><span>'+esc(i.s)+'</span></div>').join("");
+}
+
+function renderAll(){ renderResult(); renderMatrix(); renderStats(); }
+
+/* ================= 导出 ================= */
+function csvText(){
+  const {maxScore, results, live}=compute();
+  const rows=[];
+  rows.push(["编码Agent异步能力对照表 · 选型报告"]);
+  rows.push(["生成时间", new Date().toLocaleString("zh-CN",{hour12:false})]);
+  rows.push(["数据口径", "2026-12-07 公开资讯示例固化（含厂商自报），正式选型请以官方文档实测核实"]);
+  rows.push([]);
+  rows.push(["维度","权重","必须",...AGENTS.map(a=>a.name+"等级"),...AGENTS.map(a=>a.name+"得分")]);
+  DIMS.forEach(d=>{
+    const w=state.weights[d.id], m=state.must[d.id]?"必须":"";
+    rows.push([d.name, "×"+w, m, ...AGENTS.map(a=>LV_LABEL[DATA[a.id][d.id].lv]), ...AGENTS.map(a=>String(w*DATA[a.id][d.id].lv))]);
+  });
+  rows.push([]);
+  rows.push(["结论","Agent","得分","满分","是否一票否决","否决原因"]);
+  results.forEach(r=>{
+    rows.push([r===live[0]?"★首选":"", r.agent.name, String(r.score), String(maxScore), r.veto?"⛔否决":"", r.veto?("「"+r.veto.dim+"」等级为无："+r.veto.note):""]);
+  });
+  rows.push([]);
+  rows.push(["说明","一票否决规则：勾选「必须」的维度，Agent 等级为「无」即淘汰；推荐=淘汰后加权得分最高者"]);
+  return "\uFEFF"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+}
+function summaryText(){
+  const {maxScore, results, live}=compute();
+  const top=live[0];
+  let s="【编码Agent异步能力对照表 · 选型摘要】\n";
+  s+="数据口径：2026-12-07 公开资讯示例（含厂商自报）\n";
+  if(!DIMS.some(d=>state.weights[d.id]>0)){ s+="结论：全部维度权重为 0，无法打分，请先设置权重。\n"; return s; }
+  if(!top){ s+="结论：必须项将三款 Agent 全部一票否决，建议放宽必须项。\n"; return s; }
+  s+="首选："+top.agent.name+"（"+top.score+"/"+maxScore+" 分）\n";
+  if(live[1]) s+="第二名："+live[1].agent.name+"（"+live[1].score+" 分，差 "+(top.score-live[1].score)+" 分）\n";
+  results.filter(r=>r.veto).forEach(r=>{ s+="⛔否决："+r.agent.name+"（必须项「"+r.veto.dim+"」等级为无）\n"; });
+  s+="Top 得分维度："+top.contrib.slice(0,3).map(c=>c.dim+"+"+c.pts).join("、")+"\n";
+  s+="权重设置："+DIMS.filter(d=>state.weights[d.id]>0).map(d=>d.name+"×"+state.weights[d.id]+(state.must[d.id]?"(必须)":"")).join("、")+"\n";
+  return s;
+}
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200);
+}
+document.getElementById("btnCsv").addEventListener("click",()=>{
+  const blob=new Blob([csvText()],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="编码Agent对照报告_"+Date.now()+".csv";
+  a.click(); URL.revokeObjectURL(a.href);
+  log("导出对照报告 CSV（带 BOM）");
+  toast("CSV 已下载（带 BOM，Excel 直接打开）");
+});
+document.getElementById("btnCopy").addEventListener("click",async()=>{
+  const s=summaryText();
+  let ok=false;
+  try{ await navigator.clipboard.writeText(s); ok=true; }catch(e){}
+  if(!ok){
+    const ta=document.createElement("textarea");
+    ta.value=s; document.body.appendChild(ta); ta.select();
+    try{ ok=document.execCommand("copy"); }catch(e){}
+    document.body.removeChild(ta);
+  }
+  log("复制选型摘要"+(ok?"到剪贴板":"（已生成摘要文本）"));
+  toast(ok?"摘要已复制到剪贴板":"已生成摘要（浏览器限制剪贴板）");
+});
+document.getElementById("btnReset").addEventListener("click",()=>{
+  DIMS.forEach(d=>{ state.weights[d.id]=2; state.must[d.id]=false; });
+  state.evidenceHit=null;
+  log("重置为默认权重（全部 ×2、无必须项）");
+  renderChips(-1); renderWeights(); renderAll();
+});
+
+/* ================= 启动 ================= */
+renderChips(-1); renderWeights(); renderLog(); renderAll();
+log("初始化完成：默认权重全部 ×2、无必须项；点击示例画像 chip 一键载入场景");
+</script>
+</body>
+</html>
