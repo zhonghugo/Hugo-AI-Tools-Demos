@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Numbers 台账巡检助手</title>
+<style>
+:root{
+  --bg:#0f172a; --card:#1e293b; --card2:#273449; --line:#334155;
+  --tx:#e2e8f0; --tx2:#94a3b8; --tx3:#64748b;
+  --acc:#38bdf8; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --purple:#a78bfa;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55;padding:18px 14px 60px}
+.wrap{max-width:960px;margin:0 auto}
+h1{font-size:22px;margin-bottom:4px}
+h1 .em{color:var(--acc)}
+.sub{color:var(--tx2);font-size:13px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.card h2 .tag{font-size:11px;color:var(--tx3);font-weight:normal}
+.alliance{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px}
+.alliance .a-item{background:var(--card2);border-radius:8px;padding:8px 10px}
+.alliance b{color:var(--acc)}
+.alliance .a-bound{grid-column:1/3;border:1px dashed var(--warn);color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--tx);transition:.15s;user-select:none}
+.chip:hover{border-color:var(--acc)}
+.chip.on{background:#0c4a6e;border-color:var(--acc);color:#7dd3fc}
+.rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rule-box{background:var(--card2);border-radius:10px;padding:10px}
+.rule-box .rb-h{font-size:13px;font-weight:600;margin-bottom:6px}
+.rule-box label{display:flex;align-items:center;gap:6px;font-size:12.5px;padding:3px 2px;cursor:pointer}
+.rule-box input[type=checkbox]{accent-color:var(--acc)}
+select,input[type=text],input[type=number]{background:#0b1220;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;width:100%}
+input[type=number]{width:74px}
+.range-row{display:flex;align-items:center;gap:8px;font-size:12.5px;flex-wrap:wrap}
+.range-row .sep{color:var(--tx3)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.btn{border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+.btn.primary{background:var(--acc);color:#082f49}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:var(--card2);color:var(--tx2);border:1px solid var(--line)}
+.btn.small{padding:7px 14px;font-size:12.5px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.block-msg{background:#451a03;border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:9px 12px;font-size:13px;margin-top:12px;display:none}
+.banner{border-radius:10px;padding:12px 14px;font-size:14px;font-weight:600;margin-bottom:14px;border:1px solid var(--line);background:var(--card2);color:var(--tx2)}
+.banner.bad{background:#450a0a;border-color:var(--bad);color:#fca5a5}
+.banner.warn{background:#451a03;border-color:var(--warn);color:var(--warn)}
+.banner.ok{background:#14532d;border-color:var(--ok);color:#86efac}
+.sheet-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+table.sheet{border-collapse:collapse;width:100%;min-width:520px;font-size:12.5px}
+.sheet th,.sheet td{border:1px solid var(--line);padding:6px 9px;text-align:left;white-space:nowrap}
+.sheet .rown{width:34px;text-align:center;color:var(--tx3);background:var(--card2);font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.sheet thead .coll{background:var(--card2);color:var(--tx2);font-size:11px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+.sheet thead .hdr{background:#132033;font-weight:600}
+td.miss{background:#3b2f05;color:var(--warn)}
+td.miss::after{content:" ⚠";font-style:normal}
+@keyframes flash{0%{background:#14532d;color:#86efac}100%{background:transparent}}
+td.written{animation:flash 1.6s ease-out}
+td.wv{color:var(--ok);font-weight:700}
+tr.removed td{opacity:.42;text-decoration:line-through}
+tr.removed .rbadge{font-size:10px;color:var(--bad);text-decoration:none;margin-left:4px}
+tr.totalrow td{background:#0b1220;font-weight:600}
+tr.totalrow td.lbl{color:var(--tx2)}
+.fnd{display:flex;gap:10px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px;align-items:flex-start}
+.fnd:last-child{border-bottom:none}
+.fnd .fn{flex:1}
+.fnd .fn .meta{color:var(--tx3);font-size:11.5px;margin-top:2px}
+.fnd .fn .live{color:var(--acc);font-size:12px;margin-top:2px}
+.badge{font-size:11px;border-radius:5px;padding:2px 7px;white-space:nowrap;flex-shrink:0;font-weight:600}
+.b-miss{background:#713f12;color:#fde68a}
+.b-dup{background:#7f1d1d;color:#fca5a5}
+.b-sum{background:#0c4a6e;color:#7dd3fc}
+.fnd-acts{display:flex;gap:6px;flex-shrink:0}
+.fnd-acts .btn.done{opacity:.5;pointer-events:none}
+.save-note{display:none;background:#0b1220;border:1px dashed var(--purple);border-radius:8px;padding:9px 12px;font-size:12.5px;color:#c4b5fd;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center}
+.stat .v{font-size:19px;font-weight:700}
+.stat .v.ok{color:var(--ok)} .stat .v.warn{color:var(--warn)} .stat .v.bad{color:var(--bad)} .stat .v.acc{color:var(--acc)}
+.stat .k{font-size:11px;color:var(--tx2);margin-top:2px}
+.log{background:#0b1220;border-radius:8px;padding:10px;font-size:12px;color:var(--tx2);max-height:150px;overflow-y:auto;font-family:ui-monospace,Menlo,monospace}
+.log div{padding:1px 0}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#065f46;color:#a7f3d0;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty-tip{color:var(--tx3);font-size:13px;text-align:center;padding:18px 0}
+.foot{color:var(--tx3);font-size:11.5px;margin-top:16px;text-align:center;line-height:1.7}
+.foot a{color:var(--tx2)}
+@media (max-width:600px){
+  body{padding:12px 10px 50px}
+  .alliance{grid-template-columns:1fr}
+  .alliance .a-bound{grid-column:1}
+  .rule-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .fnd{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Numbers <span class="em">台账巡检助手</span></h1>
+  <div class="sub">参考腾讯 WorkBuddy 官宣接入苹果办公三件套（Keynote/Pages/Numbers MCP，2026-12-08 国内首个，5星）：AI 直接读写「正开着的文件」——本工具把它的分寸设计做成可交互讲义：只读巡检 → 发现清单 → 逐条确认才写入</div>
+
+  <div class="card">
+    <h2>🤝 WorkBuddy × Apple 三件套速览 <span class="tag">Beta · Apple 芯片 + macOS 27+</span></h2>
+    <div class="alliance">
+      <div class="a-item"><b>Numbers 表格</b>：筛选记录、找出漏填单元格与重复行、计算区间合计并写回单元格</div>
+      <div class="a-item"><b>Keynote / Pages</b>：逐页查要点与数据口径一致性、统一日期格式、梳理长文结构</div>
+      <div class="a-item"><b>分寸设计①先只读</b>：AI 先扫描给建议，未经你确认不动任何格子</div>
+      <div class="a-item"><b>分寸设计②确认才写入</b>：每处写入逐条批准/跳过，操作全程留痕</div>
+      <div class="a-item a-bound">⚠️ 边界：只能操作「已打开」的文稿，且不会自动保存——改完记得回 App 手动保存（本工具同样只在页面内存里模拟写入）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚡ 示例台账 <span class="tag">一键载入（示例数据固化，纯本地运行）</span></h2>
+    <div class="chips" id="chips">
+      <div class="chip" data-chip="1">① 个人记账台账（漏填+重复行）</div>
+      <div class="chip" data-chip="2">② 项目费用台账（供应商漏填）</div>
+      <div class="chip" data-chip="3">③ 门店日流水（干净台账）</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🧾 台账预览 <span class="tag">模拟 Numbers 正在打开的文稿（只读视图）</span></h2>
+    <div id="sheetBox"><div class="empty-tip">先在上方载入一份示例台账</div></div>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ 巡检规则 <span class="tag">业务表单 · 按 Numbers MCP 口径配置</span></h2>
+    <div class="rule-grid">
+      <div class="rule-box">
+        <div class="rb-h">① 必填列（空单元格 = 漏填发现）</div>
+        <div id="reqBox"></div>
+      </div>
+      <div class="rule-box">
+        <div class="rb-h">② 判重列（取值完全相同 = 重复行）</div>
+        <div id="dupBox"></div>
+      </div>
+      <div class="rule-box">
+        <div class="rb-h">③ 金额列与合计区间</div>
+        <div class="range-row" style="margin-bottom:8px">
+          <span>金额列</span><select id="amtSel" style="width:auto;min-width:110px"></select>
+        </div>
+        <div class="range-row">
+          <span>数据行</span><input type="number" id="sumFrom" min="2"> <span class="sep">~</span> <input type="number" id="sumTo" min="2">
+        </div>
+        <div class="range-row" style="margin-top:8px">
+          <span>合计写入单元格</span><input type="text" id="sumCell" style="width:110px">
+        </div>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="inspectBtn">🔍 开始巡检（只读预检）</button>
+      <button class="btn ghost" id="reinspectBtn" style="display:none">🔁 重新巡检（重置处理结果）</button>
+      <button class="btn ghost" id="csvBtn" disabled>⬇️ 下载巡检报告 CSV</button>
+      <button class="btn ghost" id="copyBtn" disabled>📋 复制巡检摘要</button>
+    </div>
+    <div class="block-msg" id="blockMsg"></div>
+  </div>
+
+  <div id="banner" class="banner">📋 载入示例台账后点「开始巡检」——AI 只读预检，未经确认不会动任何格子</div>
+
+  <div class="card" id="fndCard" style="display:none">
+    <h2>🔎 AI 巡检发现 <span class="tag">逐条确认写入 / 跳过 —— 未确认前表格保持原样</span></h2>
+    <div id="fndList"></div>
+    <div class="save-note" id="saveNote"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <h2>🧾 巡检日志 <span class="tag">全程留痕</span></h2>
+    <div class="log" id="log"><div>— 等待载入台账 —</div></div>
+  </div>
+
+  <div class="foot">
+    参考来源：<a href="https://cn.technode.com/post/2026-12-09/tencent-workbuddy-apple-keynote-pages-numbers">腾讯 WorkBuddy 接入苹果三件套（动点科技，2026-12-09）</a><br>
+    台账为示例数据固化（2026-12-09），写入均为页面内存模拟，不涉及真实文件；建议值在实际场景由模型生成，采纳前请人工核对。<br>
+    「AI 可以巡检，但没确认前一个格子都不会动。」
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const LETTERS = ["A","B","C","D","E","F","G"];
+const SAMPLES = {
+  1:{
+    name:"个人记账台账（12月第1周）",
+    cols:[{key:"date",label:"日期"},{key:"memo",label:"摘要"},{key:"cat",label:"类别"},{key:"amt",label:"金额"}],
+    rows:[
+      {date:"12-01",memo:"早餐",cat:"餐饮",amt:18},
+      {date:"12-01",memo:"地铁",cat:"通勤",amt:6},
+      {date:"12-02",memo:"午餐",cat:"餐饮",amt:null,sug:28},
+      {date:"12-02",memo:"咖啡",cat:"餐饮",amt:32},
+      {date:"12-03",memo:"打车",cat:"通勤",amt:45},
+      {date:"12-03",memo:"停车费",cat:"通勤",amt:20},
+      {date:"12-04",memo:"午餐",cat:"餐饮",amt:null,sug:28},
+      {date:"12-04",memo:"午餐",cat:"餐饮",amt:28},
+      {date:"12-04",memo:"午餐",cat:"餐饮",amt:28}
+    ],
+    required:["date","memo","cat","amt"],
+    dupCols:["date","memo","amt"],
+    amtCol:"amt",
+    sumFrom:2,sumTo:10,sumCell:"D11",
+    totalLabel:"第1周合计"
+  },
+  2:{
+    name:"项目费用台账（12月上旬）",
+    cols:[{key:"date",label:"日期"},{key:"proj",label:"项目"},{key:"vendor",label:"供应商"},{key:"amt",label:"金额"},{key:"st",label:"状态"}],
+    rows:[
+      {date:"12-01",proj:"云服务器",vendor:"云服务商",amt:1200,st:"已付"},
+      {date:"12-02",proj:"设计外包",vendor:null,sug:"星芒设计工作室",amt:850,st:"待付"},
+      {date:"12-03",proj:"差旅机票",vendor:"携程",amt:430,st:"已付"},
+      {date:"12-04",proj:"软件订阅",vendor:null,sug:"苹果创作坊",amt:2750,st:"待付"},
+      {date:"12-05",proj:"硬件采购",vendor:"京东",amt:680,st:"已付"},
+      {date:"12-08",proj:"咨询顾问",vendor:"明略咨询",amt:1540,st:"已付"}
+    ],
+    required:["date","proj","vendor","amt","st"],
+    dupCols:["date","proj","amt"],
+    amtCol:"amt",
+    sumFrom:2,sumTo:7,sumCell:"D8",
+    totalLabel:"费用合计"
+  },
+  3:{
+    name:"门店日流水（12-06）",
+    cols:[{key:"date",label:"日期"},{key:"memo",label:"摘要"},{key:"cat",label:"类别"},{key:"amt",label:"金额"}],
+    rows:[
+      {date:"12-06",memo:"午市营收",cat:"收入",amt:3860},
+      {date:"12-06",memo:"晚市营收",cat:"收入",amt:5240},
+      {date:"12-06",memo:"食材采购",cat:"采购",amt:1200},
+      {date:"12-06",memo:"水电费",cat:"费用",amt:320},
+      {date:"12-06",memo:"人工",cat:"费用",amt:800},
+      {date:"12-06",memo:"平台佣金",cat:"平台",amt:540}
+    ],
+    required:["date","memo","cat","amt"],
+    dupCols:["date","memo","amt"],
+    amtCol:"amt",
+    sumFrom:2,sumTo:7,sumCell:"D8",
+    totalLabel:"当日合计"
+  }
+};
+
+const S = {
+  cur:null, sp:null, inspected:false, findings:[], removed:new Set(),
+  written:0, skipped:0, log:[], sumWritten:null
+};
+
+const $ = id => document.getElementById(id);
+function esc(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._tm);t._tm=setTimeout(()=>t.classList.remove("show"),2200)}
+function addLog(msg){const d=new Date();const ts=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");S.log.push(ts+" "+msg);$("log").innerHTML=S.log.map(l=>"<div>"+esc(l)+"</div>").join("")||"<div>—</div>";$("log").scrollTop=1e6}
+function block(msg){const b=$("blockMsg");b.textContent="⛔ "+msg;b.style.display="block";addLog("拦截："+msg)}
+function unblock(){$("blockMsg").style.display="none"}
+
+function colIdx(key){return S.sp.cols.findIndex(c=>c.key===key)}
+function cellAddr(sheetRow,key){return LETTERS[colIdx(key)]+sheetRow}
+function fmt(v){return v===null||v===undefined||v===""?"":String(v)}
+
+function loadSample(n){
+  S.cur=n; S.sp={name:SAMPLES[n].name,cols:SAMPLES[n].cols,required:SAMPLES[n].required,
+    dupCols:SAMPLES[n].dupCols,amtCol:SAMPLES[n].amtCol,sumFrom:SAMPLES[n].sumFrom,
+    sumTo:SAMPLES[n].sumTo,sumCell:SAMPLES[n].sumCell,totalLabel:SAMPLES[n].totalLabel,
+    rows:SAMPLES[n].rows.map(r=>Object.assign({},r))}; S.inspected=false; S.findings=[]; S.removed=new Set();
+  S.written=0; S.skipped=0; S.log=[]; S.sumWritten=null;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",+c.dataset.chip===n));
+  $("reqBox").innerHTML=S.sp.cols.map(c=>'<label><input type="checkbox" class="rq" value="'+c.key+'"'+(S.sp.required.includes(c.key)?" checked":"")+">"+c.label+" 列必填</label>").join("");
+  $("dupBox").innerHTML=S.sp.cols.map(c=>'<label><input type="checkbox" class="dp" value="'+c.key+'"'+(S.sp.dupCols.includes(c.key)?" checked":"")+">"+c.label+" 列参与判重</label>").join("");
+  $("amtSel").innerHTML=S.sp.cols.map(c=>'<option value="'+c.key+'"'+(c.key===S.sp.amtCol?" selected":"")+">"+c.label+"列（"+LETTERS[colIdx(c.key)]+"）</option>").join("");
+  $("sumFrom").value=S.sp.sumFrom; $("sumTo").value=S.sp.sumTo; $("sumCell").value=S.sp.sumCell;
+  $("inspectBtn").style.display=""; $("reinspectBtn").style.display="none";
+  $("csvBtn").disabled=true; $("copyBtn").disabled=true;
+  $("fndCard").style.display="none";
+  unblock();
+  addLog("载入示例台账「"+S.sp.name+"」（"+S.sp.rows.length+" 行数据）");
+  renderSheet(); renderFindings(); banner(); stats();
+}
+
+function renderSheet(){
+  const sp=S.sp;
+  let h='<div class="sheet-wrap"><table class="sheet"><thead><tr><th class="rown"></th>';
+  sp.cols.forEach((c,i)=>h+='<th class="coll">'+LETTERS[i]+'</th>');
+  h+='</tr><tr><th class="rown">1</th>';
+  sp.cols.forEach(c=>h+='<th class="hdr">'+c.label+'</th>');
+  h+='</tr></thead><tbody>';
+  sp.rows.forEach((r,i)=>{
+    const sr=i+2; const removed=S.removed.has(i);
+    h+='<tr class="'+(removed?"removed":"")+'" data-row="'+i+'"><td class="rown">'+sr+'</td>';
+    sp.cols.forEach(c=>{
+      let v=r[c.key]; let cls="";
+      if(c.key===sp.amtCol && v===null){cls="miss";v=(r.sug!==undefined?"待巡检（建议 "+r.sug+"）":"空")}
+      else if(v===null){cls="miss";v=(r.sug!==undefined?"待巡检（建议 "+r.sug+"）":"空")}
+      h+='<td class="'+cls+'">'+esc(fmt(v))+"</td>";
+    });
+    h+="</tr>";
+  });
+  const srT=sp.sumTo+1;
+  h+='<tr class="totalrow"><td class="rown">'+srT+'</td>';
+  sp.cols.forEach((c,ci)=>{
+    if(ci===0) h+='<td class="lbl">'+sp.totalLabel+'</td>';
+    else if(LETTERS[ci]+srT===sp.sumCell) h+='<td class="sumv" id="sumCellTd">'+(S.sumWritten===null?"（空，待写入）":S.sumWritten)+'</td>';
+    else h+="<td></td>";
+  });
+  h+="</tr></tbody></table></div>";
+  h+='<div style="font-size:11.5px;color:var(--tx3)">黄色格 = 漏填候选（巡检确认后写入）；灰化删除线行 = 已剔除的重复行，不计入合计。行号为 Numbers 行号（第 1 行为表头）。</div>';
+  $("sheetBox").innerHTML=h;
+}
+
+function dupRows(){
+  const sp=S.sp;
+  const keys=[...document.querySelectorAll(".dp:checked")].map(x=>x.value);
+  const seen={},dups=[];
+  sp.rows.forEach((r,i)=>{
+    if(S.removed.has(i))return;
+    const k=keys.map(c=>fmt(r[c])).join("\u0001");
+    if(keys.length&&k in seen)dups.push(i); else if(keys.length)seen[k]=i;
+  });
+  return {dups,keys};
+}
+function sumPreview(){
+  const sp=S.sp; const amt=S.amtCol||sp.amtCol;
+  const from=+$("sumFrom").value||sp.sumFrom, to=+$("sumTo").value||sp.sumTo;
+  let s=0, dupIn=0; const {dups}=S.inspected?{dups:S.findings.filter(f=>f.type==="dup"&&!S.removed.has(f.row)).map(f=>f.row)}:{dups:[]};
+  const dupSet=new Set(dups);
+  sp.rows.forEach((r,i)=>{
+    const sr=i+2; if(sr<from||sr>to||S.removed.has(i))return;
+    const v=r[amt];
+    if(v===null||v===undefined||v==="")return;
+    s+=v; if(dupSet.has(i))dupIn+=v;
+  });
+  return {s,from,to,dupIn};
+}
+function collectFindings(){
+  const sp=S.sp;
+  const req=[...document.querySelectorAll(".rq:checked")].map(x=>x.value);
+  const f=[];
+  sp.rows.forEach((r,i)=>{
+    const sr=i+2;
+    req.forEach(k=>{
+      if(r[k]===null||r[k]===undefined||r[k]===""){
+        const c=sp.cols.find(c=>c.key===k);
+        f.push({type:"missing",row:i,cell:cellAddr(sr,k),col:k,
+          desc:"第 "+sr+" 行「"+c.label+"」列为空",
+          sug:r.sug!==undefined?("建议写入 "+r.sug):"建议人工补录（示例未固化建议值）"});
+      }
+    });
+  });
+  const {dups,keys}=dupRows();
+  const keyNames=keys.map(k=>sp.cols.find(c=>c.key===k).label).join("/");
+  dups.forEach(i=>{
+    const sr=i+2;
+    f.push({type:"dup",row:i,cell:"第"+sr+"行",
+      desc:"第 "+sr+" 行与上方取值重复（判重列："+keyNames+"）",
+      sug:"剔除该行（保留首行），合计不再计入"});
+  });
+  const pv=sumPreview();
+  const amtC=S.amtCol||sp.amtCol;
+  f.push({type:"sum",row:-1,cell:$("sumCell").value.trim().toUpperCase(),
+    desc:"计算 "+LETTERS[colIdx(amtC)]+pv.from+"："+LETTERS[colIdx(amtC)]+pv.to+" 区间合计并写回",
+    sug:"写回公式 =SUM("+LETTERS[colIdx(amtC)]+pv.from+":"+LETTERS[colIdx(amtC)]+pv.to+")"});
+  return f;
+}
+function inspect(){
+  unblock();
+  const req=[...document.querySelectorAll(".rq:checked")].length;
+  const amt=$("amtSel").value;
+  const from=+$("sumFrom").value, to=+$("sumTo").value;
+  const lastRow=S.sp.rows.length+1;
+  if(!req){block("至少勾选 1 个必填列（漏填检测无从谈起）");return}
+  if(!amt){block("请选择金额列（合计计算需要金额来源）");return}
+  if(!from||!to){block("合计区间起始/结束行不能为空");return}
+  if(from>to){block("合计区间起始行不能大于结束行（当前 "+from+" > "+to+"）");return}
+  if(from<2||to>lastRow){block("合计区间超出数据行范围（数据行为 2 ~ "+lastRow+"）");return}
+  const cell=$("sumCell").value.trim().toUpperCase();
+  if(!/^[A-Z][0-9]+$/.test(cell)){block("合计写入单元格格式不对（应为列字母+行号，如 D11）");return}
+  if(!cell.startsWith(LETTERS[colIdx(amt)])){block("合计写入单元格需在金额列（"+LETTERS[colIdx(amt)]+" 列），当前填的是 "+cell.replace(/[0-9]+$/,""));return}
+  if(+cell.replace(/^[A-Z]/,"")<=to){block("合计写入单元格行号需大于区间结束行（>"+to+"）");return}
+  S.amtCol=amt; S.inspected=true; S.findings=collectFindings();
+  S.written=0; S.skipped=0; S.removed=new Set(); S.sumWritten=null;
+  addLog("巡检完成（只读）：检出 "+S.findings.length+" 项（"+typeCountText()+"），未写入任何单元格");
+  $("inspectBtn").style.display="none"; $("reinspectBtn").style.display="";
+  $("csvBtn").disabled=false; $("copyBtn").disabled=false;
+  renderSheet(); renderFindings(); banner(); stats();
+}
+function typeCountText(){
+  const m=S.findings.filter(f=>f.type==="missing").length;
+  const d=S.findings.filter(f=>f.type==="dup").length;
+  const s=S.findings.filter(f=>f.type==="sum").length;
+  return "漏填"+m+"/重复"+d+"/合计"+s;
+}
+function renderFindings(){
+  if(!S.inspected){$("fndCard").style.display="none";return}
+  $("fndCard").style.display="";
+  const box=$("fndList");
+  if(!S.findings.length){box.innerHTML='<div class="empty-tip">台账干净：零漏填、零重复，合计可直接写入</div>';return}
+  box.innerHTML=S.findings.map((f,i)=>{
+    let badge,acts;
+    const isSum=f.type==="sum";
+    const pv=isSum?sumPreview():null;
+    const dupNote=isSum&&pv.dupIn?("（注意：区间内仍有重复行金额 "+pv.dupIn+" 未剔除）"):"";
+    if(f.type==="missing")badge='<span class="badge b-miss">漏填</span>';
+    if(f.type==="dup")badge='<span class="badge b-dup">重复行</span>';
+    if(isSum)badge='<span class="badge b-sum">合计回写</span>';
+    if(f.done==="write")acts='<span style="font-size:12px;color:var(--ok)">✅ 已写入</span>';
+    else if(f.done==="skip")acts='<span style="font-size:12px;color:var(--tx3)">⏭ 已跳过</span>';
+    else acts='<div class="fnd-acts"><button class="btn primary small" data-act="write" data-i="'+i+'">确认写入</button><button class="btn ghost small" data-act="skip" data-i="'+i+'">跳过</button></div>';
+    const live=isSum&&f.done!=="write"?'<div class="live">当前将写入：'+pv.s+'（=SUM('+cellAddr(pv.from,(S.amtCol||S.sp.amtCol)).replace(/[0-9]+$/,"")+pv.from+":"+cellAddr(pv.to,(S.amtCol||S.sp.amtCol)).replace(/[0-9]+$/,"")+pv.to+")"+dupNote+"）</div>":"";
+    return '<div class="fnd">'+badge+'<div class="fn"><b>'+esc(f.cell)+'</b> — '+esc(f.desc)+'<div class="meta">'+esc(f.sug)+'</div>'+live+'</div>'+acts+'</div>';
+  }).join("");
+  const doneN=S.findings.filter(f=>f.done).length;
+  const wN=S.findings.filter(f=>f.done==="write").length;
+  if(wN>0){
+    const sn=$("saveNote"); sn.style.display="block";
+    sn.textContent="💾 分寸提醒：模拟写入已生效 "+wN+" 处（仅本页内存）。真实场景中 Numbers MCP 不会自动保存——改完记得回 App 手动 ⌘S。";
+  } else $("saveNote").style.display="none";
+}
+function act(i,action){
+  const f=S.findings[i]; if(!f||f.done)return;
+  f.done=action;
+  if(action==="write"){
+    if(f.type==="missing"){
+      const r=S.sp.rows[f.row];
+      r[f.col]=r.sug!==undefined?r.sug:"（人工补录）";
+      addLog("写入 "+f.cell+" ← "+fmt(r[f.col])+"（漏填补录）");
+    }else if(f.type==="dup"){
+      S.removed.add(f.row);
+      addLog("剔除 "+f.cell+"（重复行，合计不再计入）");
+    }else{
+      const pv=sumPreview();
+      const amtC=S.amtCol||S.sp.amtCol;
+      const L=cellAddr(pv.from,amtC).replace(/[0-9]+$/,"");
+      S.sumWritten=pv.s;
+      f.formula="=SUM("+L+pv.from+":"+L+pv.to+")";
+      addLog("写入 "+f.cell+" ← "+pv.s+"（"+f.formula+"，剔除重复后口径）");
+    }
+    S.written++;
+  }else{
+    S.skipped++;
+    addLog("跳过 "+f.cell+"（保留现状与风险）");
+  }
+  renderSheet(); renderFindings(); banner(); stats();
+  const td=$("sumCellTd");
+  if(td&&f.type==="sum"&&action==="write")td.classList.add("written");
+}
+function banner(){
+  const b=$("banner");
+  if(!S.cur){b.className="banner";b.textContent="📋 载入示例台账后点「开始巡检」——AI 只读预检，未经确认不会动任何格子";return}
+  if(!S.inspected){b.className="banner";b.textContent="📋 已载入「"+S.sp.name+"」，点「开始巡检」做只读预检";return}
+  const pend=S.findings.filter(f=>!f.done).length;
+  if(pend>0){b.className="banner bad";b.textContent="⛔ 检出 "+pend+" 项待确认 — 未确认前不写入任何单元格（分寸设计②）";return}
+  if(S.skipped>0){b.className="banner warn";b.textContent="⚠️ 巡检闭环：写入 "+S.written+" 项、跳过 "+S.skipped+" 项 — 跳过项的风险保留在台账里（漏填仍空/重复仍计入）";return}
+  b.className="banner ok";b.textContent="✅ 巡检闭环："+S.written+" 项全部确认写入，台账干净（重复已剔除、漏填已补、合计已回写）";
+}
+function stats(){
+  const st=$("stats");
+  if(!S.cur){st.innerHTML="";return}
+  const pv=S.inspected?sumPreview():{s:null};
+  st.innerHTML=
+    '<div class="stat"><div class="v acc">'+S.sp.rows.length+'</div><div class="k">台账数据行</div></div>'+
+    '<div class="stat"><div class="v '+(S.inspected?(S.findings.length?"warn":"ok"):"")+'">'+(S.inspected?S.findings.length:"—")+'</div><div class="k">检出发现</div></div>'+
+    '<div class="stat"><div class="v ok">'+S.written+'</div><div class="k">已确认写入</div></div>'+
+    '<div class="stat"><div class="v '+(S.skipped?"warn":"")+'">'+S.skipped+'</div><div class="k">已跳过</div></div>'+
+    '<div class="stat"><div class="v">'+(S.inspected?pv.s:"—")+'</div><div class="k">合计预览（当前口径）</div></div>';
+}
+function csvExport(){
+  if(!S.inspected)return;
+  const rows=[["场景","类型","位置","说明","建议","动作","结果"]];
+  S.findings.forEach(f=>{
+    const tn=f.type==="missing"?"漏填":f.type==="dup"?"重复行":"合计回写";
+    rows.push([S.sp.name,tn,f.cell,f.desc,f.sug,f.done==="write"?"确认写入":f.done==="skip"?"跳过":"未处理",f.type==="sum"&&f.done==="write"?(f.formula+" → "+S.sumWritten):""]);
+  });
+  rows.push(["汇总","","","","","写入 "+S.written+" / 跳过 "+S.skipped,""]);
+  const csv="\uFEFF"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="Numbers台账巡检报告_"+S.sp.name+".csv";
+  document.body.appendChild(a);a.click();a.remove();
+  addLog("导出巡检报告 CSV（"+(rows.length-1)+" 行，含 BOM）");
+  toast("CSV 已下载");
+}
+function copySummary(){
+  if(!S.inspected)return;
+  const pend=S.findings.filter(f=>!f.done).length;
+  const lines=[
+    "【Numbers 台账巡检摘要】"+S.sp.name,
+    "检出 "+S.findings.length+" 项（"+typeCountText()+"）",
+    "已写入 "+S.written+" 项 / 跳过 "+S.skipped+" 项 / 待确认 "+pend+" 项",
+    "合计预览（当前口径）："+sumPreview().s,
+    S.sumWritten!==null?("已回写 "+$("sumCell").value.trim().toUpperCase()+" = "+S.sumWritten):"合计未回写",
+    "分寸设计：AI 只读巡检 → 逐条确认才写入 → 不自动保存"
+  ];
+  const txt=lines.join("\n");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast("摘要已复制"),()=>fallbackCopy(txt));
+  }else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy");toast("摘要已复制")}catch(e){toast("复制失败，请手动选择")}
+  ta.remove();
+}
+
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>loadSample(+c.dataset.chip)));
+$("inspectBtn").addEventListener("click",inspect);
+$("reinspectBtn").addEventListener("click",()=>{const n=S.cur;loadSample(n);inspect()});
+$("csvBtn").addEventListener("click",csvExport);
+$("copyBtn").addEventListener("click",copySummary);
+$("fndList").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");
+  if(b)act(+b.dataset.i,b.dataset.act);
+});
+</script>
+</body>
+</html>
