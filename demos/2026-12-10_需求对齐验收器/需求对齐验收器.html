@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>需求对齐验收器</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --acc:#2563eb; --acc-bg:#eff6ff; --ok:#16a34a; --ok-bg:#f0fdf4;
+    --warn:#d97706; --warn-bg:#fffbeb; --bad:#dc2626; --bad-bg:#fef2f2;
+    --extra:#7c3aed; --extra-bg:#f5f3ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:20px 14px 40px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:16px}
+  h1{font-size:22px;font-weight:800}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .tag{font-size:11px;font-weight:600;color:var(--acc);background:var(--acc-bg);border-radius:999px;padding:2px 9px}
+  .hint{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#f8fafc;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600;transition:all .15s}
+  .chip:hover{border-color:var(--acc);color:var(--acc)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+  th{background:#f8fafc;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+  input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+  input[type=text]:focus,textarea:focus{outline:none;border-color:var(--acc)}
+  textarea{resize:vertical;min-height:34px}
+  td.idx{width:44px;font-weight:700;color:var(--acc);text-align:center;white-space:nowrap}
+  td.op{width:76px;white-space:nowrap;text-align:center}
+  .mini{border:1px solid var(--line);background:#f8fafc;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;font-family:inherit}
+  .mini:hover{border-color:var(--acc);color:var(--acc)}
+  .mini.del:hover{border-color:var(--bad);color:var(--bad)}
+  .addbtn{margin-top:8px;border:1px dashed var(--acc);color:var(--acc);background:var(--acc-bg);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600;font-family:inherit}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
+  .btn{border:none;border-radius:9px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .btn.main{background:var(--acc);color:#fff}
+  .btn.main:hover{background:#1d4ed8}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+  .guard{display:none;background:var(--warn-bg);border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:14px}
+  .guard.show{display:block}
+  #stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+  .stat .v{font-size:20px;font-weight:800}
+  .stat .k{font-size:11px;color:var(--muted);margin-top:2px}
+  .stat.ok .v{color:var(--ok)} .stat.bad .v{color:var(--bad)} .stat.warn .v{color:var(--warn)} .stat.extra .v{color:var(--extra)}
+  .mwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #matrixTbl th.ohead{max-width:130px;min-width:96px}
+  .cellhit{background:var(--ok-bg);color:var(--ok);font-weight:700;text-align:center}
+  .cellmiss{color:#cbd5e1;text-align:center}
+  .cov{font-weight:700;white-space:nowrap;text-align:center}
+  .cov.c-ok{color:var(--ok)} .cov.c-warn{color:var(--warn)} .cov.c-bad{color:var(--bad)}
+  .fnd{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:13px;background:#fff}
+  .fnd .fi{font-weight:700;margin-right:6px}
+  .fnd.f-bad{border-left:4px solid var(--bad);background:var(--bad-bg)}
+  .fnd.f-warn{border-left:4px solid var(--warn);background:var(--warn-bg)}
+  .fnd.f-extra{border-left:4px solid var(--extra);background:var(--extra-bg)}
+  .fnd .sug{color:var(--muted);font-size:12px;margin-top:3px}
+  .fnd.f-ok{border-left:4px solid var(--ok);background:var(--ok-bg)}
+  #log{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;max-height:140px;overflow-y:auto;background:#f8fafc;border-radius:8px;padding:8px 10px}
+  #log div{padding:1px 0;border-bottom:1px dashed var(--line)}
+  .empty{color:#cbd5e1;font-size:13px;text-align:center;padding:10px}
+  .rules{font-size:12px;color:var(--muted)}
+  .rules li{margin:4px 0 4px 18px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:9px 18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+  .toast.show{opacity:.92}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+  @media (max-width:600px){
+    body{padding:14px 10px 30px}
+    h1{font-size:19px}
+    #stats{grid-template-columns:repeat(2,1fr)}
+    .stat:last-child{grid-column:1/-1}
+    td.idx{width:34px}
+    td.op{width:56px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>需求对齐验收器 <span class="tag">V1.0</span></h1>
+    <p class="sub">灵感来自 Linear Review Agent（按产品计划而非 diff 审查代码）：把「拿需求原文验收 Agent 产出」做成轻量版 —— 逐条核对产出覆盖了哪条需求、缺口在哪、有没有做多的。</p>
+  </header>
+
+  <section class="card">
+    <h2>① 示例场景 <span class="tag">一键载入</span></h2>
+    <p class="hint">三组示例数据已固化，载入后可直接「开始验收」体验完整闭环；也可以清空后粘贴自己的需求与产出。</p>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="card">
+    <h2>② 需求要点 <span class="tag">验收基准</span></h2>
+    <p class="hint">每条需求配一组关键词（决定覆盖度计算口径），点「提词」可从描述自动提取，建议手动改成具体名词。</p>
+    <table>
+      <thead><tr><th style="width:44px">编号</th><th>需求描述</th><th style="width:34%">关键词（逗号分隔）</th><th style="width:76px">操作</th></tr></thead>
+      <tbody id="reqBody"></tbody>
+    </table>
+    <button class="addbtn" id="addReq">＋ 添加需求</button>
+  </section>
+
+  <section class="card">
+    <h2>③ Agent 产出清单 <span class="tag">待验收</span></h2>
+    <p class="hint">把需求实现后拿到手的产出逐条登记：名称 + 一句话说明。验收时按「名称＋说明」全文匹配关键词。</p>
+    <table>
+      <thead><tr><th style="width:44px">编号</th><th style="width:30%">产出名称</th><th>产出说明</th><th style="width:56px">操作</th></tr></thead>
+      <tbody id="outBody"></tbody>
+    </table>
+    <button class="addbtn" id="addOut">＋ 添加产出</button>
+  </section>
+
+  <div class="actions">
+    <button class="btn main" id="genBtn">▶ 开始验收</button>
+    <button class="btn ghost" id="csvBtn">⬇ 导出 CSV</button>
+    <button class="btn ghost" id="copyBtn">⧉ 复制摘要</button>
+    <button class="btn ghost" id="resetBtn">↺ 清空重来</button>
+  </div>
+
+  <div class="guard" id="guard"></div>
+
+  <div id="stats">
+    <div class="stat"><div class="v" id="sReq">–</div><div class="k">需求要点</div></div>
+    <div class="stat"><div class="v" id="sOut">–</div><div class="k">产出条数</div></div>
+    <div class="stat ok"><div class="v" id="sCov">–</div><div class="k">需求覆盖率</div></div>
+    <div class="stat bad"><div class="v" id="sGap">–</div><div class="k">缺口·部分覆盖</div></div>
+    <div class="stat extra"><div class="v" id="sExtra">–</div><div class="k">多余产出</div></div>
+  </div>
+
+  <section class="card" id="matrixCard">
+    <h2>④ 对齐矩阵 <span class="tag">需求 × 产出</span></h2>
+    <p class="hint">格子里是「该产出命中该需求的关键词数 / 关键词总数」；最右列是该需求的覆盖结论（多条产出命中同一关键词只计一次）。</p>
+    <div class="mwrap"><table id="matrixTbl"></table></div>
+  </section>
+
+  <section class="card" id="fndCard">
+    <h2>⑤ 验收发现 <span class="tag">逐条处理</span></h2>
+    <div id="fndList"><div class="empty">点击「开始验收」后生成发现清单</div></div>
+  </section>
+
+  <section class="card">
+    <h2>⑥ 验收日志</h2>
+    <div id="log"></div>
+  </section>
+
+  <section class="card">
+    <h2>⑦ 使用分寸</h2>
+    <ul class="rules">
+      <li><b>关键词决定口径</b>：覆盖度按关键词命中推导，关键词写具体名词（功能名、字段名），别写「支持」「实现」这类虚词。</li>
+      <li><b>验收是提示不是判决</b>：⚠️ 部分覆盖 / ➕ 多余产出都要人工确认——多余的可能是有价值的顺手产出，也可能是跑题。</li>
+      <li><b>缺口先问为什么</b>：❌ 缺口可能是漏做，也可能是需求已砍——先确认需求还有效，再决定补产出还是删需求。</li>
+      <li><b>数据不出本机</b>：纯前端本地运行，粘贴的需求与产出不上传任何服务器。</li>
+    </ul>
+  </section>
+
+  <footer>需求对齐验收器 · 单文件本地运行 · 2026-12-10</footer>
+</div>
+<div class="toast" id="toast"></div>
+<input type="text" id="copyBuf" style="position:fixed;left:-9999px;top:0" aria-hidden="true">
+
+<script>
+'use strict';
+/* ================= 示例数据 ================= */
+const SAMPLES = [
+  {
+    name: '门店日结工具（缺口 1 + 多余 1）',
+    reqs: [
+      { desc: '支持门店日结单导出 Excel 文件', keys: '导出,Excel' },
+      { desc: '日结金额自动汇总合计并校验与流水一致', keys: '合计,校验' },
+      { desc: '支持按日期区间筛选流水记录', keys: '筛选,日期区间' },
+      { desc: '异常金额行高亮标记并支持备注', keys: '高亮,备注' },
+      { desc: '数据本地保存刷新后不丢失', keys: '保存,刷新' }
+    ],
+    outs: [
+      { name: '日结汇总表生成器', desc: '自动合计当日流水金额，按日汇总并与流水逐条核对' },
+      { name: '流水筛选器', desc: '支持按日期区间过滤流水记录' },
+      { name: '异常行高亮样式', desc: '负数与超阈值金额标红提醒' },
+      { name: '报表导出', desc: '一键导出 Excel 汇总表（.xlsx）' },
+      { name: '主题换肤', desc: '深色/浅色模式一键切换' },
+      { name: '备注栏编辑', desc: '异常行可填写备注并保留高亮标记' }
+    ]
+  },
+  {
+    name: '台账导入功能（全对齐）',
+    reqs: [
+      { desc: '支持 CSV 文件导入台账', keys: '导入,CSV' },
+      { desc: '导入前列数校验不符即拦截', keys: '校验,拦截' },
+      { desc: '金额列千分位与负数识别', keys: '金额,负数' },
+      { desc: '导入结果统计成功与失败行数', keys: '统计,失败' }
+    ],
+    outs: [
+      { name: 'CSV 导入器', desc: '解析文件并写入台账' },
+      { name: '列数校验器', desc: '列数不符直接拦截并提示' },
+      { name: '金额清洗', desc: '识别千分位与负数金额' },
+      { name: '导入报告', desc: '统计成功与失败行数' }
+    ]
+  },
+  {
+    name: '报价计算器（部分覆盖 + 缺口）',
+    reqs: [
+      { desc: '输入单价与数量自动算小计', keys: '单价,数量,小计' },
+      { desc: '支持三档折扣一键切换', keys: '折扣,切换' },
+      { desc: '支持导出报价单 PDF', keys: '导出,PDF,报价单' },
+      { desc: '报价历史记录可回看', keys: '历史,回看' },
+      { desc: '金额超 10 万触发审批提醒', keys: '审批,提醒' }
+    ],
+    outs: [
+      { name: '小计计算器', desc: '单价×数量自动算小计' },
+      { name: '折扣档位选择器', desc: '三档折扣一键切换' },
+      { name: '报价导出按钮', desc: '生成 CSV 报价文件' },
+      { name: '历史记录列表', desc: '可回看历史报价' }
+    ]
+  }
+];
+
+/* ================= 状态 ================= */
+let reqs = [], outs = [], lastResult = null, sampleIdx = -1;
+
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function nowHMS(){ const d=new Date(); return [d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':'); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1800); }
+function logLine(msg){ const box=$('log'); if(box.querySelector('.empty')) box.innerHTML=''; const d=document.createElement('div'); d.textContent=nowHMS()+' '+msg; box.appendChild(d); box.scrollTop=box.scrollHeight; }
+
+/* ================= 表格渲染 ================= */
+function renderReqs(){
+  const tb=$('reqBody'); tb.innerHTML='';
+  reqs.forEach((r,i)=>{
+    const tr=document.createElement('tr'); tr.className='req';
+    tr.innerHTML='<td class="idx">R'+(i+1)+'</td>'
+      +'<td><textarea class="r-desc" rows="1" placeholder="需求描述，如：支持导出 Excel">'+esc(r.desc)+'</textarea></td>'
+      +'<td><div style="display:flex;gap:6px"><input type="text" class="r-keys" placeholder="逗号分隔，可改" value="'+esc(r.keys)+'"><button class="mini ext" title="从描述自动提取关键词">提词</button></div></td>'
+      +'<td class="op"><button class="mini del">删除</button></td>';
+    tr.querySelector('.r-desc').addEventListener('input',e=>{ r.desc=e.target.value; });
+    tr.querySelector('.r-keys').addEventListener('input',e=>{ r.keys=e.target.value; });
+    tr.querySelector('.ext').addEventListener('click',()=>{ const ks=extractKeys(r.desc); r.keys=ks.join(','); tr.querySelector('.r-keys').value=r.keys; toast(ks.length?('已提取 '+ks.length+' 个关键词'):'描述太短，提不出关键词'); logLine('R'+(i+1)+' 提词 → '+(r.keys||'（无）')); });
+    tr.querySelector('.del').addEventListener('click',()=>{ reqs.splice(i,1); renderReqs(); });
+    tb.appendChild(tr);
+  });
+  if(!reqs.length) tb.innerHTML='<tr><td colspan="4" class="empty">还没有需求要点，点「＋ 添加需求」或载入示例</td></tr>';
+}
+function renderOuts(){
+  const tb=$('outBody'); tb.innerHTML='';
+  outs.forEach((o,i)=>{
+    const tr=document.createElement('tr'); tr.className='out';
+    tr.innerHTML='<td class="idx">O'+(i+1)+'</td>'
+      +'<td><input type="text" class="o-name" placeholder="产出名称" value="'+esc(o.name)+'"></td>'
+      +'<td><textarea class="o-desc" rows="1" placeholder="一句话说明做了什么">'+esc(o.desc)+'</textarea></td>'
+      +'<td class="op"><button class="mini del">删除</button></td>';
+    tr.querySelector('.o-name').addEventListener('input',e=>{ o.name=e.target.value; });
+    tr.querySelector('.o-desc').addEventListener('input',e=>{ o.desc=e.target.value; });
+    tr.querySelector('.del').addEventListener('click',()=>{ outs.splice(i,1); renderOuts(); });
+    tb.appendChild(tr);
+  });
+  if(!outs.length) tb.innerHTML='<tr><td colspan="4" class="empty">还没有产出清单，点「＋ 添加产出」或载入示例</td></tr>';
+}
+
+/* ================= 关键词提取（确定性） ================= */
+function extractKeys(desc){
+  const pieces = String(desc||'')
+    .split(/[，。；、,.;;:：!！?？\s（）()\[\]{}「」《》"'‘’“”\+→\/·…—|]+/)
+    .map(s=>s.trim()).filter(Boolean);
+  const cands=[];
+  for(const p of pieces){
+    const hasCJK=/[\u4e00-\u9fff]/.test(p), hasLat=/[A-Za-z0-9]/.test(p);
+    if(hasCJK&&hasLat){
+      // 中英混排：按 CJK/非CJK 边界切
+      let buf='',type='';
+      for(const ch of p){
+        const t=/[\u4e00-\u9fff]/.test(ch)?'c':'l';
+        if(t!==type&&buf){ cands.push(buf); buf=''; }
+        type=t; buf+=ch;
+      }
+      if(buf) cands.push(buf);
+    } else if(p.length>4&&hasCJK){
+      // 长中文串：滑窗切 2 字词
+      for(let i=0;i+2<=p.length;i+=2) cands.push(p.slice(i,i+2));
+    } else cands.push(p);
+  }
+  const seen=new Set(), out=[];
+  for(const c of cands){ const k=c.toLowerCase(); if(k.length>=2&&!seen.has(k)){ seen.add(k); out.push(c); } }
+  return out.slice(0,6);
+}
+
+/* ================= 验收核心 ================= */
+function guard(msg){ const g=$('guard'); g.textContent=msg; g.classList.add('show'); window.scrollTo({top:g.offsetTop-80,behavior:'smooth'}); }
+function clearGuard(){ $('guard').classList.remove('show'); }
+
+function runCheck(){
+  clearGuard();
+  const cleaned=reqs.map((r,i)=>({ id:'R'+(i+1), desc:r.desc.trim(), keys:r.keys.split(/[,，、;；\s]+/).map(s=>s.trim()).filter(Boolean) }));
+  const cleanOut=outs.map((o,i)=>({ id:'O'+(i+1), name:o.name.trim(), desc:o.desc.trim(), text:(o.name+' '+o.desc).toLowerCase() }));
+
+  if(!cleaned.length) return guard('先添加至少 1 条需求要点（需求是验收的基准）');
+  const noDesc=cleaned.filter(r=>!r.desc).length;
+  if(noDesc) return guard('还有 '+noDesc+' 条需求描述未填，填完再验收');
+  const noKeys=cleaned.filter(r=>!r.keys.length);
+  if(noKeys.length) return guard(noKeys[0].id+' 缺关键词：点「提词」自动提取，或手动填写（关键词决定覆盖度口径）');
+  if(!cleanOut.length) return guard('先添加至少 1 条产出（要验收的 Agent 产出清单）');
+  const noOut=cleanOut.filter(o=>!o.name&&!o.desc).length;
+  if(noOut) return guard('还有 '+noOut+' 条产出名称和说明都为空，填完再验收');
+
+  // 产出 × 需求 命中
+  const hits={}; // hits[rIdx] = Set of matched keywords（全局并集）
+  const cell={}; // cell[rIdx][oIdx] = count
+  cleaned.forEach((r,ri)=>{
+    hits[ri]=new Set(); cell[ri]=[];
+    cleanOut.forEach((o,oi)=>{
+      let c=0; r.keys.forEach(k=>{ if(o.text.includes(k.toLowerCase())){ c++; hits[ri].add(k.toLowerCase()); } });
+      cell[ri][oi]=c;
+    });
+  });
+  // 需求结论
+  const reqRes=cleaned.map((r,ri)=>{
+    const total=r.keys.length, got=hits[ri].size, pct=Math.round(got/total*100);
+    const status= pct>=50?'ok':(got>0?'part':'gap');
+    const outsHit=cleanOut.map((o,oi)=>cell[ri][oi]>0?o.id:null).filter(Boolean);
+    const missing=r.keys.filter(k=>!hits[ri].has(k.toLowerCase()));
+    return { ...r, total, got, pct, status, outsHit, missing };
+  });
+  // 产出去向
+  const outRes=cleanOut.map((o,oi)=>{
+    const rs=cleaned.map((r,ri)=>cell[ri][oi]>0?'R'+(ri+1):null).filter(Boolean);
+    return { ...o, rs };
+  });
+  const nOk=reqRes.filter(r=>r.status==='ok').length;
+  const nPart=reqRes.filter(r=>r.status==='part').length;
+  const nGap=reqRes.filter(r=>r.status==='gap').length;
+  const nExtra=outRes.filter(o=>!o.rs.length).length;
+  const cov=Math.round(nOk/cleaned.length*100);
+  lastResult={ reqRes, outRes, cell, stats:{ nReq:cleaned.length, nOut:cleanOut.length, nOk, nPart, nGap, nExtra, cov } };
+  renderStats(); renderMatrix(); renderFindings();
+  logLine('开始验收：需求 '+cleaned.length+' · 产出 '+cleanOut.length);
+  logLine('结论：覆盖率 '+cov+'% · 缺口 '+nGap+' · 部分覆盖 '+nPart+' · 多余 '+nExtra);
+  toast('验收完成：覆盖率 '+cov+'%');
+}
+
+function renderStats(){
+  const s=lastResult.stats;
+  $('sReq').textContent=s.nReq; $('sOut').textContent=s.nOut;
+  $('sCov').textContent=s.cov+'%'; $('sGap').textContent=(s.nGap+s.nPart); $('sExtra').textContent=s.nExtra;
+}
+function short(s,n){ s=String(s||''); return s.length>n? s.slice(0,n)+'…' : s; }
+function renderMatrix(){
+  const { reqRes, outRes, cell }=lastResult;
+  let html='<thead><tr><th style="min-width:150px">需求 \\ 产出</th>';
+  outRes.forEach(o=>{ html+='<th class="ohead">'+esc(o.id)+' '+esc(short(o.name,8))+'</th>'; });
+  html+='<th>覆盖结论</th></tr></thead><tbody>';
+  reqRes.forEach((r,ri)=>{
+    html+='<tr><td><b>'+esc(r.id)+'</b> '+esc(short(r.desc,14))+'</td>';
+    outRes.forEach((o,oi)=>{
+      const c=cell[ri][oi];
+      html+= c>0? '<td class="cellhit">'+c+'/'+r.total+'</td>' : '<td class="cellmiss">–</td>';
+    });
+    const cls=r.status==='ok'?'c-ok':(r.status==='part'?'c-warn':'c-bad');
+    const mark=r.status==='ok'?'✅':(r.status==='part'?'⚠️':'❌');
+    html+='<td class="cov '+cls+'">'+mark+' '+r.got+'/'+r.total+'</td></tr>';
+  });
+  html+='</tbody>';
+  $('matrixTbl').innerHTML=html;
+}
+function renderFindings(){
+  const { reqRes, outRes, stats }=lastResult;
+  const list=[];
+  reqRes.filter(r=>r.status==='gap').forEach(r=>list.push({cls:'f-bad',icon:'❌ 缺口',main:r.id+'「'+r.desc+'」没有任何产出命中关键词（'+r.keys.join('、')+'）',sug:'先确认需求是否仍有效：有效则补产出，已砍则删需求再重新验收'}));
+  reqRes.filter(r=>r.status==='part').forEach(r=>list.push({cls:'f-warn',icon:'⚠️ 部分覆盖',main:r.id+'「'+r.desc+'」命中 '+r.got+'/'+r.total+'，未命中关键词：'+r.missing.join('、'),sug:'核对未命中的关键词对应的功能是否真的做了；做了就把关键词改成产出里的实际叫法'}));
+  outRes.filter(o=>!o.rs.length).forEach(o=>list.push({cls:'f-extra',icon:'➕ 多余产出',main:o.id+'「'+o.name+'」没有对应任何需求',sug:'人工确认：有价值的顺手产出可保留并在需求里补录；跑题产出建议移出本次交付'}));
+  const box=$('fndList');
+  if(!list.length){ box.innerHTML='<div class="fnd f-ok"><span class="fi">🎉 全部对齐</span>需求 '+stats.nReq+' 条全部达到覆盖标准，产出也没有跑题项——可以进入人工抽验环节。</div>'; return; }
+  box.innerHTML=list.map(f=>'<div class="fnd '+f.cls+'"><span class="fi">'+f.icon+'</span>'+esc(f.main)+'<div class="sug">建议：'+esc(f.sug)+'</div></div>').join('');
+}
+
+/* ================= 导出 ================= */
+function buildCsv(){
+  const { reqRes, outRes, cell, stats }=lastResult;
+  const rows=[['编号','类型','内容','关键词/对应需求','命中','覆盖度','结论']];
+  reqRes.forEach(r=>{
+    const mark=r.status==='ok'?'✅ 完全对齐':(r.status==='part'?'⚠️ 部分覆盖':'❌ 缺口');
+    rows.push([r.id,'需求',r.desc,r.keys.join(';'),r.got+'/'+r.total,r.pct+'%',mark+(r.outsHit.length?('（'+r.outsHit.join(',')+'）'):'')]);
+  });
+  outRes.forEach(o=>{
+    rows.push([o.id,'产出',o.name+'：'+o.desc,o.rs.length?o.rs.join(','):'—',o.rs.length?'1':'0','',o.rs.length?'对齐':'➕ 多余产出']);
+  });
+  rows.push(['','汇总','需求'+stats.nReq+'·产出'+stats.nOut+'·完全对齐'+stats.nOk+'·部分覆盖'+stats.nPart+'·缺口'+stats.nGap+'·多余'+stats.nExtra,'','','','覆盖率'+stats.cov+'%']);
+  return '\uFEFF'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+}
+function buildSummary(){
+  const { reqRes, outRes, stats }=lastResult;
+  const L=[];
+  L.push('【需求对齐验收摘要】');
+  L.push('需求 '+stats.nReq+' 条 · 产出 '+stats.nOut+' 条 · 需求覆盖率 '+stats.cov+'%');
+  L.push('完全对齐 '+stats.nOk+' · 部分覆盖 '+stats.nPart+' · 缺口 '+stats.nGap+' · 多余产出 '+stats.nExtra);
+  L.push('');
+  L.push('— 需求逐条 —');
+  reqRes.forEach(r=>{ L.push(r.id+' ['+(r.status==='ok'?'✅':(r.status==='part'?'⚠️':'❌'))+r.pct+'%] '+r.desc+(r.outsHit.length?' ← '+r.outsHit.join(','):' ← 无产出命中')); });
+  const ex=outRes.filter(o=>!o.rs.length);
+  if(ex.length){ L.push(''); L.push('— 多余产出 —'); ex.forEach(o=>L.push(o.id+' '+o.name+'：'+o.desc)); }
+  return L.join('\n');
+}
+function download(name, text){
+  const blob=new Blob([text],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ================= 事件绑定 ================= */
+function loadSample(i){
+  sampleIdx=i;
+  reqs=SAMPLES[i].reqs.map(r=>({desc:r.desc,keys:r.keys}));
+  outs=SAMPLES[i].outs.map(o=>({name:o.name,desc:o.desc}));
+  renderReqs(); renderOuts(); clearResult();
+  logLine('载入示例：'+SAMPLES[i].name);
+  toast('已载入：'+SAMPLES[i].name);
+}
+function clearResult(){
+  lastResult=null;
+  ['sReq','sOut','sCov','sGap','sExtra'].forEach(id=>$(id).textContent='–');
+  $('matrixTbl').innerHTML='';
+  $('fndList').innerHTML='<div class="empty">点击「开始验收」后生成发现清单</div>';
+  clearGuard();
+}
+function renderChips(){
+  const box=$('chips'); box.innerHTML='';
+  SAMPLES.forEach((s,i)=>{
+    const b=document.createElement('button'); b.className='chip'; b.textContent=s.name;
+    b.addEventListener('click',()=>{ [...box.children].forEach(c=>c.classList.remove('on')); b.classList.add('on'); loadSample(i); });
+    box.appendChild(b);
+  });
+}
+$('addReq').addEventListener('click',()=>{ reqs.push({desc:'',keys:''}); renderReqs(); });
+$('addOut').addEventListener('click',()=>{ outs.push({name:'',desc:''}); renderOuts(); });
+$('genBtn').addEventListener('click',runCheck);
+$('csvBtn').addEventListener('click',()=>{
+  if(!lastResult) return guard('请先点「开始验收」，再导出 CSV');
+  clearGuard();
+  const d=new Date(); const mm=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+  download('需求对齐验收_'+mm+dd+'.csv', buildCsv());
+  logLine('导出 CSV（'+lastResult.stats.nReq+' 需求 + '+lastResult.stats.nOut+' 产出 + 汇总）');
+});
+$('copyBtn').addEventListener('click',async()=>{
+  if(!lastResult) return guard('请先点「开始验收」，再复制摘要');
+  clearGuard();
+  const text=buildSummary(); let ok=false;
+  try{ await navigator.clipboard.writeText(text); ok=true; }catch(e){ /* file:// 降级 */ }
+  if(!ok){ const buf=$('copyBuf'); buf.value=text; buf.select(); try{ ok=document.execCommand('copy'); }catch(e){ ok=false; } }
+  toast(ok?'摘要已复制到剪贴板':'复制失败，请手动选择文本');
+  logLine(ok?'复制摘要到剪贴板':'复制摘要失败（环境限制）');
+});
+$('resetBtn').addEventListener('click',()=>{
+  reqs=[]; outs=[]; sampleIdx=-1;
+  [...$('chips').children].forEach(c=>c.classList.remove('on'));
+  renderReqs(); renderOuts(); clearResult();
+  logLine('清空全部输入与结果');
+});
+
+renderChips();
+renderReqs(); renderOuts();
+logLine('就绪：载入示例或手动录入需求与产出');
+</script>
+</body>
+</html>

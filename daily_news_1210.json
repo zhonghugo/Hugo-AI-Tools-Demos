@@ -1,0 +1,179 @@
+{
+  "date": "2026-12-10",
+  "source": "WebSearch 4轮（当日聚合源/GitHub trending/官方源核实）",
+  "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+  "table_id": "tbltCHyotV8hdemf",
+  "table_total": 570,
+  "collected_at": "2026-12-10T09:14:14",
+  "count": 7,
+  "items": [
+    {
+      "资讯标题": "Anthropic 推出 Claude Code 云端定时任务：保存的提示词/仓库/环境可按计划时间、GitHub 事件或 /fire API 触发",
+      "摘要": "Anthropic 开发者关系团队 12/10 介绍 Claude Code 云端定时任务（前称 routine）：把保存好的提示词、仓库、环境和连接器组合成可复用任务，支持三种触发方式——按计划时间定时运行、GitHub 事件触发、带 bearer token 的 /fire API 端点触发。Claude Code 从交互式工具升级为可持续运行的自动化工作流，重复任务交给云端按时跑。",
+      "推荐原因": "与用户现有「8:30 资讯采集→10:30 demo→推 GitHub」多平台定时任务流水线完全同构，官方原生方案可作为 WorkBuddy/launchd 之外的备选通道；且是对口 Master+Subagent 的编排入口",
+      "工具建议": "用 /fire API 把每天固定的资讯整理任务做成一个可触发的云端任务试跑一次，对比 launchd 方案的稳定性和成本；注意 /fire 需要 bearer token，凭据管理别写进公开仓库",
+      "VibeCoding小工具机会": "做「每日 demo 流水线迁移实测」：把 8:30 资讯采集任务改写成 Claude Code 云端定时任务，跑三天对比成功率和成本，输出 WorkBuddy launchd vs 官方云端的选型结论",
+      "推荐指数": 5,
+      "需求/痛点": "个人自动化任务散落在各平台自建脚本里，凭据、重试、失败告警都要自己维护；官方把触发器和环境托管收进去，重复任务的维护成本大幅下降",
+      "链接": "https://x.com/adocomplete/status/2130721797083664851",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "X/Twitter"
+      ],
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "record_id": "reczz28jf1uK8yEx"
+    },
+    {
+      "资讯标题": "Antigravity 上线 Orchestrator 动态编排：Gemini 4 Neon/Carbon 只管规划，执行步骤自动交给更轻的 Hydrogen",
+      "摘要": "Google 官方博客与 Antigravity 文档核验（agentclaw 12/10 收录）：Antigravity 引入 Orchestrator 多模型协同模式，开启后不再由单一重型模型包办全程——Gemini 4 Neon（或 Carbon）以只读方式做方案规划、全局梳理与疑难兜底，查文件、改代码、跑测试等高频执行步骤动态交给轻快的 Gemini 4 Hydrogen，卡壳或报错再交回高档位模型。同质量下响应更快、额度消耗更低。",
+      "推荐原因": "「大脑只管想、快手负责干」的官方实现，与用户 Master+Subagent 分档派活框架思路完全一致，可借鉴其兜底切换（执行卡住自动回高档位）设计；官方原文直链未取到，链接用核实过的聚合源兜底",
+      "工具建议": "在 Antigravity 里开 Orchestrator 跑一个真实全栈小任务，观察规划与执行的切分粒度和切换时机，把「疑难兜底交回高档位」的规则抄进自己的 Master 派活 prompt；注意配额策略随订阅等级变化",
+      "VibeCoding小工具机会": "做「分档派活对比实验」图文：同一任务分别用单模型和 Orchestrator 模式跑，记录额度消耗与耗时，提炼可迁移到自己 8 平台框架的编排规则",
+      "推荐指数": 5,
+      "需求/痛点": "重型模型全程包办让高档位额度消耗在查文件跑测试这类低价值步骤上；官方动态编排把「想」和「干」分层，是 Agent 省钱的通用思路",
+      "链接": "https://www.agentclaw.net/radar",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "record_id": "reczz28jf20jkmcc"
+    },
+    {
+      "资讯标题": "NVIDIA 12/10 一口气开源五件套：Nemotron 4 Super 编码 Agent 模型、Nemotron 3.5 Decision 决策模型、Kumo Transaction 结构化数据模型与 Model Risk Bench 风险基准",
+      "摘要": "NVIDIA 12/10 spotlight session（开源模型与软件 VP Kari Briski 主讲）发布面向企业 Agent 的开源模型批次：Nemotron 4 Super 主打长时运行编码任务、Nemotron 3.5 Decision 帮 Agent 快速决策、Kumo Transaction 面向结构化数据、BioNeMo RFD4-Proteina 蛋白设计，另有聚合 65+ 风险管理贡献的 Model Risk Bench 评测框架。不止放权重，还附数据集、训练配方与框架；CodeRabbit 用 100 美元就微调出一个 Nemotron 模型。",
+      "推荐原因": "决策模型家族再添重量级开源玩家（继 Google/微软/AWS 后），且「权重+数据+配方」的开放方式对企业私有化落地友好；$100 微调案例是 AI 落地面试的好素材",
+      "工具建议": "优先关注 Nemotron 3.5 Decision 与已有 Decision 类模型的定位差异，以及 Model Risk Bench 的风险分类表能否直接用于自己项目的 Agent 风险检查清单；开源权重较大，本地部署前先看显存需求",
+      "VibeCoding小工具机会": "做「决策模型选型对比表」：Google Decision 1、微软 Decision 1.1、AWS Decider v2、Nemotron 3.5 Decision 四家横向比价格/开源程度/基准成绩，作为求职面试的行业认知弹药",
+      "推荐指数": 4,
+      "需求/痛点": "企业想用 Agent 处理合同/财务/行业数据时受制于闭源模型的定价与路线图；开源权重+配方把定制权交回企业，但风险评测缺标准——Model Risk Bench 补的就是这一块",
+      "链接": "https://aiincontext.com/articles/nvidia-s-new-open-models-aim-at-enterprise-agents-not-chatbots",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "主题分类": [
+        "泛AI效率工具"
+      ],
+      "record_id": "reczz28jf20jmijw"
+    },
+    {
+      "资讯标题": "Linear 发布 Workbench+Autopilot+Review Agent+Signals：让 Agent 读客户反馈和产品计划，不止看代码 diff",
+      "摘要": "Linear 12/9（北京时间 12/10 凌晨）在 Orbit 活动发布四件套：Workbench 让用户在同一工作区跑云端或本地 Agent；Autopilot 自动化分诊、项目推进与 PR；Review Agent 按产品计划（而非仅 diff）审查代码；Signals 从客户反馈里找模式。产品主线是把客户反馈→产品决策→已发布代码连成一条线，人和 Agent 共享上下文。",
+      "推荐原因": "「Review Agent 按产品计划而非 diff 审查代码」是少见的产品思路，对用户设计 Master 审核子任务产出的机制有直接借鉴价值；也代表工具链正从补全走向全流程 Agent 化；官方 release 页直链未确认，用媒体源兜底",
+      "工具建议": "重点看 Review Agent 的审查输入（计划文档怎么喂给 Agent）和人工保留哪些控制点；个人用不到全套，可借鉴「评审时带上需求原文」到自己的子代理验收 prompt",
+      "VibeCoding小工具机会": "做「需求对齐验收器」单文件 HTML：粘贴需求要点+Agent 产出清单，自动核对每条产出对应哪条需求并标注缺口——把 Review Agent 思路做成自己的轻量版",
+      "推荐指数": 4,
+      "需求/痛点": "现有 AI 编码工具大多只看代码本身，不知道「为什么做」；把产品计划、客户反馈接入 Agent 上下文，才能让自动化产出对齐业务意图",
+      "链接": "https://wittywires.com/forums/topic/linears-new-workbench-puts-people-and-ai-agents-on-the-same-product-trail",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "record_id": "reczz28jf20jibN0"
+    },
+    {
+      "资讯标题": "Anthropic 在 Messages API 推出异步工具：Agent 调用耗时工具时不必干等，Claude 可以继续干活",
+      "摘要": "Anthropic 12/9 在 Messages API 正式上线异步工具（async tools），Claude Managed Agents 公测同步支持：Agent 调用耗时的工具（如长任务、外部作业）时不必阻塞等待，Claude 可继续执行其他工作，工具完成后再回来取结果，长时运行工作流因此更顺畅。",
+      "推荐原因": "官方把「并行子任务不互相阻塞」做进 API 层，是 Master+Subagent 并行编排的基础设施级能力；对在自建框架里做耗时步骤（跑测试/抓数据/生成文件）很实用",
+      "工具建议": "把自己框架里最耗时的步骤（如 Playwright 截图验证、飞书写表回读）改造成异步工具调用模式，观察上下文管理方式；Beta 期注意配额与错误重试语义",
+      "VibeCoding小工具机会": "做「异步 vs 同步耗时对比」小实验：同一批 10 个耗时子任务分别同步串行和异步并行跑，输出一张耗时对比图，写成公众号选题素材",
+      "推荐指数": 4,
+      "需求/痛点": "Agent 工作流里最伤效率的是串行等待——一个耗时工具调用卡住整条链路；异步工具把等待变成并行，是长流程 Agent 提效的关键一步",
+      "链接": "https://claude.com/blog/async-tools",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "其他"
+      ],
+      "主题分类": [
+        "AI Agent/智能体工具"
+      ],
+      "record_id": "reczz28jf20jjOft"
+    },
+    {
+      "资讯标题": "Midjourney 发布 V9 图像模型：4K 放大、实时预览、thinking mode 与更准的文字排版",
+      "摘要": "Midjourney 12/10 发布新一代图像模型 V9：画面细节更丰富，新增输入过程中的实时预览（出图前先看雏形）、4K 放大器、全新编辑模型、更准确的文字排版，以及面向超长复杂提示词的 thinking mode。官方 X 发布。",
+      "推荐原因": "实时预览+thinking mode 改变了「抽卡」节奏，对小红书封面/配图工作流直接可用；文字排版变准意味着可以做带标题的封面图，省掉后期加字",
+      "工具建议": "用 V9 直出一张带中文标题的小红书封面试水（注意中文排版准确率需实测）；4K 放大对封面图的清晰度要求刚好对口；对比 V8 的抽卡次数",
+      "VibeCoding小工具机会": "做「封面直出实测」：用 V9 给「AI 日报」选题直接生成带标题封面 3 张，记录可用率与修改轮次，对比「生图+后期加字」的老流程",
+      "推荐指数": 4,
+      "需求/痛点": "图像模型长期解决不了「抽卡成本高」和「文字排版乱」两个痛点；实时预览和 thinking mode 直接砍试错轮次，带字直出省掉 PS 加字环节",
+      "链接": "https://x.com/midjourney/status/2130759354194518145",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "X/Twitter"
+      ],
+      "主题分类": [
+        "泛AI效率工具"
+      ],
+      "record_id": "reczz28jf20jjmwW"
+    },
+    {
+      "资讯标题": "RitOnchain/awesome-claude-trading 新仓库日增 3000+ 星：把 Claude 当交易导师、编码助手和风控顾问的免费系统化课程与工具集",
+      "摘要": "GitHub 新项目榜（创建 1 天 +3,183 星）：一套免费的系统化交易课程与工具集，把 Claude 组织成导师、编码助手和风控顾问三个角色，配合课程路径与工具脚本使用，Python 实现。",
+      "推荐原因": "用户有 11 年财务/数据背景且在学金融监管合规课程，这个项目把「AI+金融学习」的路径整理成可直接跑的资源库，也为后续做行情/台账类 demo 提供素材；注意创建仅 1 天，内容成熟度待验证",
+      "工具建议": "按课程路径挑前两课跑一遍，重点看它的风控顾问 prompt 怎么写（风险声明、数据来源约束）；交易相关结论不可直接采信，仅作学习素材",
+      "VibeCoding小工具机会": "做「Claude 金融学习助手改版」：借它的三角色分工做一个自用的「监管合规课程复习 Agent」，把每天金培在线学的内容自动整理成卡片",
+      "推荐指数": 4,
+      "需求/痛点": "系统化学习金融+AI 交叉领域的资料散且质量参差；把「课程+工具+Agent 角色」打包成开箱即用仓库，降低了自建门槛",
+      "链接": "https://github.com/RitOnchain/awesome-claude-trading",
+      "日期": "2026-12-10T00:00:00.000+08:00",
+      "状态": [
+        "待查看"
+      ],
+      "是否感兴趣": [
+        "待定"
+      ],
+      "来源平台": [
+        "GitHub"
+      ],
+      "主题分类": [
+        "开源项目"
+      ],
+      "record_id": "reczz28jf20jj1DU"
+    }
+  ]
+}
