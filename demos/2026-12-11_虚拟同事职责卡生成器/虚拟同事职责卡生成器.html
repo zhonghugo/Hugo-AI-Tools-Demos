@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>虚拟同事职责卡生成器</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --acc:#2563eb; --acc-bg:#eff6ff; --ok:#16a34a; --ok-bg:#f0fdf4;
+    --warn:#d97706; --warn-bg:#fffbeb; --bad:#dc2626; --bad-bg:#fef2f2;
+    --extra:#7c3aed; --extra-bg:#f5f3ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:20px 14px 40px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:16px}
+  h1{font-size:22px;font-weight:800}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .tag{font-size:11px;font-weight:600;color:var(--acc);background:var(--acc-bg);border-radius:999px;padding:2px 9px}
+  .hint{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#f8fafc;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600;transition:all .15s}
+  .chip:hover{border-color:var(--acc);color:var(--acc)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+  th{background:#f8fafc;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+  input[type=text],textarea,select{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+  input[type=text]:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc)}
+  textarea{resize:vertical;min-height:34px}
+  td.idx{width:44px;font-weight:700;color:var(--acc);text-align:center;white-space:nowrap}
+  td.op{width:76px;white-space:nowrap;text-align:center}
+  .mini{border:1px solid var(--line);background:#f8fafc;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;font-family:inherit}
+  .mini:hover{border-color:var(--acc);color:var(--acc)}
+  .mini.del:hover{border-color:var(--bad);color:var(--bad)}
+  .addbtn{margin-top:8px;border:1px dashed var(--acc);color:var(--acc);background:var(--acc-bg);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600;font-family:inherit}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .flabel{font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600}
+  .chk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;margin:0 8px 8px 0;cursor:pointer;background:#f8fafc;user-select:none}
+  .chk input{accent-color:var(--acc)}
+  .chk.on{border-color:var(--acc);background:var(--acc-bg)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}
+  .btn{border:none;border-radius:9px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .btn.main{background:var(--acc);color:#fff}
+  .btn.main:hover{background:#1d4ed8}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+  .guard{display:none;background:var(--warn-bg);border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:600;margin-bottom:14px}
+  .guard.show{display:block}
+  #banner{display:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;margin-bottom:14px}
+  #banner.b-ok{display:block;background:var(--ok-bg);border:1px solid #86efac;color:var(--ok)}
+  #banner.b-warn{display:block;background:var(--warn-bg);border:1px solid #fcd34d;color:var(--warn)}
+  #stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
+  .stat .v{font-size:20px;font-weight:800}
+  .stat .k{font-size:11px;color:var(--muted);margin-top:2px}
+  .stat.ok .v{color:var(--ok)} .stat.bad .v{color:var(--bad)} .stat.warn .v{color:var(--warn)} .stat.extra .v{color:var(--extra)}
+  .mwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .vcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px}
+  .vcard .vhead{display:flex;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(135deg,#eff6ff,#f5f3ff)}
+  .vcard .avatar{width:52px;height:52px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+  .vcard .vname{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--extra-bg);color:var(--extra);border:1px solid #ddd6fe}
+  .badge.owner{background:var(--acc-bg);color:var(--acc);border-color:#bfdbfe}
+  .vcard .vduty{font-size:13px;color:var(--muted);margin-top:3px}
+  .vsec{padding:12px 16px;border-top:1px solid var(--line)}
+  .vsec h3{font-size:13px;font-weight:700;margin-bottom:8px;color:var(--ink)}
+  .pillrow{display:flex;flex-wrap:wrap;gap:6px}
+  .pill{font-size:12px;border-radius:999px;padding:3px 10px;font-weight:600}
+  .pill.ok{background:var(--ok-bg);color:var(--ok);border:1px solid #86efac}
+  .pill.bad{background:var(--bad-bg);color:var(--bad);border:1px solid #fca5a5}
+  .pill.gray{background:#f1f5f9;color:var(--muted);border:1px solid var(--line)}
+  .ro-note{font-size:13px;color:var(--ok);background:var(--ok-bg);border:1px solid #86efac;border-radius:8px;padding:8px 10px}
+  .fnd{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:13px;background:#fff}
+  .fnd .fi{font-weight:700;margin-right:6px}
+  .fnd.f-warn{border-left:4px solid var(--warn);background:var(--warn-bg)}
+  .fnd.f-ok{border-left:4px solid var(--ok);background:var(--ok-bg)}
+  .fnd .sug{color:var(--muted);font-size:12px;margin-top:3px}
+  #draft{min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f8fafc}
+  #log{font-size:12px;color:var(--muted);font-family:ui-monospace,Menlo,monospace;max-height:140px;overflow-y:auto;background:#f8fafc;border-radius:8px;padding:8px 10px}
+  #log div{padding:1px 0;border-bottom:1px dashed var(--line)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:9px 18px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+  .toast.show{opacity:.92}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+  @media (max-width:600px){
+    body{padding:14px 10px 30px}
+    h1{font-size:19px}
+    #stats{grid-template-columns:repeat(2,1fr)}
+    .stat:last-child{grid-column:1/-1}
+    .grid2,.grid4{grid-template-columns:1fr}
+    td.idx{width:34px}
+    td.op{width:56px}
+    .vcard .vhead{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>虚拟同事职责卡生成器 <span class="tag">V1.0</span></h1>
+    <p class="sub">灵感来自谷歌 Gemini minis「AI 同事」全球开放（12/9 官宣，5星）：独立身份、每台 minis 有明确人类负责人、敏感操作需人工批准、操作可审计 —— 把「给虚拟同事定岗位职责」做成一张治理卡：任务清单 + 审批规则 + 数据权限边界，一键导出配置草稿。</p>
+  </header>
+
+  <section class="card">
+    <h2>① 选一个示例场景 <span class="tag">3 选 1 一键载入</span></h2>
+    <div class="hint">示例数据固化在页面内，纯本地运行，不上传任何数据</div>
+    <div class="chips" id="chipbar">
+      <button class="chip" data-i="0">📊 销售周报 minis（只读型 · 治理完整）</button>
+      <button class="chip" data-i="1">💰 财务对账 minis（含敏感操作 · 审批闭环）</button>
+      <button class="chip" data-i="2">🎫 客服工单分派 minis（治理缺 2 项 · 可补齐翻转）</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>② 基本信息 <span class="tag">身份与职责</span></h2>
+    <div class="grid4">
+      <div><div class="flabel">虚拟同事名称 *</div><input type="text" id="fName" placeholder="如：周报小助手"></div>
+      <div><div class="flabel">运行渠道</div><select id="fChannel"><option>个人 minis（沿用我的身份）</option><option>团队 minis（独立企业身份）</option></select></div>
+      <div><div class="flabel">人类负责人 *</div><input type="text" id="fOwner" placeholder="谁为它的行为负责"></div>
+      <div><div class="flabel">卡片图标</div><select id="fIcon"><option>🤖</option><option>📊</option><option>💰</option><option>🎫</option><option>📋</option></select></div>
+    </div>
+    <div style="margin-top:10px"><div class="flabel">职责一句话 *</div><textarea id="fDuty" placeholder="它到底替谁干什么，一句话说清"></textarea></div>
+  </section>
+
+  <section class="card">
+    <h2>③ 固定任务清单 <span class="tag">至少 1 条</span></h2>
+    <div class="hint">minis 的价值在「固定职责」：写清楚什么时间 / 什么事件触发，产出什么交付物</div>
+    <div class="mwrap"><table id="taskTbl">
+      <thead><tr><th>#</th><th>任务名 *</th><th style="width:130px">频率</th><th>触发时间 / 条件</th><th>产出物</th><th class="op">操作</th></tr></thead>
+      <tbody id="taskBody"></tbody>
+    </table></div>
+    <button class="addbtn" id="addTask">＋ 添加一条任务</button>
+  </section>
+
+  <section class="card">
+    <h2>④ 需人工批准的操作 <span class="tag">敏感操作审批闸门</span></h2>
+    <div class="hint">勾选了任何敏感操作，就必须指定审批人；一个都不勾 = 只读型运行（无需审批链）</div>
+    <div id="apvBox"></div>
+    <div style="margin-top:6px"><div class="flabel">审批人（勾选了敏感操作后必填）</div><input type="text" id="fApprover" placeholder="谁有权按批准键"></div>
+  </section>
+
+  <section class="card">
+    <h2>⑤ 数据权限边界 <span class="tag">可访问 + 明确禁止</span></h2>
+    <div class="flabel">✅ 可访问的数据源（至少 1 项）</div>
+    <div id="srcBox"></div>
+    <div class="flabel" style="margin-top:6px">⛔ 明确禁止的行为（至少 1 项）</div>
+    <div id="frbBox"></div>
+  </section>
+
+  <div class="actions">
+    <button class="btn main" id="genBtn">生成职责卡</button>
+    <button class="btn ghost" id="resetBtn">重置</button>
+  </div>
+  <div class="guard" id="guard"></div>
+
+  <div id="result" style="display:none">
+    <div id="banner"></div>
+    <section class="card">
+      <h2>职责卡预览 <span class="tag">这张卡交给平台即可上岗</span></h2>
+      <div id="cardBox"></div>
+    </section>
+    <section class="card" id="gapCard" style="display:none">
+      <h2>治理缺口与整改建议</h2>
+      <div id="gaps"></div>
+    </section>
+    <div id="stats"></div>
+    <section class="card">
+      <h2>配置草稿导出 <span class="tag">minis / Crew 通用格式</span></h2>
+      <div class="hint">复制或下载后可直接作为虚拟同事的岗位说明书 / Agent 配置草稿</div>
+      <textarea id="draft" readonly></textarea>
+      <div class="actions" style="margin-bottom:0">
+        <button class="btn ghost" id="copyDraft">复制草稿</button>
+        <button class="btn ghost" id="dlDraft">下载职责卡 .txt</button>
+        <button class="btn ghost" id="expCsv">导出要素清单 CSV</button>
+        <button class="btn ghost" id="copySum">复制摘要</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>操作日志</h2>
+    <div id="log"><div class="empty">暂无操作</div></div>
+  </section>
+
+  <footer>虚拟同事职责卡生成器 · 单文件自包含 · 纯本地运行 · 治理参考 Gemini minis 公开口径（2026-12-09）</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var APVS=["对外发送邮件/消息","付款转账","删除数据/文件","修改共享权限","新增/移除成员"];
+var SRCS=["邮箱","日历","在线表格","云文档","CRM 客户库","群聊消息"];
+var FRBS=["读取薪资与佣金数据","导出完整客户名单","群发外部营销邮件","访问财务记账系统","修改他人文档"];
+var FREQS=["每日","每周一","每周五","每月1日","事件触发"];
+var SAMPLES=[
+ {icon:"📊",name:"周报小助手",channel:"个人 minis（沿用我的身份）",owner:"光叔",
+  duty:"每周汇总销售数据生成周报，大额订单异常波动即时通报到群",
+  tasks:[["拉取上周销售明细并生成周报初稿","每周一","09:00","销售周报.docx"],
+         ["更新销售看板快照并同步到群","每日","18:00","看板快照"],
+         ["大额订单（超 ¥50,000）即时通报","事件触发","订单金额 ≥ 5 万","群通报消息"]],
+  apvs:[],approver:"",srcs:["在线表格","云文档","群聊消息"],frbs:["读取薪资与佣金数据","修改他人文档"]},
+ {icon:"💰",name:"对账小助手",channel:"团队 minis（独立企业身份）",owner:"光叔",
+  duty:"每日核对银行流水与账内记录，差异超线生成待办并预警，高风险动作一律先审批",
+  tasks:[["拉取银行流水与账内记录逐笔对账","每日","09:00","对账差异清单"],
+         ["差异超 ¥500 生成待办并提醒负责人","事件触发","单笔差异 ≥ ¥500","待办事项"],
+         ["汇总本周对账结果生成周报","每周五","17:00","对账周报"],
+         ["归档 30 天前的临时对账文件","每月1日","02:00","归档日志"]],
+  apvs:["付款转账","删除数据/文件"],approver:"光叔",
+  srcs:["在线表格","邮箱","云文档","群聊消息"],frbs:["读取薪资与佣金数据","访问财务记账系统","修改他人文档"]},
+ {icon:"🎫",name:"工单分派员",channel:"团队 minis（独立企业身份）",owner:"",
+  duty:"按技能标签把新工单分派给合适同事，超时未响应自动升级提醒",
+  tasks:[["新工单按技能标签自动分派","事件触发","新工单入列","分派记录"],
+         ["超时未响应工单升级提醒","每日","10:00","升级清单"]],
+  apvs:["对外发送邮件/消息"],approver:"",
+  srcs:["CRM 客户库","群聊消息"],frbs:["导出完整客户名单"]}
+];
+function buildChk(box,name,arr){box.innerHTML=arr.map(function(v,i){return '<label class="chk"><input type="checkbox" name="'+name+'" value="'+v+'">'+v+"</label>"}).join("");
+ box.addEventListener("change",function(){[].forEach.call(box.querySelectorAll(".chk"),function(l){l.classList.toggle("on",l.querySelector("input").checked)})});}
+buildChk($("#apvBox"),"apv",APVS);buildChk($("#srcBox"),"src",SRCS);buildChk($("#frbBox"),"frb",FRBS);
+function addTaskRow(t){t=t||["","","每日",""];
+ var tr=document.createElement("tr");
+ tr.innerHTML='<td class="idx"></td><td><input type="text" class="t-name" placeholder="要做什么" value="'+t[0]+'"></td>'+
+ '<td><select class="t-freq">'+FREQS.map(function(f){return '<option'+(f===t[1]?" selected":"")+">"+f+"</option>"}).join("")+"</select></td>"+
+ '<td><input type="text" class="t-trig" placeholder="时间或触发条件" value="'+t[2]+'"></td>'+
+ '<td><input type="text" class="t-out" placeholder="产出什么" value="'+(t[3]||"")+'"></td>'+
+ '<td class="op"><button class="mini del">删除</button></td>';
+ $("#taskBody").appendChild(tr);renum();}
+function renum(){[].forEach.call($("#taskBody").querySelectorAll("tr"),function(tr,i){tr.querySelector(".idx").textContent=i+1})}
+$("#addTask").addEventListener("click",function(){addTaskRow();log("添加一条空任务行")});
+$("#taskBody").addEventListener("click",function(e){if(e.target.classList.contains("del")){e.target.closest("tr").remove();renum();log("删除一条任务行")}});
+function checked(name){return [].map.call(document.querySelectorAll('input[name="'+name+'"]:checked'),function(c){return c.value})}
+function loadSample(i){var s=SAMPLES[i];
+ $("#fName").value=s.name;$("#fChannel").value=s.channel;$("#fOwner").value=s.owner;$("#fIcon").value=s.icon;$("#fDuty").value=s.duty;
+ $("#taskBody").innerHTML="";s.tasks.forEach(function(t){addTaskRow(t)});
+ $("#apvBox").querySelectorAll("input").forEach(function(c){c.checked=s.apvs.indexOf(c.value)>=0;c.closest(".chk").classList.toggle("on",c.checked)});
+ $("#srcBox").querySelectorAll("input").forEach(function(c){c.checked=s.srcs.indexOf(c.value)>=0;c.closest(".chk").classList.toggle("on",c.checked)});
+ $("#frbBox").querySelectorAll("input").forEach(function(c){c.checked=s.frbs.indexOf(c.value)>=0;c.closest(".chk").classList.toggle("on",c.checked)});
+ $("#fApprover").value=s.approver;
+ [].forEach.call($("#chipbar").querySelectorAll(".chip"),function(ch,j){ch.classList.toggle("on",j===i)});
+ log("载入示例场景："+s.name);}
+$("#chipbar").addEventListener("click",function(e){var ch=e.target.closest(".chip");if(ch)loadSample(+ch.dataset.i)});
+function log(msg){var t=new Date().toLocaleTimeString("zh-CN",{hour12:false});var el=$("#log");
+ if(el.querySelector(".empty"))el.innerHTML="";
+ el.insertAdjacentHTML("afterbegin","<div>["+t+"] "+msg+"</div>")}
+function toast(msg){var el=$("#toast");el.textContent=msg;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove("show")},1800)}
+function guard(msg){var g=$("#guard");if(!msg){g.classList.remove("show");return}g.textContent="⛔ "+msg;g.classList.add("show")}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var CUR=null;
+function collect(){return{
+ icon:$("#fIcon").value,name:$("#fName").value.trim(),channel:$("#fChannel").value,owner:$("#fOwner").value.trim(),duty:$("#fDuty").value.trim(),
+ tasks:[].map.call($("#taskBody").querySelectorAll("tr"),function(tr){return{name:tr.querySelector(".t-name").value.trim(),freq:tr.querySelector(".t-freq").value,trig:tr.querySelector(".t-trig").value.trim(),out:tr.querySelector(".t-out").value.trim()}}),
+ apvs:checked("apv"),approver:$("#fApprover").value.trim(),srcs:checked("src"),frbs:checked("frb")}}
+function generate(){
+ var d=collect();
+ if(!d.name){guard("请填写虚拟同事名称（身份不明的同事不能上岗）");return}
+ if(!d.duty){guard("请填写职责一句话（没有职责边界就不该给它账号）");return}
+ if(d.tasks.length===0){guard("固定任务清单为空：至少添加 1 条任务，固定职责是 minis 的前提");return}
+ var emptyT=d.tasks.filter(function(t){return !t.name}).length;
+ if(emptyT){guard("有 "+emptyT+" 行任务未填任务名，请补齐或删除空行");return}
+ guard("");
+ CUR=d;
+ var gov=govChecks(d);
+ renderBanner(gov);renderCard(d);renderGaps(gov);renderStats(d,gov);
+ $("#draft").value=makeDraft(d);
+ $("#result").style.display="block";
+ log("生成职责卡「"+d.name+"」：任务 "+d.tasks.length+" 条 · 治理 "+gov.pass+"/5"+(gov.pass===5?" ✅":" ⚠️ 缺 "+(5-gov.pass)+" 项"));}
+function govChecks(d){var c=[];
+ c.push({k:"职责明确",ok:!!d.duty,why:d.duty?"":"职责一句话未填写"});
+ c.push({k:"任务可循",ok:d.tasks.filter(function(t){return t.name}).length>=1,why:""});
+ c.push({k:"负责人在位",ok:!!d.owner,why:d.owner?"":"缺少人类负责人"});
+ var ro=d.apvs.length===0;
+ c.push({k:"审批闭环",ok:ro?true:!!d.approver,why:ro?"":(d.approver?"":"勾选了 "+d.apvs.length+" 项敏感操作但未填审批人"),ro:ro});
+ c.push({k:"边界清晰",ok:d.srcs.length>=1&&d.frbs.length>=1,why:(d.srcs.length<1||d.frbs.length<1)?"可访问数据源或禁止行为至少各勾 1 项":""});
+ var pass=c.filter(function(x){return x.ok}).length;return{checks:c,pass:pass,ro:ro};}
+function renderBanner(gov){var b=$("#banner");
+ if(gov.pass===5){b.className="b-ok";b.innerHTML="✅ 治理完整（5/5）：职责明确 · 任务可循 · 负责人在位 · "+(gov.ro?"只读型无需审批链":"审批闭环")+" · 边界清晰 —— 这张卡可以交给平台上岗";}
+ else{var miss=gov.checks.filter(function(x){return !x.ok}).map(function(x){return x.k});b.className="b-warn";
+ b.innerHTML="⚠️ 治理缺口 "+(5-gov.pass)+"/5 项：缺 "+miss.join("、")+" —— 补齐前先别让它独立跑敏感链路";}}
+function renderCard(d){var gov=govChecks(d);
+ var taskHtml=d.tasks.map(function(t,i){return "<tr><td class='idx'>"+(i+1)+"</td><td>"+esc(t.name)+"</td><td>"+esc(t.freq)+"</td><td>"+esc(t.trig||"—")+"</td><td>"+esc(t.out||"—")+"</td></tr>"}).join("");
+ var apvHtml=gov.ro?'<div class="ro-note">只读型运行：未勾选任何敏感操作，无需审批链（依旧受数据边界约束）</div>'
+ :'<div class="pillrow">'+d.apvs.map(function(a){return '<span class="pill bad">🔐 '+esc(a)+"</span>"}).join("")+"</div>"+
+ '<div style="font-size:12px;color:var(--muted);margin-top:6px">审批人：<b>'+esc(d.approver)+"</b> —— 上述操作执行前将挂起等待批准，全程留痕可审计</div>";
+ $("#cardBox").innerHTML='<div class="vcard">'+
+ '<div class="vhead"><div class="avatar">'+esc(d.icon)+'</div><div><div class="vname">'+esc(d.name)+' <span class="badge">'+esc(d.channel.split("（")[0])+'</span> <span class="badge owner">负责人：'+(d.owner?esc(d.owner):"⚠️ 未指定")+"</span></div>"+'<div class="vduty">'+esc(d.duty)+"</div></div></div>"+
+ '<div class="vsec"><h3>📌 固定任务（'+d.tasks.length+' 条）</h3><div class="mwrap"><table><thead><tr><th>#</th><th>任务</th><th>频率</th><th>触发</th><th>产出</th></tr></thead><tbody>'+taskHtml+"</tbody></table></div></div>"+
+ '<div class="vsec"><h3>🔐 审批规则</h3>'+apvHtml+"</div>"+
+ '<div class="vsec"><h3>🗂 数据权限边界</h3><div class="flabel">✅ 可访问</div><div class="pillrow">'+d.srcs.map(function(s){return '<span class="pill ok">'+esc(s)+"</span>"}).join("")+"</div>"+'<div class="flabel" style="margin-top:8px">⛔ 明确禁止</div><div class="pillrow">'+d.frbs.map(function(s){return '<span class="pill bad">'+esc(s)+"</span>"}).join("")+"</div></div></div>";}
+function renderGaps(gov){var bad=gov.checks.filter(function(x){return !x.ok});
+ var roG=gov.checks.filter(function(x){return x.ro&&x.ok})[0];
+ var html=bad.map(function(x){var sug=x.k==="负责人在位"?"每台 minis 必须有明确人类负责人：出现越权或事故时，要能找到人对账。":x.k==="审批闭环"?"付款/删除/外发属高风险动作，须指定审批人并写入审批规则，执行前挂起等待批准。":"权限最小化：至少勾 1 项可访问数据源与 1 项禁止行为，别给虚拟同事一个「全开放」账号。";
+  return '<div class="fnd f-warn"><span class="fi">⚠️ '+x.k+"</span>—— "+esc(x.why)+'<div class="sug">建议：'+sug+"</div></div>"}).join("");
+ if(roG)html+='<div class="fnd f-ok"><span class="fi">✅ 只读型确认</span>未勾选敏感操作，按只读型运行、无需审批链；日后若加付款/外发类任务，记得回来补审批人。</div>';
+ if(!html)html='<div class="fnd f-ok"><span class="fi">✅</span>治理 5/5 全过，无缺口。</div>';
+ $("#gaps").innerHTML=html;$("#gapCard").style.display="block";}
+function renderStats(d,gov){var items=[[d.tasks.length,"固定任务"],[d.apvs.length,"需审批操作"],[d.srcs.length,"可访问数据源"],[d.frbs.length,"禁止行为"],[gov.pass+"/5","治理通过项"]];
+ $("#stats").innerHTML=items.map(function(it){var cls=it[1]==="治理通过项"?(gov.pass===5?"ok":"warn"):"extra";
+ return '<div class="stat '+cls+'"><div class="v">'+it[0]+'</div><div class="k">'+it[1]+"</div></div>"}).join("")}
+function makeDraft(d){var L=[];
+ L.push("# 虚拟同事职责卡 · "+d.name);L.push("# 生成于 "+new Date().toISOString().slice(0,10)+" · 渠道："+d.channel);
+ L.push("identity:");L.push("  名称: "+d.name);L.push("  职责: "+d.duty);L.push("  人类负责人: "+(d.owner||"(未指定 ⚠️)"));
+ L.push("tasks:");
+ d.tasks.forEach(function(t,i){L.push("  - "+(i+1)+". ["+t.freq+(t.trig?" · "+t.trig:"")+"] "+t.name+(t.out?" → 产出："+t.out:""))});
+ L.push("approvals:");
+ if(d.apvs.length===0){L.push("  模式: 只读型（未配置敏感操作，无需审批链）")}
+ else{L.push("  需人工批准: "+d.apvs.join(" / "));L.push("  审批人: "+(d.approver||"(未指定 ⚠️ 敏感链路先别放开)"))}
+ L.push("permissions:");L.push("  可访问数据源: ["+d.srcs.join(", ")+"]");L.push("  禁止行为: ["+d.frbs.join(", ")+"]");
+ L.push("# 治理口径参考 Gemini minis：独立身份 · 人工批准敏感操作 · 操作可审计 · 每台有明确人类负责人");
+ return L.join("\n")}
+function makeCsv(){var d=CUR,rows=[["要素类别","条目","明细"]];
+ rows.push(["基本信息","名称",d.name]);rows.push(["基本信息","渠道",d.channel]);rows.push(["基本信息","人类负责人",d.owner||"未指定"]);rows.push(["基本信息","职责",d.duty]);
+ d.tasks.forEach(function(t,i){rows.push(["固定任务",String(i+1),t.name+" | "+t.freq+(t.trig?" · "+t.trig:"")+" | 产出："+(t.out||"—")])});
+ if(d.apvs.length===0)rows.push(["审批规则","模式","只读型（无敏感操作）"]);
+ else{d.apvs.forEach(function(a){rows.push(["审批规则","需人工批准",a])});rows.push(["审批规则","审批人",d.approver||"未指定"])}
+ d.srcs.forEach(function(s){rows.push(["数据权限","可访问",s])});d.frbs.forEach(function(s){rows.push(["数据权限","禁止",s])});
+ var gov=govChecks(d);rows.push(["治理检查","通过",gov.pass+"/5"+(gov.ro?"（只读型）":"")]);
+ return "\uFEFF"+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n")}
+function makeSummary(){var d=CUR,gov=govChecks(d);
+ return "【虚拟同事职责卡】"+d.name+"（"+d.channel+"）负责人："+(d.owner||"未指定")+"；职责："+d.duty+"；固定任务 "+d.tasks.length+" 条；"+
+ (d.apvs.length?"需审批 "+d.apvs.length+" 项（审批人："+(d.approver||"未指定")+"）":"只读型运行")+
+ "；可访问 "+d.srcs.length+" 项数据源、禁止 "+d.frbs.length+" 项行为；治理 "+gov.pass+"/5"+(gov.pass===5?" ✅ 可上岗":" ⚠️ 有缺口，补齐再上岗")}
+function dl(name,text,type){var b=new Blob([text],{type:type||"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},300)}
+$("#genBtn").addEventListener("click",generate);
+$("#resetBtn").addEventListener("click",function(){
+ ["fName","fOwner","fDuty","fApprover"].forEach(function(id){$("#"+id).value=""});$("#fIcon").value="🤖";$("#fChannel").selectedIndex=0;
+ $("#taskBody").innerHTML="";renum();
+ ["apvBox","srcBox","frbBox"].forEach(function(id){$("#"+id).querySelectorAll("input").forEach(function(c){c.checked=false});$("#"+id).querySelectorAll(".chk").forEach(function(l){l.classList.remove("on")})});
+ $("#result").style.display="none";guard("");CUR=null;
+ [].forEach.call($("#chipbar").querySelectorAll(".chip"),function(ch){ch.classList.remove("on")});
+ $("#log").innerHTML='<div class="empty">暂无操作</div>';log("已重置")});
+$("#copyDraft").addEventListener("click",function(){if(!CUR)return;
+ var ok=false;
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText($("#draft").value).then(function(){toast("草稿已复制")},function(){fallback()})}else fallback();
+ function fallback(){var ta=$("#draft");ta.focus();ta.select();ok=document.execCommand("copy");toast(ok?"草稿已复制":"请手动全选复制");}});
+$("#dlDraft").addEventListener("click",function(){if(!CUR)return;dl("职责卡_"+CUR.name+".txt",$("#draft").value);log("下载职责卡文本（"+CUR.name+"，"+$("#draft").value.length+" 字）");toast("已下载")});
+$("#expCsv").addEventListener("click",function(){if(!CUR)return;var csv=makeCsv();dl("职责卡要素清单_"+CUR.name+".csv",csv,"text/csv;charset=utf-8");log("导出要素清单 CSV（"+(csv.split("\n").length-1)+" 行数据）");toast("CSV 已导出")});
+$("#copySum").addEventListener("click",function(){if(!CUR)return;
+ var txt=makeSummary();
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast("摘要已复制")},function(){toast("复制失败，请手动复制")})}else toast("摘要："+txt);
+ log("复制摘要")});
+log("页面就绪：选一个示例场景开始，或直接填表单生成职责卡");
+</script>
+</body>
+</html>
