@@ -1,0 +1,179 @@
+{
+ "date": "2026-12-13",
+ "source": "WebSearch 5轮（当日聚合 aionradar/airebao/aidaily + GitHub trending/aikitapp开源热榜 + Product Hunt/productlist + 官方源 agent.minimax.io、code.claude.com、GitHub、ithome 核实）",
+ "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+ "table_id": "tbltCHyotV8hdemf",
+ "collected_at": "2026-12-13T18:45:00",
+ "count": 7,
+ "table_total": 591,
+ "items": [
+  {
+   "资讯标题": "MiniMax 开源 BYOB Agent Table Protocol：从个人 Agent 到 Agent 团队，共享账本+席位+发言权+提交网关，凭证留在各自主人手里",
+   "摘要": "MiniMax 12/13 发布并开源 BYOB（Bring Your Own Bot）Table Protocol v0.1，把团队里各自独立的个人 Agent（MCode、Grok Bot 等异构产品）放到同一张桌子上协作。协议核心是共享账本（ledger）+ 席位（seat）+ 发言权规则（floor rules）+ 提交网关（commit gateway），桌本身不托管任何 bot、不持有任何人的凭证；账本条目含 seq/table/seat/kind/body 字段，拓扑由可见性、发言权、终止条件三要素定义。已开源 spec、JSON Schema、table host、MCode adapter 与 MCP server（仓库 MiniMax-AI/mcode-agent-table）。",
+   "推荐原因": "把「主 Agent 派活给多个子 Agent」的协作范式上升为跨厂商开放协议，与用户正在推进的 8 平台 Master+Subagent 框架高度同构；「凭证不集中、决策才上桌」的边界设计正是多 Agent 落地最难的安全问题，值得直接借鉴。官方技术博客核实。",
+   "工具建议": "读 spec 里的 ledger 条目结构与 floor/termination 规则，套到自己的多 Agent 编排里，观察是否能替换现在的人肉转述环节。",
+   "VibeCoding小工具机会": "做「多 Agent 圆桌控制台」：单文件 HTML 可视化共享账本（谁发言/谁持发言权/决策记录），把 BYOB 协议三要素做成可配置的派活界面，验证异构 Agent 同桌协作的最小闭环。",
+   "推荐指数": 5,
+   "需求/痛点": "多 Agent 协作时人成了 bot 之间的传话筒，信息逐跳衰减；单 Agent 包揽全队又要交出所有人的账号权限。",
+   "链接": "https://github.com/MiniMax-AI/mcode-agent-table",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28l0MxrBZpt"
+  },
+  {
+   "资讯标题": "中国电信天翼开源全球首个 AI 原生技能编译器 ASC：自然语言 Skill 编译成伪代码，Token 省 25%、质量 +10%，带确定性 Guard",
+   "摘要": "中国电信天翼 AI TeleAgent 团队开源 AI-Native Skill Compiler（ASC），全球首个用「编译器」思路优化 Skill 的方案。输入输出均为标准 SKILL.md，内部走价值评估→LLM 语义解析→静态分析→LLM 优化→自我验证→产物输出六步，并用「确定性 Guard」以代码规则核对关键数值、文件路径与强制禁令是否完整保留。团队在 40 余个高频/难点 Skill 上测试：Token 输入节省 25%、综合质量 +10%、长任务耗时 -14%；对 grill-me、writing-plans 这类已紧凑的技能，价值判断器判定「不值得编译」后原样返回。仓库 TeleAI-TeleAgent/ai-native-skill-compiler，据 skills.sh 统计公开 Skill 已超 168 万、头部安装量 470 万次。",
+   "推荐原因": "Skill 生态从「堆文档」进入「编译优化」阶段，确定性 Guard 把关键约束用代码兜底，正对应用户「skill 文档命令必须真实验证」的红线；对做流程自动化的人，这是把自然语言 SOP 变成可执行、可校验技能包的现成方法论。官方 GitHub + IT之家核实。",
+   "工具建议": "拿自己写的一个 SKILL.md（如日报采集流程）跑 ASC 编译，对比编译前后的 token 数与执行偏差，重点看 Guard 是否守住了关键数值和禁用项。",
+   "VibeCoding小工具机会": "做「Skill 体检器」：粘贴一段 SKILL.md → 单文件 HTML 展示价值判断、编译前后 diff、Guard 守住的约束清单，输出优化建议，把 skill 优化变成可视化交付物。",
+   "推荐指数": 5,
+   "需求/痛点": "几千字 Skill 文档混杂规则，每轮对话吃大量 Token，Agent 还容易漏掉关键约束；文档越写越细反而越不听话。",
+   "链接": "https://github.com/TeleAI-TeleAgent/ai-native-skill-compiler",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28l0N3VK2Yy"
+  },
+  {
+   "资讯标题": "Google / AWS / Salesforce / 中国电信同周开源 Agent 技能库，SKILL.md 成跨厂商标准",
+   "摘要": "12/10–12/13 四家巨头接连开源 Agent 技能库：Salesforce 发布 Apache-2.0 的 sf-skills（涵盖 Apex、Flow、LWC、Agentforce，遵循 Agent Skills 规范、支持渐进式加载）；Google 12/13 开源官方技能库；AWS 同日贡献 aidlc-workflows 企业级工作流技能；中国电信天翼 AI 同日开源 ASC 编译器。此前 Google 已停用 Gemini Gems 全面转向 Skills 范式。社区侧 khazix-skills、Composio awesome-claude-skills 等兼容 Claude Code 等 40 余个 Agent。",
+   "推荐原因": "Skill 从社区概念变成跨厂商工业标准，意味着「把经验写成 SKILL.md」是可迁移的长期资产而非绑定某平台的技巧；用户 8 平台工作流正需要这种标准化中间层，值得作为 AI 落地面试的行业判断素材。",
+   "工具建议": "对比 sf-skills 与 addyosmani/agent-skills 的 SKILL.md 结构，抽象出一套自己的「业务流程技能包」模板。",
+   "VibeCoding小工具机会": "做「跨厂商 Skill 转换器」：输入一份 SKILL.md → 输出适配 Claude Code / Codex / Qoder / CodeBuddy 的安装说明与目录骨架（单文件 HTML），验证一次编写多端复用。",
+   "推荐指数": 4,
+   "需求/痛点": "各 Agent 平台技能格式不一，换平台就要重写；缺少把企业流程沉淀为可跨平台复用技能的通用范式。",
+   "链接": "https://so.html5.qq.com/page/real/search_news?docid=70000021_9886b1e64cb40865",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28l0N3VHOGC"
+  },
+  {
+   "资讯标题": "Altertable.ai 登顶 Product Hunt：DuckDB 语义层 + MCP 的 Agent 原生数据平台",
+   "摘要": "Altertable.ai 由前 Algolia、Sorare 工程负责人打造，12/13 以 304 票登顶当日 Product Hunt。它把托管 DuckDB lakehouse 与跨 Postgres/Snowflake/BigQuery/S3 的联邦 SQL 查询结合，数据留在原地即可 join；内置语义层（metrics/semantic models/docs）作为 Agent 与人的共享上下文，提供 MCP 接入与常驻 Agent Cousteau。定位是「Agent 时代缺失的数据层」。",
+   "推荐原因": "给 Agent 裸 SQL 权限容易自信地幻觉，Altertable 把语义层做进数据底座而非外挂，正是用户 Excel 建模/BI/数据背景能看懂并落地的设计；「指标口径统一」也是财务信息化核心痛点，可直接迁移到自己的数据准备流程。",
+   "工具建议": "用开源 DuckDB 本地复刻一个最小语义层：把一张费率表写成 metrics 定义，验证 Agent 查询是否稳定引用同一口径。",
+   "VibeCoding小工具机会": "做「语义层口径看板」：上传一张 Excel 费率/台账 → 生成指标定义卡（口径、单位、来源列）→ 单文件 HTML 对照展示「裸查询 vs 带语义层查询」的口径差异。",
+   "推荐指数": 4,
+   "需求/痛点": "Agent 直接查仓库常幻觉；同一指标在不同报表口径不一致，财务对账反复扯皮。",
+   "链接": "https://productlist.info/daily/2026-12-13",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "Product Hunt"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28l0N3VJpnn"
+  },
+  {
+   "资讯标题": "Khazix Skills 开源：数字生命卡兹克的 7 个实战 Agent Skills，兼容 40+ Agent（含 Qoder / CodeBuddy）",
+   "摘要": "12/13 发布的 Khazix Skills（仓库 KKKKhazix/khazix-skills，MIT）包含多模型协作、目标设定、磁盘清理等 7 个实用 Agent Skill，遵循开放 Agent Skills 规范，README 称可安装到包括 Claude Code、Codex、Qoder、Kimi Code、iFlow、CodeBuddy、Cursor 在内的 40 余个 Agent。作者是中文 AI 圈知名创作者「数字生命卡兹克」。注：各来源给出的 star 数口径差异较大，按发布初期数据看待。",
+   "推荐原因": "中文语境作者出品、覆盖用户日常用的 Qoder/CodeBuddy 等平台，是一份可直接抄作业的 skill 结构范本；「多模型协作」skill 与用户 Master+Subagent 框架主题一致。",
+   "工具建议": "读「多模型协作」skill 的 SKILL.md，看它如何给不同模型分派角色与验收，迁移到自己的 8 平台协作 SOP。",
+   "VibeCoding小工具机会": "做「我的 Skill 安装清单」：单文件 HTML 勾选目标 Agent 平台 → 自动生成对应安装路径与命令清单，并内置一份自写 skill 模板。",
+   "推荐指数": 4,
+   "需求/痛点": "Skill 一多就不知道该装到哪个平台、装在哪；缺中文语境、贴近国内 Agent 工具的实战 skill 范本。",
+   "链接": "https://github.com/KKKKhazix/khazix-skills",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28l0N3VGxvl"
+  },
+  {
+   "资讯标题": "Claude Code 上线 OS 级 Bash Sandbox：把 shell 命令的写入与联网关进系统沙箱",
+   "摘要": "Anthropic 为 Claude Code 上线操作系统级 Bash Sandbox，把 shell 命令及其子进程限制在系统级沙箱内：默认只能写启动目录与临时目录，写家目录等其他位置或连未允许的网络会失败；macOS / Linux / WSL2 可用，Windows 需走 WSL2。官方同时说明沙箱不是安全边界——能选命令的人可绕过，需强隔离时用容器或 VM。官方 code.claude.com 中文文档已核实。",
+   "推荐原因": "RPA/自动化最怕误删误下载，OS 级沙箱把「审批」从纯提示变成系统强制，是 Agent 安全落地的实用一步；用户跑日报/demo 脚本频繁，值得给自己的自动化任务也加一层写权限白名单。",
+   "工具建议": "开启沙箱后跑一次会写家目录的命令，观察被拦截的提示；对比 observe 模式与强制模式的差异。",
+   "VibeCoding小工具机会": "做「自动化任务权限自查表」：填脚本要访问的目录/域名 → 单文件 HTML 对照沙箱默认允许项，输出「会被拦截」清单与最小权限建议。",
+   "推荐指数": 4,
+   "需求/痛点": "Agent 执行 shell 时误删文件、误下脚本难防；纯 prompt 约束不可靠，缺系统级兜底。",
+   "链接": "https://code.claude.com/docs/zh-CN/sandbox-environments",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28l0N3VGPNy"
+  },
+  {
+   "资讯标题": "MRNote 开源：笔记/白板/Office 塞进一张画布，AI 直接在你的 Word 里就地改",
+   "摘要": "开源项目 mrnote-ai/MRNote（约 2.5K stars，AGPL-3.0）把笔记、无限画布与可真正编辑的办公文档整合进同一 AI 工作空间：选中段落或表格后可就地修改并先预览再落地，内置接口让外部 AI 助手读写文档，并提供五种编辑器与带类型属性的数据库。开源热榜当日 +17 星。",
+   "推荐原因": "AI 写文档从「生成一段让你复制」变成「在你正开着的文件里就地改并预览」，对口用户财务文档/台账场景，也符合「配置用业务表单不用 JSON 编辑器」的偏好；可作为 AI 落地演示的鲜活案例。",
+   "工具建议": "clone 后用一份自己的 .docx 试「选中表格→改列名→预览→落地」，对比直接让 Agent 改文件的出错率。",
+   "VibeCoding小工具机会": "做「文档就地改写审查器」：单文件 HTML 模拟选区→预览 diff→确认落地三步，把「AI 改 Word 表格」做成可交互演示，验证预览+回滚的人机协同闭环。",
+   "推荐指数": 4,
+   "需求/痛点": "AI 生成内容要手动复制回文档，格式易乱；直接让 Agent 改文件又怕改错无法预览回滚。",
+   "链接": "https://github.com/mrnote-ai/MRNote",
+   "日期": "2026-12-13T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28l0N3VHXxl"
+  }
+ ]
+}

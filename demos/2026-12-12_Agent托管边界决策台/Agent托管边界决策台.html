@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent 托管边界决策台</title>
+<style>
+  :root{
+    --bg:#f1f5f9; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --acc:#2563eb; --acc-bg:#eff6ff; --ok:#16a34a; --ok-bg:#f0fdf4;
+    --warn:#d97706; --warn-bg:#fffbeb; --bad:#dc2626; --bad-bg:#fef2f2;
+    --extra:#7c3aed; --extra-bg:#f5f3ff; --own:#0891b2; --own-bg:#ecfeff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;padding:20px 14px 44px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:16px}
+  h1{font-size:22px;font-weight:800}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--acc);background:var(--acc-bg);border-radius:999px;padding:2px 9px;margin-top:8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card h2 .n{font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:6px;padding:1px 7px}
+  .hint{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#f8fafc;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600;transition:all .15s}
+  .chip:hover{border-color:var(--acc);color:var(--acc)}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .model{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .model div{border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:12px}
+  .model b{display:block;font-size:13px;margin-bottom:3px}
+  .model .m1{border-color:#bfdbfe;background:#eff6ff;color:#1e40af}
+  .model .m2{border-color:#a5f3fc;background:#ecfeff;color:#155e75}
+  .model .m3{border-color:#fde68a;background:#fffbeb;color:#92400e}
+  .split{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}
+  .split .card{min-width:0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  .tw{overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+  th{background:#f8fafc;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+  input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+  input[type=text]:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+  td.idx{width:38px;font-weight:700;color:var(--acc);text-align:center;white-space:nowrap}
+  .mini{border:1px solid var(--line);background:#f8fafc;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  .mini:hover{border-color:var(--acc);color:var(--acc)}
+  .mini.del:hover{border-color:var(--bad);color:var(--bad)}
+  .addbtn{margin-top:8px;border:1px dashed var(--acc);color:var(--acc);background:var(--acc-bg);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-weight:600;font-family:inherit}
+  .gov{display:flex;flex-direction:column;gap:8px}
+  .gov label{display:flex;gap:9px;align-items:flex-start;font-size:13px;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#f8fafc}
+  .gov label:hover{border-color:var(--acc)}
+  .gov input{margin-top:3px;width:15px;height:15px;flex:0 0 auto}
+  .gov small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+  .btn{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:8px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  .btn:hover{filter:brightness(.95)}
+  .btn.ghost{background:#fff;color:var(--acc)}
+  .btn.ok{background:var(--ok);border-color:var(--ok)}
+  .btn.bad{background:var(--bad);border-color:var(--bad)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .banner{border-radius:10px;padding:12px 14px;font-size:13px;font-weight:600;margin-bottom:12px;line-height:1.6}
+  .banner.bad{background:var(--bad-bg);border:1px solid #fecaca;color:#991b1b}
+  .banner.warn{background:var(--warn-bg);border:1px solid #fde68a;color:#92400e}
+  .banner.ok{background:var(--ok-bg);border:1px solid #bbf7d0;color:#166534}
+  .banner.idle{background:#f8fafc;border:1px solid var(--line);color:var(--muted)}
+  .pill{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .p-harness{background:var(--acc-bg);color:var(--acc)}
+  .p-own{background:var(--own-bg);color:var(--own)}
+  .p-gate{background:var(--bad-bg);color:var(--bad)}
+  .p-ok{background:var(--ok-bg);color:var(--ok)}
+  .stat{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px}
+  .stat div{text-align:center;border:1px solid var(--line);border-radius:9px;padding:8px 4px;background:#f8fafc}
+  .stat b{font-size:22px;color:var(--acc);display:block}
+  .stat span{font-size:11px;color:var(--muted)}
+  .tl{list-style:none;position:relative;padding-left:22px}
+  .tl:before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .tl li{position:relative;padding:5px 0 12px;font-size:13px}
+  .tl li:before{content:"";position:absolute;left:-20px;top:9px;width:10px;height:10px;border-radius:50%;background:#cbd5e1;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .tl li.done:before{background:var(--ok)}
+  .tl li.gate:before{background:var(--warn)}
+  .tl li.wait:before{background:var(--bad)}
+  .tl li b{font-size:12px}
+  .tl li .meta{font-size:11px;color:var(--muted)}
+  .approval{border:1px solid #fde68a;background:var(--warn-bg);border-radius:9px;padding:11px 13px;margin-top:8px;font-size:13px}
+  .approval .bar{margin-top:8px}
+  .log{font-size:12px;color:var(--muted);max-height:150px;overflow-y:auto;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:8px}
+  .log div{padding:2px 0;border-bottom:1px dashed var(--line)}
+  .log div:last-child{border:none}
+  .foot{font-size:11px;color:var(--muted);margin-top:16px;text-align:center;line-height:1.7}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+  .toast.show{opacity:1}
+  @media(max-width:820px){.split{grid-template-columns:1fr}.model{grid-template-columns:1fr}.stat{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:560px){h1{font-size:19px}.stat{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Agent 托管边界决策台</h1>
+    <div class="sub">把「harness 托管 vs 客户自有环境 vs 人工闸门」做成步骤级的确定性判定，并模拟隔夜审批恢复 —— 每一步都属于哪里，为什么说清</div>
+    <div class="tag">参考 AWS Bedrock Claude Managed Agents 预览（Anthropic 官方 agent harness 全托管，2026-12-12 · 4星）</div>
+  </header>
+
+  <div class="card">
+    <h2><span class="n">模型</span>三层边界，先看清再说</h2>
+    <div class="model">
+      <div class="m1"><b>☁️ 托管 harness</b>AWS 负责跑 agent loop、跟踪会话状态、存会话历史与记忆、按会话追踪成本（CloudWatch）。</div>
+      <div class="m2"><b>🏠 客户自有环境</b>工具、文件与代码在你的 AWS 账户里执行；凭证经 AgentCore Gateway 隔离在 agent 环境外。</div>
+      <div class="m3"><b>👤 人工闸门</b>破坏性操作（删改/付款/外发）不可无人值守，须暂停等人批准后才能恢复继续 —— 野村「关 VPC、隔夜审批后恢复」即此类。</div>
+    </div>
+    <div class="hint" style="margin:10px 0 0">判定口径为公开文档的简化固化（2026-12-12），仅用于治理演练；实际落地以 AWS/Anthropic 官方文档与你自己的合规评估为准。</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span>选一个工作流场景</h2>
+    <div class="chips" id="chips">
+      <div class="chip" data-scene="finance">财务月结对账 Agent</div>
+      <div class="chip" data-scene="service">客服工单摘要 Agent</div>
+      <div class="chip" data-scene="overnight">隔夜数据同步 Agent</div>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h2><span class="n">2</span>工作流步骤 <span class="tag" style="margin:0">业务表单 · 非 JSON</span></h2>
+      <div class="hint">每行是一步操作：动作类型决定归属层，敏感数据级别影响凭证隔离要求。可增删行。</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>#</th><th>步骤名</th><th>动作类型</th><th>数据级别</th><th></th></tr></thead>
+          <tbody id="stepBody"></tbody>
+        </table>
+      </div>
+      <button class="addbtn" id="addStep">＋ 加一步</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>治理齐备度（四项结构）</h2>
+      <div class="hint">对照 Bedrock 四块结构，勾选已具备的治理能力；缺项会拦截或警示。</div>
+      <div class="gov" id="gov">
+        <label><input type="checkbox" id="gov-session"><span>会话隔离<b>会话状态 / 历史独立存储</b><small>harness 按会话跟踪，互不串扰</small></span></label>
+        <label><input type="checkbox" id="gov-approval"><span>审批闸门<b>破坏性操作暂停待人批准</b><small>批准后才恢复继续</small></span></label>
+        <label><input type="checkbox" id="gov-credential"><span>凭证外置<b>密钥隔离在 agent 环境外</b><small>AgentCore Gateway 统一保管</small></span></label>
+        <label><input type="checkbox" id="gov-billing"><span>成本追踪<b>按会话追踪 token 与支出</b><small>CloudWatch 可审计</small></span></label>
+      </div>
+      <div class="bar" style="margin-top:12px">
+        <button class="btn" id="runBtn">开始判定</button>
+        <button class="btn ghost" id="resetBtn">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>判定结论</h2>
+    <div class="banner idle" id="banner">尚未判定 —— 载入场景或填好步骤后点「开始判定」。</div>
+    <div id="issueWrap" style="display:none">
+      <div style="font-size:13px;font-weight:700;margin:4px 0 6px">治理整改清单</div>
+      <ul id="issues" style="font-size:12px;color:var(--muted);padding-left:20px"></ul>
+    </div>
+    <div class="tw" id="decisionWrap" style="display:none">
+      <table>
+        <thead><tr><th>#</th><th>步骤</th><th>动作类型</th><th>归属层</th><th>隔夜恢复</th><th>依据</th></tr></thead>
+        <tbody id="decisionBody"></tbody>
+      </table>
+    </div>
+    <div class="stat" id="stats" style="display:none">
+      <div><b id="statTotal">0</b><span>步骤总数</span></div>
+      <div><b id="statHarness">0</b><span>交托管 harness</span></div>
+      <div><b id="statOwn">0</b><span>留自有环境</span></div>
+      <div><b id="statGate">0</b><span>人工闸门</span></div>
+      <div><b id="statGov">0/4</b><span>治理齐备</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>Harness 能力归属对照（固定参考）</h2>
+    <div class="hint">这不是模型猜的，是 Bedrock 公开架构的归属口径 —— 判定逻辑即由此而来。</div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>能力</th><th>归属</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>agent loop 调度</td><td><span class="pill p-harness">托管</span></td><td>AWS 负责跑循环</td></tr>
+          <tr><td>会话状态 / 历史</td><td><span class="pill p-harness">托管</span></td><td>跟踪并持久化会话</td></tr>
+          <tr><td>记忆 / 进度追踪</td><td><span class="pill p-harness">托管</span></td><td>连续工作数分钟到数小时</td></tr>
+          <tr><td>成本 / token 追踪</td><td><span class="pill p-harness">托管</span></td><td>CloudWatch 按会话</td></tr>
+          <tr><td>工具 / 文件 / 代码执行</td><td><span class="pill p-own">自有</span></td><td>在客户 AWS 账户内执行</td></tr>
+          <tr><td>数据读取 / 查询</td><td><span class="pill p-own">自有</span></td><td>数据不出域</td></tr>
+          <tr><td>凭证 / 密钥保管</td><td><span class="pill p-own">自有</span></td><td>AgentCore Gateway 隔离</td></tr>
+          <tr><td>IAM 访问授权</td><td><span class="pill p-own">自有</span></td><td>控制谁能访问每个 agent/会话</td></tr>
+          <tr><td>破坏性操作恢复</td><td><span class="pill p-gate">人工</span></td><td>审批后才继续</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">6</span>隔夜审批恢复模拟</h2>
+    <div class="hint">按步骤顺序推进：托管/自有步骤自动过，遇到人工闸门会暂停，批准后才恢复继续。模拟野村「隔夜审批后恢复」。</div>
+    <div class="bar">
+      <button class="btn" id="advanceBtn" disabled>推进到下一个断点</button>
+      <button class="btn ghost" id="replayBtn" disabled>重新模拟</button>
+      <span class="tag" id="simState" style="margin:0">未开始</span>
+    </div>
+    <ul class="tl" id="timeline" style="margin-top:12px"></ul>
+    <div class="approval" id="approvalCard" style="display:none">
+      <div id="approvalText"></div>
+      <div class="bar">
+        <button class="btn ok" id="approveBtn">批准，恢复继续</button>
+        <button class="btn bad" id="rejectBtn">驳回，保持现场</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">7</span>导出与留痕</h2>
+    <div class="bar">
+      <button class="btn ghost" id="csvBtn">导出判定明细 CSV</button>
+      <button class="btn ghost" id="copyBtn">复制摘要</button>
+    </div>
+    <div class="log" id="log"><div>等待操作…</div></div>
+  </div>
+
+  <div class="foot">单文件自包含 · 示例数据固化于本地 · 判定为公开架构口径的简化演练，不构成合规结论<br>参考：AWS Amazon Bedrock 版 Claude Managed Agents 预览（2026-12-12 资讯，4星）</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 固化数据 ---------- */
+var ACTIONS = {
+  session:     {label:'会话/记忆管理', loc:'harness', needGov:'session',    reason:'harness 托管 agent loop、会话状态与历史、记忆'},
+  billing:     {label:'成本/Token追踪', loc:'harness', needGov:'billing',   reason:'CloudWatch 按会话追踪 token 与支出'},
+  tool:        {label:'工具/文件执行', loc:'own',      needGov:'',          reason:'工具/文件/代码在客户自有环境执行'},
+  credential:  {label:'凭证/密钥调用', loc:'own',      needGov:'credential',reason:'凭证经 AgentCore Gateway 隔离在 agent 环境外'},
+  read:        {label:'数据读取/查询', loc:'own',      needGov:'',          reason:'数据在客户自有环境读取，不出域'},
+  destructive: {label:'破坏性写操作', loc:'gate',      needGov:'approval',  reason:'删改/付款/外发须人工审批，不可无人值守'}
+};
+var GOV_LABEL = {session:'会话隔离', approval:'审批闸门', credential:'凭证外置', billing:'成本追踪'};
+var SCENES = {
+  finance: {name:'财务月结对账 Agent', gov:{session:true,approval:true,credential:false,billing:true}, steps:[
+    {name:'读取 ERP 当月流水', a:'read', d:'内部'},
+    {name:'会话内维护对账进度', a:'session', d:'内部'},
+    {name:'凭密钥调银行接口', a:'credential', d:'敏感'},
+    {name:'分类与差异汇总（LLM）', a:'session', d:'内部'},
+    {name:'写回 ERP 核销凭证', a:'destructive', d:'敏感'}
+  ]},
+  service: {name:'客服工单摘要 Agent', gov:{session:true,approval:true,credential:true,billing:true}, steps:[
+    {name:'读取当日工单', a:'read', d:'内部'},
+    {name:'生成摘要与标签（LLM）', a:'session', d:'内部'},
+    {name:'按会话追踪 token 成本', a:'billing', d:'公开'},
+    {name:'写回工单标签', a:'tool', d:'内部'},
+    {name:'群发处理完成通知', a:'destructive', d:'内部'}
+  ]},
+  overnight: {name:'隔夜数据同步 Agent', gov:{session:true,approval:false,credential:true,billing:false}, steps:[
+    {name:'读取源库增量数据', a:'read', d:'敏感'},
+    {name:'隔夜连续处理进度追踪', a:'session', d:'内部'},
+    {name:'凭密钥连目标库', a:'credential', d:'敏感'},
+    {name:'清理并覆盖旧记录', a:'destructive', d:'敏感'}
+  ]}
+};
+
+/* ---------- 状态 ---------- */
+var steps = [];
+var decided = [];
+var gov = {session:false,approval:false,credential:false,billing:false};
+var sim = null;
+var logs = [];
+
+/* ---------- 工具 ---------- */
+function $(id){return document.getElementById(id);}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1500);}
+function log(m){logs.unshift(m);if(logs.length>40)logs.pop();$('log').innerHTML=logs.map(function(x){return '<div>'+x+'</div>';}).join('');}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function deepCopy(o){return JSON.parse(JSON.stringify(o));}
+function actionSel(v){var h='<select>';for(var k in ACTIONS){h+='<option value="'+k+'"'+(k===v?' selected':'')+'>'+ACTIONS[k].label+'</option>';}return h+'</select>';}
+function levelSel(v){var h='<select>';['公开','内部','敏感'].forEach(function(x){h+='<option'+(x===v?' selected':'')+'>'+x+'</option>';});return h+'</select>';}
+
+/* ---------- 步骤表 ---------- */
+function renderSteps(){
+  var h='';
+  steps.forEach(function(s,i){
+    h+='<tr><td class="idx">'+(i+1)+'</td>'
+      +'<td><input type="text" data-f="name" data-i="'+i+'" value="'+esc(s.name)+'" placeholder="步骤名"></td>'
+      +'<td>'+actionSel(s.a).replace('<select','<select data-f="a" data-i="'+i+'"')+'</td>'
+      +'<td>'+levelSel(s.d).replace('<select','<select data-f="d" data-i="'+i+'"')+'</td>'
+      +'<td><button class="mini del" data-del="'+i+'">删</button></td></tr>';
+  });
+  $('stepBody').innerHTML=h;
+}
+$('stepBody').addEventListener('input',function(e){
+  var f=e.target.getAttribute('data-f');if(!f)return;
+  var i=+e.target.getAttribute('data-i');steps[i][f]=e.target.value;invalidate();
+});
+$('stepBody').addEventListener('change',function(e){
+  var f=e.target.getAttribute('data-f');if(!f)return;
+  var i=+e.target.getAttribute('data-i');steps[i][f]=e.target.value;invalidate();
+});
+$('stepBody').addEventListener('click',function(e){
+  var d=e.target.getAttribute('data-del');if(d===null)return;
+  steps.splice(+d,1);renderSteps();invalidate();log('删除步骤，剩余 '+steps.length+' 步');
+});
+$('addStep').addEventListener('click',function(){
+  steps.push({name:'',a:'read',d:'内部'});renderSteps();invalidate();
+});
+
+/* ---------- 治理勾选 ---------- */
+['session','approval','credential','billing'].forEach(function(k){
+  $('gov-'+k).addEventListener('change',function(){gov[k]=this.checked;invalidate();});
+});
+
+/* ---------- 场景载入 ---------- */
+function loadScene(key){
+  var s=SCENES[key];
+  steps=deepCopy(s.steps);gov=deepCopy(s.gov);
+  ['session','approval','credential','billing'].forEach(function(k){$('gov-'+k).checked=!!gov[k];});
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){c.classList.toggle('on',c.getAttribute('data-scene')===key);});
+  renderSteps();invalidate();log('载入场景：'+s.name+'（'+steps.length+' 步）');
+}
+$('chips').addEventListener('click',function(e){
+  var c=e.target.closest('.chip');if(c)loadScene(c.getAttribute('data-scene'));
+});
+
+/* ---------- 判定核心 ---------- */
+function invalidate(){
+  decided=[];sim=null;
+  $('banner').className='banner idle';$('banner').textContent='步骤或治理已改动，请重新点「开始判定」。';
+  $('decisionWrap').style.display='none';$('stats').style.display='none';$('issueWrap').style.display='none';
+  $('advanceBtn').disabled=true;$('replayBtn').disabled=true;$('simState').textContent='未开始';
+  $('timeline').innerHTML='';$('approvalCard').style.display='none';
+}
+function decide(){
+  // 拦截：空步骤 / 空名称
+  if(!steps.length){$('banner').className='banner bad';$('banner').textContent='⛔ 至少要有一步操作才能判定。';return;}
+  for(var i=0;i<steps.length;i++){
+    if(!steps[i].name || !steps[i].name.trim()){$('banner').className='banner bad';$('banner').textContent='⛔ 第 '+(i+1)+' 步未填步骤名，请补全后再判定。';return;}
+    if(!ACTIONS[steps[i].a]){$('banner').className='banner bad';$('banner').textContent='⛔ 第 '+(i+1)+' 步动作类型无效。';return;}
+  }
+  decided=steps.map(function(s){
+    var a=ACTIONS[s.a];
+    // 凭证类数据即使动作是读取，也按凭证隔离处理
+    var kind=s.a, reason=a.reason, need=a.needGov;
+    if(s.a==='read' && s.d==='敏感'){kind='read';reason='敏感数据留在客户自有环境读取，不出域';}
+    return {name:s.name,action:kind,actionLabel:a.label,level:s.d,loc:a.loc,needGov:need,reason:reason};
+  });
+  var counts={harness:0,own:0,gate:0};
+  decided.forEach(function(d){counts[d.loc]++;});
+
+  // 治理缺口：按步骤触发的必需结构
+  var missing={};
+  decided.forEach(function(d){if(d.needGov && !gov[d.needGov]) missing[d.needGov]=true;});
+  var miss=Object.keys(missing);
+  var hardMiss=miss.filter(function(k){return k==='approval'||k==='credential';});
+
+  // 横幅
+  var b=$('banner'), issues=[];
+  if(hardMiss.length){
+    b.className='banner bad';
+    b.textContent='⛔ 边界未就绪：' + hardMiss.map(function(k){return GOV_LABEL[k];}).join('、') + ' 缺失，含对应步骤不能托管。请看整改清单。';
+  }else if(miss.length){
+    b.className='banner bad';
+    b.textContent='⛔ 边界未就绪：' + miss.map(function(k){return GOV_LABEL[k];}).join('、') + ' 治理项缺失，请补齐。';
+  }else if(counts.gate>0){
+    b.className='banner warn';
+    b.textContent='⚠️ 治理齐备，可托管运行；其中 '+counts.gate+' 步为破坏性操作，须走人工闸门、隔夜审批恢复后才能继续。';
+  }else{
+    b.className='banner ok';
+    b.textContent='✅ 治理齐备，全部步骤可托管 / 自有环境无人值守运行，无需人工闸门。';
+  }
+  miss.forEach(function(k){
+    var hint={session:'harness 未按会话隔离状态与历史',approval:'破坏性操作无审批闸门，不可无人值守恢复',credential:'凭证未外置，密钥会暴露给 agent 环境',billing:'未按会话追踪 token 与支出，成本不可审计'}[k];
+    issues.push('补齐「'+GOV_LABEL[k]+'」：'+hint);
+  });
+  if(issues.length){$('issueWrap').style.display='block';$('issues').innerHTML=issues.map(function(x){return '<li>'+esc(x)+'</li>';}).join('');}
+  else $('issueWrap').style.display='none';
+
+  // 判定表
+  var h='';
+  decided.forEach(function(d,i){
+    var pill=d.loc==='harness'?'<span class="pill p-harness">托管 harness</span>':d.loc==='own'?'<span class="pill p-own">自有环境</span>':'<span class="pill p-gate">人工闸门</span>';
+    var rec=d.loc==='gate'?'暂停待人批 → 批准后恢复':d.loc==='harness'?'harness 自动恢复':'自有侧继续';
+    h+='<tr><td class="idx">'+(i+1)+'</td><td>'+esc(d.name)+'</td><td>'+esc(d.actionLabel)+'</td><td>'+pill+'</td><td>'+rec+'</td><td style="color:var(--muted);font-size:12px">'+esc(d.reason)+'</td></tr>';
+  });
+  $('decisionBody').innerHTML=h;$('decisionWrap').style.display='block';
+
+  // 统计
+  var gn=['session','approval','credential','billing'].filter(function(k){return gov[k];}).length;
+  $('statTotal').textContent=decided.length;$('statHarness').textContent=counts.harness;
+  $('statOwn').textContent=counts.own;$('statGate').textContent=counts.gate;
+  $('statGov').textContent=gn+'/4';$('stats').style.display='grid';
+
+  // 初始化模拟
+  sim={idx:0,status:'idle',events:[]};
+  $('timeline').innerHTML='';$('approvalCard').style.display='none';
+  $('advanceBtn').disabled=false;$('replayBtn').disabled=false;$('simState').textContent='可开始';
+  log('判定完成：托管 '+counts.harness+' / 自有 '+counts.own+' / 人工闸门 '+counts.gate+'；治理 '+gn+'/4');
+  toast('判定完成');
+}
+$('runBtn').addEventListener('click',decide);
+$('resetBtn').addEventListener('click',function(){
+  steps=[];decided=[];sim=null;gov={session:false,approval:false,credential:false,billing:false};
+  ['session','approval','credential','billing'].forEach(function(k){$('gov-'+k).checked=false;});
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){c.classList.remove('on');});
+  renderSteps();invalidate();
+  $('banner').className='banner idle';$('banner').textContent='已重置 —— 选一个场景或手动填步骤。';
+  log('已重置');
+});
+
+/* ---------- 隔夜恢复模拟 ---------- */
+function addEvent(cls,title,meta){
+  sim.events.push({cls:cls,title:title,meta:meta});
+  var li=document.createElement('li');li.className=cls;
+  li.innerHTML='<b>'+esc(title)+'</b><div class="meta">'+esc(meta)+'</div>';
+  $('timeline').appendChild(li);
+}
+function pushAuto(){
+  while(sim.idx<decided.length && decided[sim.idx].loc!=='gate'){
+    var d=decided[sim.idx];
+    addEvent('done','✓ '+d.name,(d.loc==='harness'?'托管 harness':'自有环境')+' · 自动通过，无需人工');
+    sim.idx++;
+  }
+}
+$('advanceBtn').addEventListener('click',function(){
+  if(!decided.length){toast('请先判定');return;}
+  if(sim.status==='idle'){sim.status='running';$('simState').textContent='运行中';addEvent('done','🚀 harness 启动，连续执行','agent loop 开始，会话状态由托管侧跟踪');}
+  pushAuto();
+  if(sim.idx>=decided.length){finishSim('全部步骤执行完毕，无需人工介入。');return;}
+  var d=decided[sim.idx];
+  if(!gov.approval){
+    addEvent('wait','⛔ '+d.name,'命中人工闸门但未配置审批闸门，无法恢复 —— 需回上一步补齐治理');
+    sim.status='blocked';$('simState').textContent='已阻断';$('advanceBtn').disabled=true;
+    log('模拟阻断：破坏性步骤无审批闸门');return;
+  }
+  sim.status='await';$('simState').textContent='待审批';
+  $('approvalText').innerHTML='<b>人工闸门：'+esc(d.name)+'</b><br><span style="color:var(--muted);font-size:12px">'+esc(d.reason)+'。工作流已暂停，等待人工批准后才恢复继续。</span>';
+  $('approvalCard').style.display='block';$('advanceBtn').disabled=true;
+  log('暂停等待审批：'+d.name);
+});
+$('approveBtn').addEventListener('click',function(){
+  var d=decided[sim.idx];
+  addEvent('done','✓ '+d.name+'（已批准恢复）','人工批准 → harness 恢复，继续后续步骤');
+  sim.idx++;$('approvalCard').style.display='none';sim.status='running';$('simState').textContent='运行中';
+  $('advanceBtn').disabled=false;log('批准：'+d.name);
+  pushAuto();
+  if(sim.idx>=decided.length)finishSim('隔夜审批后恢复，全部步骤执行完毕。');
+});
+$('rejectBtn').addEventListener('click',function(){
+  var d=decided[sim.idx];
+  addEvent('wait','✕ '+d.name+'（已驳回）','保持现场，后续步骤不执行 —— 人工接手处理');
+  sim.idx=decided.length;sim.status='rejected';$('simState').textContent='已驳回';
+  $('approvalCard').style.display='none';$('advanceBtn').disabled=true;
+  log('驳回：'+d.name+'，保持现场');
+});
+function finishSim(msg){
+  sim.status='done';$('simState').textContent='已完成';$('advanceBtn').disabled=true;
+  addEvent('done','🏁 完成',msg);log('模拟完成：'+msg);toast('模拟完成');
+}
+$('replayBtn').addEventListener('click',function(){
+  if(!decided.length){toast('请先判定');return;}
+  sim={idx:0,status:'idle',events:[]};$('timeline').innerHTML='';$('approvalCard').style.display='none';
+  $('advanceBtn').disabled=false;$('simState').textContent='可开始';log('重新模拟');
+});
+
+/* ---------- 导出 ---------- */
+function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+$('csvBtn').addEventListener('click',function(){
+  if(!decided.length){toast('请先判定');return;}
+  var rows=[['#','步骤','动作类型','数据级别','归属层','隔夜恢复','依据']];
+  decided.forEach(function(d,i){
+    rows.push([i+1,d.name,d.actionLabel,d.level,d.loc==='harness'?'托管harness':d.loc==='own'?'自有环境':'人工闸门',d.loc==='gate'?'暂停待人批→批准后恢复':d.loc==='harness'?'harness自动恢复':'自有侧继续',d.reason]);
+  });
+  rows.push([]);rows.push(['治理齐备',['session','approval','credential','billing'].filter(function(k){return gov[k];}).map(function(k){return GOV_LABEL[k];}).join('+')||'无']);
+  var csv='\ufeff'+rows.map(function(r){return r.map(csvCell).join(',');}).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Agent托管边界判定明细.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  log('导出 CSV（'+decided.length+' 步）');toast('CSV 已导出');
+});
+function summary(){
+  var c={harness:0,own:0,gate:0};decided.forEach(function(d){c[d.loc]++;});
+  var gn=['session','approval','credential','billing'].filter(function(k){return gov[k];}).length;
+  return ['Agent 托管边界决策台 · 判定摘要',
+    '结论：'+$('banner').textContent,
+    '步骤 '+decided.length+'（托管 '+c.harness+' / 自有 '+c.own+' / 人工闸门 '+c.gate+'）；治理 '+gn+'/4',
+    decided.map(function(d,i){return (i+1)+'. '+d.name+' → '+(d.loc==='harness'?'托管':d.loc==='own'?'自有':'人工闸门');}).join('\n')].join('\n');
+}
+$('copyBtn').addEventListener('click',function(){
+  if(!decided.length){toast('请先判定');return;}
+  var t=summary();
+  if(navigator.clipboard && window.isSecureContext){navigator.clipboard.writeText(t).then(function(){toast('摘要已复制');},function(){fallbackCopy(t);});}
+  else fallbackCopy(t);
+  log('复制摘要');
+});
+function fallbackCopy(t){
+  var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('摘要已复制');}catch(e){toast('复制失败，请手动选取');}
+  document.body.removeChild(ta);
+}
+
+/* ---------- 启动 ---------- */
+renderSteps();
+</script>
+</body>
+</html>

@@ -43,8 +43,8 @@
     <h1>AI 小工具 Demo 作品集</h1>
     <p class="sub">每天从「AI工具资讯日报」挑选 1 条最新 AI 工具资讯，做成一个能直接运行、直接分享的单文件小工具——全部围绕重复劳动自动化与业务数据场景。</p>
     <div class="stat">
-      <div><b>78</b><span>个已交付 Demo</span></div>
-      <div><b>9/14 – 12/11</b><span>持续产出</span></div>
+      <div><b>79</b><span>个已交付 Demo</span></div>
+      <div><b>9/14 – 12/12</b><span>持续产出</span></div>
       <div><b>单文件 HTML</b><span>即开即用 · 可分享</span></div>
     </div>
   </header>
@@ -64,6 +64,13 @@
 <script>
 "use strict";
 const DEMOS = [
+
+  {
+    date:"12-12", name:"Agent 托管边界决策台",
+    desc:"参考 AWS 推出 Amazon Bedrock 版 Claude Managed Agents 预览「Anthropic 官方 agent harness 全托管：AWS 跑 agent loop/会话/记忆/成本，工具/文件/代码与凭证留在客户自有环境，IAM 控权，野村关 VPC 隔夜人工审批后恢复」（2026-12-12 资讯，4星）：把「harness 哪些能力托管、哪些必须自有、哪些要人工闸门」做成步骤级的确定性判定 + 隔夜审批恢复模拟。①3 示例场景 chip 一键载入（财务月结对账 凭证未外置拦截 / 客服工单摘要 治理齐备 / 隔夜数据同步 缺审批闸门阻断），示例数据固化纯本地运行；②工作流步骤业务表单——每步填步骤名/动作类型（会话·成本·工具·凭证·读取·破坏性 6 选）/数据级别，可增删行，空名拦截；③治理齐备度四项勾选（会话隔离/审批闸门/凭证外置/成本追踪，对照 Bedrock 四块结构）；④开始判定——按动作类型确定性算归属层（托管 harness / 自有环境 / 人工闸门）+隔夜恢复方式+依据，治理缺项出整改清单并拦 ⛔，齐备且有破坏性步骤出 ⚠️，全可无人值守出 ✅；⑤统计卡 5 枚（步骤/托管/自有/闸门/治理齐备）；⑥Harness 能力归属对照表（9 行固定参考：loop·会话·记忆·成本→托管，工具·数据·凭证·IAM→自有，破坏性→人工）；⑦隔夜审批恢复模拟——按步骤顺序推进，托管/自有自动过，遇闸门暂停弹审批卡，批准恢复继续/驳回保持现场，无审批闸门则阻断；⑧判定明细 CSV（带 BOM）/复制摘要。『每一步都属于哪里，为什么说清——托管不是甩手，边界先画出来』。",
+    src:"12/12 资讯 · AWS Bedrock 版 Claude Managed Agents 预览：Anthropic 官方 harness 全托管，工具与凭证留在客户自有环境、IAM 控制（4星）",
+    url:"https://github.com/zhonghugo/Hugo-AI-Tools-Demos/blob/main/demos/2026-12-12_Agent%E6%89%98%E7%AE%A1%E8%BE%B9%E7%95%8C%E5%86%B3%E7%AD%96%E5%8F%B0/Agent%E6%89%98%E7%AE%A1%E8%BE%B9%E7%95%8C%E5%86%B3%E7%AD%96%E5%8F%B0.html"
+  },
 
   {
     date:"12-11", name:"虚拟同事职责卡生成器",
