@@ -43,8 +43,8 @@
     <h1>AI 小工具 Demo 作品集</h1>
     <p class="sub">每天从「AI工具资讯日报」挑选 1 条最新 AI 工具资讯，做成一个能直接运行、直接分享的单文件小工具——全部围绕重复劳动自动化与业务数据场景。</p>
     <div class="stat">
-      <div><b>79</b><span>个已交付 Demo</span></div>
-      <div><b>9/14 – 12/12</b><span>持续产出</span></div>
+      <div><b>80</b><span>个已交付 Demo</span></div>
+      <div><b>9/14 – 12/13</b><span>持续产出</span></div>
       <div><b>单文件 HTML</b><span>即开即用 · 可分享</span></div>
     </div>
   </header>
@@ -64,6 +64,13 @@
 <script>
 "use strict";
 const DEMOS = [
+  {
+    date:"12-13", name:"Skill 体检器",
+    desc:"参考中国电信天翼 AI 开源全球首个 AI-Native Skill Compiler（ASC）：自然语言 Skill 编译成伪代码，Token 省 25%、质量 +10%，靠「确定性 Guard」以代码规则守住关键数值/路径/强制禁令——把编译器做成可视化体检工具。①3 示例 SKILL.md chip 一键载入（财务月结 冗长值得编译 / 日报采集 含路径与阈值 / 格式化日期 极简不值得编译），示例数据固化纯本地运行；②业务表单配置——最短编译阈值（字符）/编译档位（保守·标准·激进）+ Guard 三项核对开关（关键数值·文件路径·强制禁令）；③值判断器——按去空白字符数/章节数/约束条数/数值数确定性判定「值得编译」，过短或结构极简判「不值得编译，原样返回」；④编译模拟——按档位去空行/删冗余说明/长句截要点，Guard 命中的行原样保留；⑤Guard 守住清单——逐项核对原文关键数值、/data/... 路径、「严禁/必须/不得」禁令句是否逐字留在编译后文本，丢失即 ⛔ 拦截交付，全守住 ✅ 通过；⑥编译前后 Diff（绿=改写·红=删除·灰=保留）+ 体检评分/token 节省率统计卡 5 枚 + 体检日志；⑦体检报告 CSV（带 BOM）/复制摘要。『编译可以省 token，但关键数字和禁令一个都不能丢——Guard 守的就是这条线』。",
+    src:"12/13 资讯 · 中国电信天翼开源全球首个 AI 原生技能编译器 ASC：自然语言 Skill 编译成伪代码，Token 省 25%、质量 +10%，带确定性 Guard（5星）",
+    url:"https://github.com/zhonghugo/Hugo-AI-Tools-Demos/blob/main/demos/2026-12-13_Skill%E4%BD%93%E6%A3%80%E5%99%A8/Skill%E4%BD%93%E6%A3%80%E5%99%A8.html"
+  },
+
 
   {
     date:"12-12", name:"Agent 托管边界决策台",

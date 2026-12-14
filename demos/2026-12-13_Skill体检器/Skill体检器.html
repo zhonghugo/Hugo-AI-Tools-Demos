@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill 体检器 · ASC 编译器可视化</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1a2233;--muted:#6b7480;--line:#e3e6ea;--primary:#2563eb;--primaryd:#1d4ed8;--ok:#0f9d58;--warn:#e08600;--bad:#d93025;--okbg:#e9f7ef;--warnbg:#fff5e0;--badbg:#fdecea;--addbg:#e6f4ea;--delbg:#fce8e6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 60px}
+header h1{font-size:23px;margin:0 0 4px}
+header .sub{color:var(--muted);margin:0 0 16px;font-size:13px}
+.tag{display:inline-block;background:#eef2ff;color:var(--primaryd);border:1px solid #dbe4ff;border-radius:6px;padding:2px 9px;font-size:12px;margin-left:8px;vertical-align:middle}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,30,60,.04)}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;align-items:center;justify-content:center;flex:none}
+.hint{color:var(--muted);font-size:12px;font-weight:400}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;resize:vertical;color:var(--ink);background:#fbfcfd}
+textarea:focus,input:focus,select:focus{outline:2px solid #c7d7fe;border-color:var(--primary)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 13px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.row>div{flex:1;min-width:0}
+input[type=number],select{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;background:#fff;color:var(--ink)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:6px}
+.rule{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fbfcfd;cursor:pointer}
+.rule input{margin-top:3px;flex:none}
+.rule .t{font-size:13px;font-weight:600}
+.rule .d{font-size:11.5px;color:var(--muted);line-height:1.45}
+.btn{border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+.btn:hover{background:var(--primaryd)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fbfcfd;border:1px solid var(--line);border-radius:9px;padding:11px 8px;text-align:center}
+.stat b{display:block;font-size:21px;color:var(--primary)}
+.stat span{font-size:11.5px;color:var(--muted)}
+.verdict{border-radius:10px;padding:12px 15px;font-weight:600;font-size:14px;margin-bottom:14px;border:1px solid}
+.verdict.ok{background:var(--okbg);color:var(--ok);border-color:#bfe3cd}
+.verdict.warn{background:var(--warnbg);color:var(--warn);border-color:#f3dca8}
+.verdict.bad{background:var(--badbg);color:var(--bad);border-color:#f5c6c2}
+.guard{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:8px}
+.gitem{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;background:#fff}
+.gitem .gh{font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.gitem.pass{background:var(--okbg);border-color:#bfe3cd}
+.gitem.fail{background:var(--badbg);border-color:#f5c6c2}
+.gitem .ev{color:var(--muted);font-family:"SF Mono",Menlo,monospace;font-size:11.5px;word-break:break-all}
+.diff{border:1px solid var(--line);border-radius:8px;overflow:hidden;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:12px;max-height:340px;overflow-y:auto}
+.diff .dl{padding:2px 10px;white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #f0f1f3;display:flex;gap:8px}
+.diff .dl:last-child{border-bottom:none}
+.diff .ln{color:#aab;width:30px;text-align:right;flex:none;user-select:none}
+.diff .add{background:var(--addbg)}
+.diff .del{background:var(--delbg)}
+.diff .same{background:#fff}
+.diff .tagx{font-size:10px;padding:0 5px;border-radius:4px;flex:none;height:17px;line-height:17px}
+.diff .tagx.add{background:var(--ok);color:#fff}
+.diff .tagx.del{background:var(--bad);color:#fff}
+.diff .tagx.same{background:#c8ccd2;color:#fff}
+.sec-t{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kv{font-size:12.5px}
+.kv div{padding:5px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;gap:10px}
+.kv div:last-child{border:none}
+.kv .k{color:var(--muted)}
+.kv .v{font-weight:600;text-align:right}
+.log{background:#fbfcfd;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:"SF Mono",Menlo,monospace;font-size:11.5px;max-height:150px;overflow:auto;color:#445}
+.log div{padding:1px 0}
+.empty{color:var(--muted);text-align:center;padding:26px 10px;font-size:13px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a2233;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.row{flex-direction:column}}
+@media(max-width:560px){header h1{font-size:20px}.wrap{padding:14px 10px 50px}.card{padding:13px 12px}.stats{gap:7px}.stat b{font-size:18px}.diff{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Skill 体检器<span class="tag">ASC 编译器可视化</span></h1>
+  <p class="sub">参考中国电信天翼 AI-Native Skill Compiler：粘贴 SKILL.md → 价值判断 → 编译前后 diff → Guard 约束守住核对。纯本地规则模拟，不调用真实模型，示例数据已固化。</p>
+</header>
+
+<div class="card">
+  <h2><span class="n">1</span>载入示例 SKILL.md <span class="hint">或直接在下方粘贴你自己的文档</span></h2>
+  <div class="chips" id="chips"></div>
+  <label for="skillText">SKILL.md 全文</label>
+  <textarea id="skillText" placeholder="在此粘贴 SKILL.md 全文……"></textarea>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span>体检参数 <span class="hint">业务表单配置，规则开关可增删体检项</span></h2>
+  <div class="row">
+    <div>
+      <label for="minLen">价值判断：最短编译阈值（字符）</label>
+      <input type="number" id="minLen" value="120" min="20" max="2000">
+    </div>
+    <div>
+      <label for="mode">编译档位</label>
+      <select id="mode">
+        <option value="conservative">保守（少改动，优先守住原意）</option>
+        <option value="standard" selected>标准（去冗余 + 提要点）</option>
+        <option value="aggressive">激进（大幅压缩 tokens）</option>
+      </select>
+    </div>
+  </div>
+  <div class="sec-t">Guard 约束核对项（编译器「确定性 Guard」的本地模拟）</div>
+  <div class="rules" id="rules"></div>
+</div>
+
+<div class="card">
+  <div class="actions">
+    <button class="btn" id="btnRun">开始体检</button>
+    <button class="btn ghost" id="btnReset">重置</button>
+    <button class="btn ghost" id="btnCsv" disabled>下载体检报告 CSV</button>
+    <button class="btn ghost" id="btnCopy" disabled>复制体检摘要</button>
+    <span class="hint" id="statusHint">先载入示例或粘贴文档，再点「开始体检」</span>
+  </div>
+</div>
+
+<div id="result" style="display:none">
+  <div class="card">
+    <h2><span class="n">3</span>体检结论</h2>
+    <div class="stats" id="stats"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="two">
+      <div>
+        <div class="sec-t">价值判断依据</div>
+        <div class="kv" id="judgeKv"></div>
+      </div>
+      <div>
+        <div class="sec-t">风险与建议</div>
+        <div class="kv" id="adviceKv"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>Guard 约束守住清单 <span class="hint">编译器必须原样保留的关键内容</span></h2>
+    <div class="guard" id="guardList"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>编译前后 Diff <span class="hint">绿=新增/改写 · 红=删除冗余 · 灰=原样保留</span></h2>
+    <div class="diff" id="diff"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">6</span>体检日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------- 固化示例数据（纯本地，无外部依赖） ---------- */
+var SAMPLES = [
+  {
+    key:'monthly', label:'示例1 · 财务月结 skill（冗长，值得编译）',
+    text:
+'---\nname: monthly-close\n description: 财务月结对账流程自动化 skill\n---\n\n# 财务月结 Skill\n\n## 用途\n每月末做费用汇总、银行对账、凭证核对，减少手工重复劳动。\n\n## 步骤\n1. 打开财务系统，导出本月费用明细，路径为 /data/finance/expenses.csv 。\n2. 下载银行流水，保存到 /data/finance/bank.csv 。\n3. 按科目汇总费用，金额阈值 50000 元以上的需人工复核。\n4. 逐笔核对银行流水与费用明细，匹配率必须达到 99.5% 。\n5. 生成对账报告，输出到 /data/finance/report/ 目录。\n\n## 强制约束\n- 严禁修改原始凭证金额。\n- 必须保留所有审批痕迹，保留期 10 年。\n- 不得跳过人工复核环节。\n\n## 说明\n这个 skill 写得比较啰嗦，很多重复描述。实际上财务月结就是这几步，但文档写了几千字，每轮对话都要吃掉大量 token，而且 Agent 容易漏掉「金额阈值 50000 元」这个关键数字，导致该复核的没复核。文档越写越细反而越不听话。'
+  },
+  {
+    key:'report', label:'示例2 · 日报采集 skill（中等，含路径与阈值）',
+    text:
+'# 每日资讯采集\n\n每天 8:30 搜索 GitHub Product Hunt Hacker News Reddit 的 AI 工具资讯。\n\n## 规则\n- 只保留推荐指数 4 星及以上的条目\n- 写入飞书表 base_token=S3WFbZfNTaMPn6sjgfkcFG3Cn8g\n- 结果保存到 /data/news/daily_news_MMDD.json\n- 必须去重，不得写入重复 record_id\n\n## 输出\n字段包含：标题 摘要 推荐指数 来源 链接 VibeCoding机会。\n说明：这段描述里有一些重复的字段列举，其实可以精简，但「4 星」「base_token」「去重」这些是关键约束，编译时绝对不能丢。'
+  },
+  {
+    key:'compact', label:'示例3 · 极简 skill（不值得编译，原样返回）',
+    text:
+'# 格式化日期\n把 YYYY-MM-DD 转成中文日期。输入 2026-12-13 输出 2026年12月13日。'
+  }
+];
+
+var GUARD_DEFS = [
+  {key:'guardNum', t:'关键数值保护', d:'核对金额阈值、比例、年限等带单位数字是否原样保留（如 50000 元 / 99.5% / 10 年）', on:true},
+  {key:'guardPath', t:'文件路径保护', d:'核对 /data/... 类路径是否原样保留，防止编译时被压缩丢失', on:true},
+  {key:'guardBan', t:'强制禁令保护', d:'核对「严禁 / 必须 / 不得」等强制约束句是否完整保留', on:true}
+];
+
+var EL = function(id){return document.getElementById(id)};
+var state = {logs:[], verdict:null, guard:[], diff:[], judge:{}, advice:[], ready:false};
+
+/* ---------- 初始化 ---------- */
+function initChips(){
+  var box = EL('chips'); box.innerHTML='';
+  SAMPLES.forEach(function(s){
+    var b=document.createElement('button'); b.className='chip'; b.textContent=s.label; b.dataset.key=s.key;
+    b.onclick=function(){ loadSample(s.key); };
+    box.appendChild(b);
+  });
+}
+function initRules(){
+  var box=EL('rules'); box.innerHTML='';
+  GUARD_DEFS.forEach(function(g){
+    var lab=document.createElement('label'); lab.className='rule';
+    lab.innerHTML='<input type="checkbox" id="'+g.key+'"'+(g.on?' checked':'')+'>'+
+      '<span><span class="t">'+g.t+'</span><br><span class="d">'+g.d+'</span></span>';
+    box.appendChild(lab);
+  });
+}
+function loadSample(key){
+  var s=null; SAMPLES.forEach(function(x){if(x.key===key)s=x});
+  if(!s)return;
+  EL('skillText').value=s.text;
+  Array.prototype.forEach.call(EL('chips').children,function(b){b.classList.toggle('on',b.dataset.key===key)});
+  EL('statusHint').textContent='已载入 '+s.label.replace(/^示例\d+ · /,'');
+  resetResult();
+}
+function log(m){state.logs.push(m); renderLog()}
+function renderLog(){
+  var box=EL('log'); box.innerHTML='';
+  if(!state.logs.length){box.innerHTML='<div class="empty">暂无日志</div>';return}
+  state.logs.forEach(function(m,i){var d=document.createElement('div');d.textContent=(i+1)+'. '+m;box.appendChild(d)});
+}
+
+/* ---------- 确定性规则抽取 ---------- */
+// 关键数值：数字+可选小数+单位（元/%/年/星/倍/天/小时/条/次/位/级）
+function extractNums(t){
+  var re=/\d+(?:\.\d+)?\s*(?:元|%|年|星|倍|天|小时|分钟|条|次|位|级)/g;
+  return uniq(t.match(re)||[]);
+}
+// 文件路径：以 / 开头的路径
+function extractPaths(t){
+  // 整段路径匹配：以 / 开头，后续可含 / 与常见文件名字符，避免把 /data/finance/a.csv 拆成碎片
+  var re=/\/[A-Za-z0-9_.\-][A-Za-z0-9_.\-\/]*/g;
+  var arr=t.match(re)||[];
+  return uniq(arr.filter(function(x){return x.length>3 && /[A-Za-z0-9]/.test(x.slice(1))}));
+}
+// 强制禁令句：含 严禁/必须/不得/禁止/不能 的分句（去掉列表符号）
+function extractBans(t){
+  var lines=t.split(/\n/);
+  var out=[];
+  lines.forEach(function(l){
+    var s=l.replace(/^\s*[-*\d.\s]+/,'').trim();
+    if(/严禁|必须|不得|禁止|不能/.test(s) && s.length>4) out.push(s);
+  });
+  return uniq(out);
+}
+function uniq(a){var seen={},o=[];a.forEach(function(x){var k=x.trim();if(k&&!seen[k]){seen[k]=1;o.push(k)}});return o}
+function charLen(s){return (s||'').replace(/\s/g,'').length}
+
+/* 价值判断：字符数 + 结构复杂度（章节数、约束条数） */
+function judge(s){
+  var len=charLen(s);
+  var sections=(s.match(/^#{1,3}\s/mg)||[]).length;
+  var bans=extractBans(s).length;
+  var nums=extractNums(s).length;
+  var minLen=parseInt(EL('minLen').value,10)||120;
+  var worth = len>=minLen && (sections>=1 || bans>=1 || nums>=1);
+  var score = Math.min(100, Math.round(len/8)+sections*4+bans*5+nums*3);
+  return {len:len,sections:sections,bans:bans,nums:nums,minLen:minLen,worth:worth,score:score};
+}
+
+/* 编译模拟：按档位生成「编译后」文本（确定性，保留 Guard 内容） */
+function compile(s, mode, j){
+  var lines=s.split(/\n/);
+  var keep=[];
+  var dropRate = mode==='aggressive'?0.55 : mode==='standard'?0.35 : 0.12;
+  lines.forEach(function(l,i){
+    var t=l.trim();
+    if(!t){return} // 去空行
+    var isGuard = /严禁|必须|不得|禁止|不能|阈值|匹配率|保留期|top|\/data\/|\d+\s*(元|%|年)/.test(t);
+    if(isGuard){keep.push({t:t,type:'same'});return}
+    if(/^description:/.test(t)){return} // 冗余元信息删除
+    if(t.indexOf('这个 skill')>=0 || t.indexOf('说明：')>=0 || t.indexOf('写得比较')>=0){return} // 冗余说明删除
+    // 长文本：按档位截断为要点
+    if(t.length>28 && !isGuard){
+      var short=t.slice(0, mode==='aggressive'?12:mode==='standard'?18:26)+'…';
+      keep.push({t:short,type:'add'});
+      return;
+    }
+    keep.push({t:t,type:'same'});
+  });
+  // 在保证 Guard 全守住的前提下，按档位额外删除普通行
+  var out=[], removed=0;
+  var normalCount=keep.filter(function(k){return k.type==='same' && !/严禁|必须|不得|禁止|不能|\/data\/|\d+\s*(元|%|年)/.test(k.t)}).length;
+  var toDrop=Math.floor(normalCount*dropRate);
+  keep.forEach(function(k){
+    var protectedLine=/严禁|必须|不得|禁止|不能|\/data\/|\d+\s*(元|%|年)/.test(k.t);
+    if(toDrop>0 && !protectedLine && k.type==='same' && removed<toDrop){removed++;return}
+    out.push(k);
+  });
+  return out;
+}
+
+/* Guard 核对：原文关键项 vs 编译后文本是否逐字保留 */
+function guardCheck(src, compiledLines, defs){
+  var outText=compiledLines.map(function(x){return x.t}).join('\n');
+  var items=[];
+  if(defs.guardNum){
+    var nums=extractNums(src);
+    var lost=nums.filter(function(n){return outText.indexOf(n)<0});
+    items.push({key:'num',name:'关键数值',total:nums.length,lost:lost,ev:nums.join(' · ')||'（无）',
+      pass:lost.length===0});
+  }
+  if(defs.guardPath){
+    var paths=extractPaths(src);
+    var lostp=paths.filter(function(p){return outText.indexOf(p)<0});
+    items.push({key:'path',name:'文件路径',total:paths.length,lost:lostp,ev:paths.join(' · ')||'（无）',
+      pass:lostp.length===0});
+  }
+  if(defs.guardBan){
+    var bans=extractBans(src);
+    var lostb=bans.filter(function(b){return outText.indexOf(b)<0});
+    items.push({key:'ban',name:'强制禁令',total:bans.length,lost:lostb,ev:bans.join(' / ')||'（无）',
+      pass:lostb.length===0});
+  }
+  return items;
+}
+
+/* ---------- 主流程 ---------- */
+function run(){
+  var src=EL('skillText').value;
+  if(!src.trim()){toast('请先粘贴 SKILL.md 或载入示例');return}
+  resetResult();
+  log('开始体检：全文 '+charLen(src)+' 字符（去空白）');
+
+  var j=judge(src);
+  log('价值判断：长度 '+j.len+' / 阈值 '+j.minLen+'，章节 '+j.sections+'，约束 '+j.bans+'，数值 '+j.nums);
+
+  var defs={guardNum:EL('guardNum').checked, guardPath:EL('guardPath').checked, guardBan:EL('guardBan').checked};
+  var compiled=compile(src, EL('mode').value, j);
+  log('编译完成（'+EL('mode').value+' 档）：'+compiled.length+' 行保留');
+
+  var guards=guardCheck(src, compiled, defs);
+  guards.forEach(function(g){
+    log('Guard '+g.name+'：'+(g.pass?'守住 '+g.total+' 项 ✅':'丢失 '+g.lost.length+' 项 → '+g.lost.join('、')+' ⛔'));
+  });
+
+  var origLines=src.split(/\n/).filter(function(l){return l.trim()!==''});
+  var compiledText=compiled.map(function(x){return x.t}).join('\n');
+  var tokenSave = charLen(src)>0 ? Math.max(0, Math.round((1-charLen(compiledText)/charLen(src))*100)) : 0;
+  log('Token 估算节省率：'+tokenSave+'%（按字符数近似）');
+
+  var guardTotal=guards.reduce(function(a,g){return a+g.total},0);
+  var guardLost=guards.reduce(function(a,g){return a+g.lost.length},0);
+  var guardPass=guardLost===0;
+
+  var verdict, vclass;
+  if(!j.worth){verdict='⏭️ 价值判断：不值得编译 —— 文档已足够紧凑，原样返回即可';vclass='warn';}
+  else if(!guardPass){verdict='⛔ 拦截交付：Guard 未守住 ' + guardLost + ' 项关键约束，编译结果不可信';vclass='bad';}
+  else {verdict='✅ 通过体检：Guard 全部守住 ' + guardTotal + ' 项关键约束，编译结果可交付';vclass='ok';}
+
+  // 统计卡
+  var stats=[
+    {n:j.worth?'值得编译':'原样返回',l:'价值判断'},
+    {n:tokenSave+'%',l:'Token 节省'},
+    {n:guardTotal,l:'Guard 约束项'},
+    {n:guardLost,l:'丢失约束项'},
+    {n:j.score,l:'体检评分'}
+  ];
+  EL('stats').innerHTML=stats.map(function(s){return '<div class="stat"><b>'+s.n+'</b><span>'+s.l+'</span></div>'}).join('');
+  var v=EL('verdict'); v.className='verdict '+vclass; v.textContent=verdict;
+
+  // 价值判断依据
+  EL('judgeKv').innerHTML=
+    kv('去空白字符数', j.len)+kv('最短编译阈值', j.minLen)+kv('章节数', j.sections)+
+    kv('强制约束条数', j.bans)+kv('关键数值个数', j.nums)+kv('编译档位', EL('mode').options[EL('mode').selectedIndex].text);
+
+  // 风险与建议
+  var adv=[];
+  if(!j.worth) adv.push('文档较短/结构简单，ASC 会判定「不值得编译」原样返回');
+  if(guardLost>0) adv.push('编译丢失 '+guardLost+' 项关键约束，建议切「保守」档或减少正文压缩');
+  if(tokenSave<10 && j.worth) adv.push('压缩率较低，可尝试「激进」档提升 token 节省');
+  if(j.worth && guardPass && tokenSave>=10) adv.push('Guard 全守住且压缩有效，可作为交付版本');
+  if(adv.length===0) adv.push('保持当前写法即可');
+  EL('adviceKv').innerHTML=adv.map(function(a,i){return '<div><span class="k">'+(i+1)+'.</span><span class="v" style="text-align:left;font-weight:400">'+a+'</span></div>'}).join('');
+
+  // Guard 清单
+  EL('guardList').innerHTML=guards.length?guards.map(function(g){
+    return '<div class="gitem '+(g.pass?'pass':'fail')+'">'+
+      '<div class="gh">'+(g.pass?'✅':'⛔')+' '+g.name+' · '+(g.total-g.lost.length)+'/'+g.total+' 守住</div>'+
+      '<div class="ev">'+(g.lost.length?('丢失：'+g.lost.join('、')):('全部保留：'+g.ev))+'</div></div>';
+  }).join(''):'<div class="empty">未勾选任何 Guard 核对项</div>';
+
+  // Diff
+  EL('diff').innerHTML=compiled.map(function(x,i){
+    var cls=x.type==='add'?'add':x.type==='del'?'del':'same';
+    var tag=x.type==='add'?'改写':x.type==='del'?'删除':'保留';
+    return '<div class="dl"><span class="ln">'+(i+1)+'</span><span class="tagx '+cls+'">'+tag+'</span><span>'+esc(x.t)+'</span></div>';
+  }).join('') || '<div class="empty">编译后无内容</div>';
+
+  state={logs:state.logs, verdict:verdict, vclass:vclass, guard:guards, diff:compiled,
+    judge:j, advice:adv, ready:true, src:src, compiledText:compiledText, tokenSave:tokenSave,
+    guardTotal:guardTotal, guardLost:guardLost, origLines:origLines.length};
+  renderLog();
+  EL('result').style.display='block';
+  EL('btnCsv').disabled=false; EL('btnCopy').disabled=false;
+  EL('statusHint').textContent='体检完成 · '+verdict.slice(0,22);
+  toast('体检完成');
+}
+function kv(k,v){return '<div><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function resetResult(){
+  state.ready=false;state.logs=[];
+  EL('result').style.display='none';
+  EL('btnCsv').disabled=true;EL('btnCopy').disabled=true;
+  renderLog();
+}
+function toast(m){var t=EL('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},1500)}
+
+/* ---------- 导出 ---------- */
+function csvCell(v){var s=String(v==null?'':v);return '"'+s.replace(/"/g,'""')+'"'}
+function downloadCsv(){
+  if(!state.ready){toast('请先完成体检');return}
+  var rows=[['指标','值']];
+  rows.push(['体检时间',new Date().toLocaleString('zh-CN')]);
+  rows.push(['价值判断',state.judge.worth?'值得编译':'原样返回']);
+  rows.push(['去空白字符数',state.judge.len]);
+  rows.push(['Token 节省率',state.tokenSave+'%']);
+  rows.push(['编译档位',EL('mode').value]);
+  rows.push(['Guard 约束项',state.guardTotal]);
+  rows.push(['丢失约束项',state.guardLost]);
+  rows.push(['体检评分',state.judge.score]);
+  rows.push(['结论',state.verdict]);
+  rows.push([]);
+  rows.push(['Guard 项','原文命中','丢失','状态']);
+  state.guard.forEach(function(g){rows.push([g.name,g.total,g.lost.length,g.pass?'守住':'未守住'])});
+  rows.push([]);
+  rows.push(['编译后文本']);
+  state.diff.forEach(function(x){rows.push([x.t])});
+  var csv='\uFEFF'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Skill体检报告_2026-12-13.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+  log('已下载体检报告 CSV');toast('CSV 已下载');
+}
+function copySummary(){
+  if(!state.ready){toast('请先完成体检');return}
+  var txt='【Skill 体检报告 · 2026-12-13】\n价值判断：'+(state.judge.worth?'值得编译':'原样返回')+
+    '\nToken 节省：'+state.tokenSave+'%\nGuard 约束：'+(state.guardTotal-state.guardLost)+'/'+state.guardTotal+' 守住'+
+    '\n结论：'+state.verdict;
+  var done=function(){toast('摘要已复制')};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy(txt,done)})}
+  else fallbackCopy(txt,done);
+}
+function fallbackCopy(txt,done){
+  var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){toast('复制失败，请手动选择')}
+  document.body.removeChild(ta);
+}
+
+/* ---------- 绑定 ---------- */
+EL('btnRun').onclick=run;
+EL('btnReset').onclick=function(){EL('skillText').value='';EL('minLen').value=120;EL('mode').value='standard';
+  GUARD_DEFS.forEach(function(g){EL(g.key).checked=g.on});
+  Array.prototype.forEach.call(EL('chips').children,function(b){b.classList.remove('on')});
+  resetResult();EL('statusHint').textContent='已重置 · 载入示例或粘贴文档';toast('已重置')};
+EL('btnCsv').onclick=downloadCsv;
+EL('btnCopy').onclick=copySummary;
+EL('skillText').addEventListener('input',function(){
+  Array.prototype.forEach.call(EL('chips').children,function(b){b.classList.remove('on')});
+  if(state.ready)resetResult();
+});
+initChips();initRules();resetResult();
+</script>
+</body>
+</html>
