@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>审批流回传验证器 · n8n 2.0</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1a2233;--muted:#6b7480;--line:#e3e6ea;--primary:#2563eb;--primaryd:#1d4ed8;--ok:#0f9d58;--warn:#e08600;--bad:#d93025;--okbg:#e9f7ef;--warnbg:#fff5e0;--badbg:#fdecea}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 60px}
+header h1{font-size:23px;margin:0 0 4px}
+header .sub{color:var(--muted);margin:0 0 16px;font-size:13px}
+.tag{display:inline-block;background:#eef2ff;color:var(--primaryd);border:1px solid #dbe4ff;border-radius:6px;padding:2px 9px;font-size:12px;margin-left:8px;vertical-align:middle}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,30,60,.04)}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;align-items:center;justify-content:center;flex:none}
+.hint{color:var(--muted);font-size:12px;font-weight:400}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 13px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input[type=text],select{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.row>div{flex:1;min-width:0}
+.btn{border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+.btn:hover{background:var(--primaryd)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--ok)}.btn.ok:hover{background:#0b8043}
+.btn.bad{background:var(--bad)}.btn.bad:hover{background:#b3261e}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.radios{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.radio{border:1px solid var(--line);border-radius:8px;padding:8px 13px;cursor:pointer;font-size:12.5px;background:#fff;display:flex;gap:7px;align-items:center}
+.radio.on{border-color:var(--primary);background:#eef2ff;color:var(--primaryd);font-weight:600}
+.steps{display:flex;gap:0;align-items:stretch;margin:6px 0 4px;flex-wrap:wrap}
+.step{flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;position:relative;background:#fbfcfd;font-size:12px}
+.step .sn{font-weight:700;color:var(--muted);font-size:11px}
+.step .st{font-weight:600;margin-top:2px}
+.step.done{background:var(--okbg);border-color:#bfe3cd}
+.step.done .sn,.step.done .st{color:var(--ok)}
+.step.active{background:var(--warnbg);border-color:#f3dca8}
+.step.active .sn,.step.active .st{color:var(--warn)}
+.approveCard{border:1px solid var(--warn);background:var(--warnbg);border-radius:10px;padding:14px 16px;margin-top:12px}
+.approveCard .ah{font-weight:700;color:var(--warn);margin-bottom:6px}
+.approveCard .ab{color:var(--ink);font-size:13px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fbfcfd;border:1px solid var(--line);border-radius:9px;padding:11px 8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--primary)}
+.stat span{font-size:11.5px;color:var(--muted)}
+.branch{border-radius:10px;padding:13px 15px;font-weight:600;font-size:13.5px;margin-top:10px;border:1px solid}
+.branch.ok{background:var(--okbg);color:var(--ok);border-color:#bfe3cd}
+.branch.warn{background:var(--warnbg);color:var(--warn);border-color:#f3dca8}
+.branch.bad{background:var(--badbg);color:var(--bad);border-color:#f5c6c2}
+.branch .d{font-weight:400;font-size:12px;color:var(--ink);margin-top:5px;line-height:1.55}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top}
+th{background:#fafbfc;color:var(--muted);font-weight:600;font-size:11.5px}
+.cmp .v2{background:#f2fbf5}
+.cmp .v1{background:#fff8f0}
+.log{background:#1e2430;color:#c8d3e0;border-radius:8px;padding:11px 13px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.7;max-height:180px;overflow:auto;white-space:pre-wrap}
+.log .t{color:#7d8ba0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1a2233;color:#fff;padding:9px 18px;border-radius:8px;font-size:12.5px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+.note{background:#fafbfc;border-left:3px solid var(--primary);padding:9px 12px;font-size:12px;color:var(--muted);border-radius:0 6px 6px 0;margin-top:10px}
+@media(max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .step{min-width:100%}
+  .row{flex-direction:column}
+  .tblwrap{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>审批流回传验证器 <span class="tag">n8n 2.0</span></h1>
+  <p class="sub">验证「父流程调用子流程 → 子流程暂停等人工审批 → 结论回传父流程」这条链：1.x 子流程审批结论传不回、父流程走默认分支；2.0 可带回 Yes/No 让父流程正确分支。请假/报销/内容审核的 RPA 审批流教学 demo。</p>
+</header>
+
+<div class="card">
+  <h2><span class="n">1</span>选择示例场景 <span class="hint">（示例数据固化在页面内，可改表单）</span></h2>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <div><label>父流程名称</label><input type="text" id="fFlow" placeholder="如：费用报销流程"></div>
+    <div><label>审批渠道</label><select id="fChannel"><option>飞书</option><option>企业微信</option><option>Slack</option><option>钉钉</option><option>邮件</option></select></div>
+  </div>
+  <div class="row">
+    <div><label>审批人</label><input type="text" id="fApprover" placeholder="如：财务经理"></div>
+    <div><label>审批超时（小时）</label><input type="text" id="fTimeout" value="24"></div>
+  </div>
+  <label>审批事项描述</label>
+  <input type="text" id="fMatter" placeholder="如：李娜报销差旅费 ¥3,280">
+  <label>运行版本</label>
+  <div class="radios" id="verRadios">
+    <div class="radio" data-v="v2">2.0 · 结论可回传（推荐）</div>
+    <div class="radio" data-v="v1">1.x · 结论会丢失</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span>流程执行 <span class="hint">启动后子流程暂停，需人工批准或驳回</span></h2>
+  <div class="actions" style="margin-top:0">
+    <button class="btn" id="btnStart">启动父流程</button>
+    <button class="btn ghost" id="btnReset">重置本轮</button>
+  </div>
+  <div class="steps" id="steps"></div>
+  <div id="approveWrap" style="display:none">
+    <div class="approveCard">
+      <div class="ah">⏸ 子流程已暂停 · 等待人工审批</div>
+      <div class="ab" id="approveInfo"></div>
+      <div class="actions" style="margin-top:0">
+        <button class="btn ok" id="btnApprove">批准</button>
+        <button class="btn bad" id="btnReject">驳回</button>
+      </div>
+    </div>
+  </div>
+  <div id="branchWrap"></div>
+</div>
+
+<div id="statWrap" style="display:none">
+  <div class="stats">
+    <div class="stat"><b id="sRuns">0</b><span>累计运行</span></div>
+    <div class="stat"><b id="sV2">0</b><span>2.0 回传成功</span></div>
+    <div class="stat"><b id="sV1">0</b><span>1.x 结论丢失</span></div>
+    <div class="stat"><b id="sHuman">0</b><span>人工审批次数</span></div>
+    <div class="stat"><b id="sGood">0</b><span>正确走分支</span></div>
+  </div>
+</div>
+
+<div class="card" id="cmpCard" style="display:none">
+  <h2><span class="n">3</span>1.x vs 2.0 同决策对比 <span class="hint">用最近一次审批决策，并排看两版本差异</span></h2>
+  <div class="tblwrap"><table class="cmp">
+    <thead><tr><th style="width:110px">对比项</th><th class="v2">2.0（结论可回传）</th><th class="v1">1.x（结论丢失）</th></tr></thead>
+    <tbody id="cmpBody"></tbody>
+  </table></div>
+  <div class="note">n8n 2.0 关键变化：Save 与 Publish 解耦、Code 节点默认隔离沙箱、子工作流支持暂停等待外部输入（如审批）并把最终结果回传父流程。本 demo 聚焦第 3 条。</div>
+</div>
+
+<div class="card">
+  <h2><span class="n">4</span>运行记录与导出</h2>
+  <div class="tblwrap"><table>
+    <thead><tr><th>时间</th><th>父流程</th><th>版本</th><th>审批决策</th><th>结果</th></tr></thead>
+    <tbody id="histBody"><tr><td colspan="5" style="color:var(--muted)">暂无运行记录</td></tr></tbody>
+  </table></div>
+  <div class="actions">
+    <button class="btn ghost" id="btnCsv">导出运行记录 CSV</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">5</span>执行日志</h2>
+  <div class="log" id="log">[系统] 审批流回传验证器就绪。选择场景或填写表单后点「启动父流程」。</div>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var SAMPLES=[
+ {key:'s1',flow:'员工请假审批',channel:'飞书',approver:'部门主管',timeout:'12',matter:'张伟申请年假3天（12/18–12/20）'},
+ {key:'s2',flow:'费用报销流程',channel:'企业微信',approver:'财务经理',timeout:'24',matter:'李娜报销差旅费 ¥3,280'},
+ {key:'s3',flow:'AI生成内容发布',channel:'Slack',approver:'内容负责人',timeout:'8',matter:'AI生成的营销文案待审核发布'}
+];
+var STEP_LABELS=['父流程启动','调用子流程','人工审批','结论回传','父流程分支'];
+var state={version:'v2',phase:'idle',decision:null,runs:0,v2:0,v1:0,human:0,good:0,history:[],lastCfg:null,lastDecision:null};
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function now(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')}
+function logLine(t){var el=$('log');el.innerHTML+='\n<span class="t">['+now()+']</span> '+esc(t);el.scrollTop=el.scrollHeight}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},1800)}
+
+function renderChips(){
+  $('chips').innerHTML=SAMPLES.map(function(s){return '<button class="chip" data-k="'+s.key+'">'+esc(s.flow)+'</button>'}).join('');
+  Array.prototype.forEach.call($('chips').querySelectorAll('.chip'),function(b){
+    b.onclick=function(){
+      var s=SAMPLES.filter(function(x){return x.key===b.dataset.k})[0];
+      $('fFlow').value=s.flow;$('fChannel').value=s.channel;$('fApprover').value=s.approver;
+      $('fTimeout').value=s.timeout;$('fMatter').value=s.matter;
+      Array.prototype.forEach.call($('chips').querySelectorAll('.chip'),function(x){x.classList.remove('on')});
+      b.classList.add('on');
+      logLine('载入示例：'+s.flow+'（'+s.channel+' → '+s.approver+'）');
+    };
+  });
+}
+function renderVers(){
+  Array.prototype.forEach.call($('verRadios').querySelectorAll('.radio'),function(r){
+    if(r.dataset.v===state.version) r.classList.add('on');
+    r.onclick=function(){
+      state.version=r.dataset.v;
+      Array.prototype.forEach.call($('verRadios').querySelectorAll('.radio'),function(x){x.classList.remove('on')});
+      r.classList.add('on');
+      logLine('切换运行版本：'+(state.version==='v2'?'2.0（结论可回传）':'1.x（结论丢失）'));
+    };
+  });
+}
+function renderSteps(phase){
+  var activeIdx={idle:-1,waiting:2,done:4}[phase];
+  var doneCount={idle:0,waiting:2,done:5}[phase];
+  $('steps').innerHTML=STEP_LABELS.map(function(l,i){
+    var cls=i<doneCount?'done':(i===activeIdx?'active':'');
+    var mark=i<doneCount?'✓':(i===activeIdx?'…':'');
+    return '<div class="step '+cls+'"><div class="sn">步骤 '+(i+1)+' '+mark+'</div><div class="st">'+l+'</div></div>';
+  }).join('');
+}
+
+/* 分支判定：给定版本与决策，确定性产出结果 */
+function branchOf(ver,decision){
+  if(ver==='v2'){
+    if(decision==='approve')return {cls:'ok',title:'✅ 结论正确回传：approved = true → 父流程继续，流程完成',
+      detail:'子流程把 {approved:true, approver, time, note} 回传父流程；父流程走「批准」分支，自动执行后续节点。'};
+    return {cls:'ok',title:'✅ 结论正确回传：approved = false → 父流程走驳回分支，正常结束',
+      detail:'子流程把 {approved:false, reason} 回传父流程；父流程走「驳回」分支，通知申请人并归档，不误放行。'};
+  }
+  if(decision==='approve')return {cls:'warn',title:'⚠️ 结论丢失：父流程收到 undefined → 走默认兜底分支，审批形同虚设',
+    detail:'子流程已执行但审批结论未回传；父流程判定为「未知」，只能按默认逻辑处理，人工批准的动作没有被上游感知。'};
+  return {cls:'bad',title:'⛔ 结论丢失：父流程拿不到「驳回」信号 → 误按默认分支继续，存在越权风险',
+    detail:'人工已驳回，但父流程收不到 false，可能误当批准继续向下执行——这是 1.x 审批流的真实隐患。'};
+}
+
+function start(){
+  var flow=$('fFlow').value.trim(), approver=$('fApprover').value.trim(), matter=$('fMatter').value.trim();
+  if(!flow){alert('请填写父流程名称');return}
+  if(!approver){alert('请填写审批人');return}
+  if(!matter){alert('请填写审批事项描述');return}
+  state.decision=null;
+  state.lastCfg={flow:flow,channel:$('fChannel').value,approver:approver,timeout:$('fTimeout').value||'24',matter:matter};
+  state.phase='waiting';
+  renderSteps('waiting');
+  $('approveWrap').style.display='block';
+  $('branchWrap').innerHTML='';
+  $('approveInfo').innerHTML='<b>'+esc(flow)+'</b> 调用子流程 → 已在「'+esc($('fChannel').value)+'」向 <b>'+esc(approver)+'</b> 发起审批（超时 '+esc($('fTimeout').value||'24')+'h）：<br>'+esc(matter);
+  $('btnStart').disabled=true;
+  logLine('启动父流程「'+flow+'」→ 调用子流程 → 暂停等待 '+approver+' 审批（版本 '+(state.version==='v2'?'2.0':'1.x')+'）');
+}
+
+function decide(d){
+  if(state.phase!=='waiting')return;
+  state.decision=d;state.lastDecision=d;
+  state.phase='done';
+  state.runs++;state.human++;
+  if(state.version==='v2'){
+    state.v2++;
+    var isOk = true; // 2.0 两种情况都算「正确走分支」
+    state.good++;
+  }else{
+    state.v1++;
+    // 1.x 两种决策都判定为未能正确分支
+  }
+  renderSteps('done');
+  $('approveWrap').style.display='none';
+  var b=branchOf(state.version,d);
+  $('branchWrap').innerHTML='<div class="branch '+b.cls+'">'+b.title+'<div class="d">'+b.detail+'</div></div>';
+  $('btnStart').disabled=false;
+
+  var cfg=state.lastCfg;
+  state.history.unshift({time:now(),flow:cfg.flow,ver:state.version,decision:d==='approve'?'批准':'驳回',
+    result:state.version==='v2'?(d==='approve'?'回传approved=true→完成':'回传approved=false→驳回分支'):(d==='approve'?'结论丢失→默认分支':'结论丢失→误继续')});
+  renderStats();renderHist();renderCmp();
+  logLine('人工'+(d==='approve'?'批准':'驳回')+' → 版本'+state.version+' → '+(state.version==='v2'?'结论已回传':'结论丢失')+' → 父流程分支完成');
+  toast('流程结束：'+(state.version==='v2'?'结论已回传':'结论丢失'));
+}
+
+function renderStats(){
+  $('statWrap').style.display='block';
+  $('sRuns').textContent=state.runs;$('sV2').textContent=state.v2;$('sV1').textContent=state.v1;
+  $('sHuman').textContent=state.human;$('sGood').textContent=state.good;
+}
+function renderHist(){
+  if(!state.history.length)return;
+  $('histBody').innerHTML=state.history.map(function(h){
+    return '<tr><td>'+h.time+'</td><td>'+esc(h.flow)+'</td><td>'+h.ver+'</td><td>'+h.decision+'</td><td>'+esc(h.result)+'</td></tr>';
+  }).join('');
+}
+function renderCmp(){
+  if(!state.lastDecision)return;
+  $('cmpCard').style.display='block';
+  var d=state.lastDecision, b2=branchOf('v2',d), b1=branchOf('v1',d);
+  var rows=[
+    ['审批结论回传', '✅ 带回 {approved:'+(d==='approve'?'true':'false')+'} + 审批人/理由', '❌ 子流程结束，父流程收到 undefined'],
+    ['父流程分支', b2.title, b1.title],
+    ['风险', d==='approve'?'无：批准被正确执行':'无：驳回被正确执行',
+      d==='approve'?'审批形同虚设，人工确认不被上游感知':'误放行风险——驳回信号丢失，流程可能继续'],
+    ['适用', '请假/报销/内容审核等需人工拍板的流程', '仅适用于无需回传结论的单向通知型子流程']
+  ];
+  $('cmpBody').innerHTML=rows.map(function(r){
+    return '<tr><td><b>'+r[0]+'</b></td><td class="v2">'+esc(r[1])+'</td><td class="v1">'+esc(r[2])+'</td></tr>';
+  }).join('');
+}
+function resetRound(){
+  state.phase='idle';state.decision=null;
+  $('approveWrap').style.display='none';$('branchWrap').innerHTML='';
+  $('btnStart').disabled=false;renderSteps('idle');
+  logLine('已重置本轮（运行记录与统计保留）');
+}
+function csv(){
+  if(!state.history.length){alert('暂无运行记录');return}
+  var rows=[['时间','父流程','版本','审批决策','结果']];
+  state.history.slice().reverse().forEach(function(h){rows.push([h.time,h.flow,h.ver,h.decision,h.result])});
+  var text='\uFEFF'+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var blob=new Blob([text],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='审批流回传运行记录.csv';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  logLine('导出 CSV：审批流回传运行记录.csv（含 BOM，'+state.history.length+' 行明细）');
+  toast('CSV 已导出');
+}
+
+renderChips();renderVers();renderSteps('idle');
+$('btnStart').onclick=start;
+$('btnApprove').onclick=function(){decide('approve')};
+$('btnReject').onclick=function(){decide('reject')};
+$('btnReset').onclick=resetRound;
+$('btnCsv').onclick=csv;
+</script>
+</body>
+</html>

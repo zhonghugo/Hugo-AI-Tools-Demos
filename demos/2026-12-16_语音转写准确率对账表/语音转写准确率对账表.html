@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语音转写准确率对账表 · Hy ASR 3.0</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1a2233;--muted:#6b7480;--line:#e3e6ea;--primary:#2563eb;--primaryd:#1d4ed8;--ok:#0f9d58;--warn:#e08600;--bad:#d93025;--okbg:#e9f7ef;--warnbg:#fff5e0;--badbg:#fdecea;--subbg:#fdecea;--insbg:#fff5e0;--matchbg:#eef2ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 60px}
+header h1{font-size:23px;margin:0 0 4px}
+header .sub{color:var(--muted);margin:0 0 16px;font-size:13px}
+.tag{display:inline-block;background:#eef2ff;color:var(--primaryd);border:1px solid #dbe4ff;border-radius:6px;padding:2px 9px;font-size:12px;margin-left:8px;vertical-align:middle}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(20,30,60,.04)}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;align-items:center;justify-content:center;flex:none}
+.hint{color:var(--muted);font-size:12px;font-weight:400}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 13px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+textarea{width:100%;min-height:74px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.7;resize:vertical;color:var(--ink);background:#fbfcfd;font-family:inherit}
+textarea:focus,input:focus,select:focus{outline:2px solid #c7d7fe;border-color:var(--primary)}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.row>div{flex:1;min-width:0}
+input[type=number]{width:100%;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:13px;background:#fff;color:var(--ink)}
+.btn{border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+.btn:hover{background:var(--primaryd)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fbfcfd;border:1px solid var(--line);border-radius:9px;padding:11px 8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--primary)}
+.stat span{font-size:11.5px;color:var(--muted)}
+.verdict{border-radius:10px;padding:12px 15px;font-weight:600;font-size:14px;margin-bottom:14px;border:1px solid}
+.verdict.ok{background:var(--okbg);color:var(--ok);border-color:#bfe3cd}
+.verdict.warn{background:var(--warnbg);color:var(--warn);border-color:#f3dca8}
+.verdict.bad{background:var(--badbg);color:var(--bad);border-color:#f5c6c2}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.diffbox{border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:#fbfcfd;min-height:70px;font-size:14px;line-height:2.1;word-break:break-all}
+.diffbox .lbl{font-size:11.5px;color:var(--muted);display:block;margin-bottom:6px;line-height:1.4}
+.c{ padding:1px 2px; border-radius:3px; }
+.c.match{ }
+.c.sub{background:var(--subbg);color:var(--bad);font-weight:700}
+.c.del{background:var(--subbg);color:var(--bad);text-decoration:line-through}
+.c.ins{background:var(--insbg);color:var(--warn);font-weight:700;text-decoration:underline}
+.c .tip{font-size:10px;opacity:.75}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+th{background:#fafbfc;color:var(--muted);font-weight:600;font-size:11.5px}
+.bar{height:9px;border-radius:5px;background:#eef1f5;overflow:hidden;min-width:70px}
+.bar>i{display:block;height:100%;border-radius:5px}
+.log{background:#1e2430;color:#c8d3e0;border-radius:8px;padding:11px 13px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:11.5px;line-height:1.7;max-height:190px;overflow:auto;white-space:pre-wrap}
+.log .t{color:#7d8ba0}
+.term{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;font-size:12.5px}
+.term .hd{font-weight:600;margin-bottom:3px}
+.term .bd{color:var(--muted);font-size:11.5px}
+.term .bd b{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1a2233;color:#fff;padding:9px 18px;border-radius:8px;font-size:12.5px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .diff{grid-template-columns:1fr}
+  .row{flex-direction:column}
+  .tblwrap{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>语音转写准确率对账表 <span class="tag">Hy ASR 3.0</span></h1>
+  <p class="sub">标准文本 vs ASR 转写逐字对齐，自动标红差异、计算字错率（CER），按方言分组对比。口述财务会议/电话录音转写质量，用数据说话 —— 全部本地计算，不上传。</p>
+</header>
+
+<div class="card">
+  <h2><span class="n">1</span>选择示例场景 <span class="hint">（示例数据固化在页面内，可直接在下方文本框修改）</span></h2>
+  <div class="chips" id="chips"></div>
+  <div class="row">
+    <div>
+      <label>场景分组（用于分组对比表）</label>
+      <select id="fGroup">
+        <option value="普通话">普通话</option>
+        <option value="粤语">粤语</option>
+        <option value="方言">方言</option>
+      </select>
+    </div>
+    <div>
+      <label>判定通过线（CER ≤ 此值判通过，%）</label>
+      <input type="number" id="fPass" value="5" min="0" max="100" step="0.5">
+    </div>
+    <div>
+      <label>人工复核线（CER ≤ 此值判待复核，超过判不通过，%）</label>
+      <input type="number" id="fWarn" value="10" min="0" max="100" step="0.5">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span>录入两段文本</h2>
+  <label>标准文本（人工核对过的正确原文）</label>
+  <textarea id="fStd" placeholder="粘贴标准原文…"></textarea>
+  <label>ASR 转写文本（Hy ASR 3.0 输出）</label>
+  <textarea id="fAsr" placeholder="粘贴语音转写结果…"></textarea>
+  <div class="actions">
+    <button class="btn" id="btnRun">开始对账</button>
+    <button class="btn ghost" id="btnClear">清空</button>
+    <span class="hint">对齐采用字级编辑距离（Levenshtein），替换/删除/插入分别计数。</span>
+  </div>
+</div>
+
+<div id="result" style="display:none">
+  <div class="stats">
+    <div class="stat"><b id="sCer">–</b><span>字错率 CER</span></div>
+    <div class="stat"><b id="sSub">–</b><span>替换（错字）</span></div>
+    <div class="stat"><b id="sDel">–</b><span>删除（漏字）</span></div>
+    <div class="stat"><b id="sIns">–</b><span>插入（多字）</span></div>
+    <div class="stat"><b id="sLen">–</b><span>标准文本字数</span></div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+
+  <div class="card">
+    <h2><span class="n">3</span>逐字差异高亮</h2>
+    <div class="diff">
+      <div class="diffbox"><span class="lbl">标准文本（红=被转错/漏掉的字）</span><div id="dStd"></div></div>
+      <div class="diffbox"><span class="lbl">ASR 转写（橙=转错/多出的字）</span><div id="dAsr"></div></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--matchbg)"></i>匹配</span>
+      <span><i style="background:var(--subbg)"></i>替换/漏字（红）</span>
+      <span><i style="background:var(--insbg)"></i>多字/错字（橙）</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>方言分组 CER 对比 <span class="hint">运行不同分组后自动填入</span></h2>
+    <div class="tblwrap"><table>
+      <thead><tr><th>分组</th><th>字错率</th><th>对比</th><th>判定</th></tr></thead>
+      <tbody id="grpBody"></tbody>
+    </table></div>
+  </div>
+
+  <div class="actions" style="margin-bottom:16px">
+    <button class="btn ghost" id="btnCsv">导出对账报告 CSV</button>
+    <button class="btn ghost" id="btnCopy">复制对账摘要</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">5</span>财务会议常见术语识别易错清单 <span class="hint">转写后重点核对这些词</span></h2>
+  <div class="grid2" id="termList"></div>
+</div>
+
+<div class="card">
+  <h2><span class="n">6</span>对账日志</h2>
+  <div class="log" id="log">[系统] 语音转写准确率对账表就绪。选择示例或粘贴文本后点「开始对账」。</div>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 固化示例数据 ===== */
+var SAMPLES = [
+  {key:'s1',group:'普通话',name:'示例1 · 财务月结会议（普通话）',
+   std:'本季度应收账款总额为一千二百万元环比增长百分之八',
+   asr:'本季度应收账款总额为一千二百万元环比增长百分之吧'},
+  {key:'s2',group:'粤语',name:'示例2 · 供应商电话（粤语口音）',
+   std:'本月水电费合计三千五百元请尽快安排付款',
+   asr:'本月水电费合计三千无百元请尽快安排付款'},
+  {key:'s3',group:'方言',name:'示例3 · 门店现场沟通（方言）',
+   std:'供应商发票已收到金额为两万六千元下周三前结清',
+   asr:'供应商发片已收到金额为两万六元下周三前节清'}
+];
+var TERMS = [
+  {a:'账款',b:'帐款',note:'财务科目用「账」，转写常误为「帐」'},
+  {a:'结清',b:'节清',note:'「结清」指款项了结，易误为「节清」'},
+  {a:'计提',b:'记提',note:'「计提」为会计术语，易误为「记提」'},
+  {a:'余额',b:'余款',note:'「余额」与「余款」含义不同，需核对'},
+  {a:'百分之八',b:'百分之吧',note:'数字「八」口语转写易成「吧」'},
+  {a:'万元',b:'万员',note:'金额单位「元」易误为「员」'}
+];
+
+/* ===== 状态 ===== */
+var lastOps=null, lastMeta=null, groupResults={};
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function now(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0')}
+function logLine(t){var el=$('log');el.innerHTML+='\n<span class="t">['+now()+']</span> '+esc(t);el.scrollTop=el.scrollHeight}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},1800)}
+
+/* ===== 渲染 chips / 术语清单 ===== */
+function renderChips(){
+  $('chips').innerHTML=SAMPLES.map(function(s){
+    return '<button class="chip" data-k="'+s.key+'">'+esc(s.name)+'</button>'
+  }).join('');
+  Array.prototype.forEach.call($('chips').querySelectorAll('.chip'),function(b){
+    b.onclick=function(){
+      var s=SAMPLES.filter(function(x){return x.key===b.dataset.k})[0];
+      $('fStd').value=s.std; $('fAsr').value=s.asr; $('fGroup').value=s.group;
+      Array.prototype.forEach.call($('chips').querySelectorAll('.chip'),function(x){x.classList.remove('on')});
+      b.classList.add('on');
+      logLine('载入示例：'+s.name+'（'+s.group+'，'+s.std.length+' 字）');
+    };
+  });
+}
+function renderTerms(){
+  $('termList').innerHTML=TERMS.map(function(t){
+    return '<div class="term"><div class="hd">'+esc(t.a)+' → <b>'+esc(t.b)+'</b></div><div class="bd">'+esc(t.note)+'</div></div>'
+  }).join('');
+}
+
+/* ===== 编辑距离对齐（字级） ===== */
+function align(std,asr){
+  var a=Array.from(std), b=Array.from(asr), n=a.length, m=b.length;
+  var d=[], i, j;
+  for(i=0;i<=n;i++){d[i]=[];d[i][0]=i}
+  for(j=0;j<=m;j++){d[0][j]=j}
+  for(i=1;i<=n;i++)for(j=1;j<=m;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  }
+  var ops=[], si=n, sj=m;
+  while(si>0||sj>0){
+    if(si>0&&sj>0&&a[si-1]===b[sj-1]&&d[si][sj]===d[si-1][sj-1]){
+      ops.push({t:'match',sc:a[si-1],ac:b[sj-1]});si--;sj--;
+    } else if(si>0&&sj>0&&d[si][sj]===d[si-1][sj-1]+1){
+      ops.push({t:'sub',sc:a[si-1],ac:b[sj-1]});si--;sj--;
+    } else if(si>0&&d[si][sj]===d[si-1][sj]+1){
+      ops.push({t:'del',sc:a[si-1],ac:''});si--;
+    } else {
+      ops.push({t:'ins',sc:'',ac:b[sj-1]});sj--;
+    }
+  }
+  ops.reverse();
+  var sub=0,del=0,ins=0;
+  ops.forEach(function(o){if(o.t==='sub')sub++;else if(o.t==='del')del++;else if(o.t==='ins')ins++});
+  return {ops:ops,sub:sub,del:del,ins:ins,N:n,edits:sub+del+ins,
+          cer:n>0?(sub+del+ins)/n*100:0};
+}
+
+function renderDiff(ops){
+  var sHtml='',aHtml='';
+  ops.forEach(function(o){
+    if(o.t==='match'){
+      sHtml+='<span class="c match">'+esc(o.sc)+'</span>';
+      aHtml+='<span class="c match">'+esc(o.ac)+'</span>';
+    } else if(o.t==='sub'){
+      sHtml+='<span class="c sub">'+esc(o.sc)+'</span>';
+      aHtml+='<span class="c sub" style="background:var(--insbg);color:var(--warn)">'+esc(o.ac)+'</span>';
+    } else if(o.t==='del'){
+      sHtml+='<span class="c del">'+esc(o.sc)+'</span>';
+      aHtml+='<span class="c" style="color:#bbb">·</span>';
+    } else {
+      sHtml+='<span class="c" style="color:#bbb">·</span>';
+      aHtml+='<span class="c ins">'+esc(o.ac)+'</span>';
+    }
+  });
+  $('dStd').innerHTML=sHtml; $('dAsr').innerHTML=aHtml;
+}
+
+function judge(cer,pass,warn){
+  if(cer<=pass)return {cls:'ok',label:'✅ 通过 · 转写质量达标，可直接入账/归档'};
+  if(cer<=warn)return {cls:'warn',label:'⚠️ 待人工复核 · 差异较多，建议对照原文核对后再用'};
+  return {cls:'bad',label:'⛔ 不通过 · 转写错误率过高，需重新转写或人工重录'};
+}
+
+function renderGroups(){
+  var order=['普通话','粤语','方言'], maxC=1;
+  order.forEach(function(g){if(groupResults[g]&&groupResults[g].cer>maxC)maxC=groupResults[g].cer});
+  $('grpBody').innerHTML=order.map(function(g){
+    var r=groupResults[g];
+    if(!r)return '<tr><td>'+g+'</td><td colspan="3" style="color:var(--muted)">未运行该分组</td></tr>';
+    var color=r.cer<=r.pass?'var(--ok)':(r.cer<=r.warn?'var(--warn)':'var(--bad)');
+    return '<tr><td>'+g+'</td><td><b style="color:'+color+'">'+r.cer.toFixed(2)+'%</b></td>'+
+      '<td><div class="bar"><i style="width:'+Math.min(100,r.cer/maxC*100)+'%;background:'+color+'"></i></div></td>'+
+      '<td>'+judge(r.cer,r.pass,r.warn).label+'</td></tr>';
+  }).join('');
+}
+
+/* ===== 主流程 ===== */
+function run(){
+  var std=$('fStd').value.trim(), asr=$('fAsr').value.trim();
+  if(!std){alert('请先录入标准文本');return}
+  if(!asr){alert('请先录入 ASR 转写文本');return}
+  var pass=parseFloat($('fPass').value), warn=parseFloat($('fWarn').value);
+  if(isNaN(pass)||isNaN(warn)){alert('通过线与复核线必须填数字');return}
+  if(warn<pass){alert('人工复核线不能低于通过线');return}
+  var r=align(std,asr);
+  lastOps=r.ops;
+  lastMeta={std:std,asr:asr,group:$('fGroup').value,pass:pass,warn:warn,r:r};
+  $('result').style.display='block';
+
+  $('sCer').textContent=r.cer.toFixed(2)+'%';
+  $('sSub').textContent=r.sub; $('sDel').textContent=r.del; $('sIns').textContent=r.ins;
+  $('sLen').textContent=r.N;
+  var v=judge(r.cer,pass,warn);
+  $('verdict').className='verdict '+v.cls;
+  $('verdict').textContent=v.label+'  ｜  替换 '+r.sub+' · 删除 '+r.del+' · 插入 '+r.ins+' · 共 '+r.edits+' 处差异 / '+r.N+' 字';
+  renderDiff(r.ops);
+
+  groupResults[$('fGroup').value]={cer:r.cer,pass:pass,warn:warn};
+  renderGroups();
+
+  logLine('对账完成 ['+$('fGroup').value+']：CER '+r.cer.toFixed(2)+'%（'+r.edits+'/'+r.N+'），判定 '+v.label.split(' ')[0]);
+  toast('对账完成：字错率 '+r.cer.toFixed(2)+'%');
+}
+
+/* ===== 导出 ===== */
+function csv(){
+  if(!lastMeta){alert('请先运行对账');return}
+  var m=lastMeta,r=m.r,v=judge(r.cer,m.pass,m.warn);
+  var rows=[['序号','分组','标准文本','ASR转写文本','标准字数','替换','删除','插入','差异总数','字错率(%)','判定'],
+    [1,m.group,m.std,m.asr,r.N,r.sub,r.del,r.ins,r.edits,r.cer.toFixed(2),v.label]];
+  var csv='\uFEFF'+rows.map(function(row){
+    return row.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',');
+  }).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='语音转写对账报告_'+m.group+'.csv';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  logLine('导出 CSV：语音转写对账报告_'+m.group+'.csv（含 BOM，1 行明细）');
+  toast('CSV 已导出');
+}
+function copy(){
+  if(!lastMeta){alert('请先运行对账');return}
+  var m=lastMeta,r=m.r,v=judge(r.cer,m.pass,m.warn);
+  var txt='【语音转写对账摘要】\n分组：'+m.group+'\n字错率：'+r.cer.toFixed(2)+'%\n'+
+    '差异：替换'+r.sub+' / 删除'+r.del+' / 插入'+r.ins+'（共'+r.edits+'处 / '+r.N+'字）\n'+
+    '判定：'+v.label+'\n通过线 '+m.pass+'% / 复核线 '+m.warn+'%';
+  var done=function(){toast('摘要已复制');logLine('复制对账摘要到剪贴板')};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback(txt,done)})}
+  else fallback(txt,done);
+}
+function fallback(txt,cb){
+  var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');cb()}catch(e){alert('复制失败，请手动选择')}ta.remove();
+}
+
+/* ===== 绑定 ===== */
+renderChips();renderTerms();
+$('btnRun').onclick=run;
+$('btnClear').onclick=function(){
+  $('fStd').value='';$('fAsr').value='';$('result').style.display='none';
+  lastOps=null;lastMeta=null;groupResults={};
+  Array.prototype.forEach.call($('chips').querySelectorAll('.chip'),function(x){x.classList.remove('on')});
+  logLine('已清空全部输入与对账结果');toast('已清空');
+};
+$('btnCsv').onclick=csv;
+$('btnCopy').onclick=copy;
+$('fPass').onchange=function(){if(lastMeta){logLine('通过线调整为 '+this.value+'%（需重新对账生效）')}};
+$('fWarn').onchange=function(){if(lastMeta){logLine('复核线调整为 '+this.value+'%（需重新对账生效）')}};
+</script>
+</body>
+</html>
