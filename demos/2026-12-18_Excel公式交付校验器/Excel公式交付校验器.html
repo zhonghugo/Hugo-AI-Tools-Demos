@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Excel 公式交付校验器 · AI 生成的表格能不能直接交付？</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --teal:#0f766e; --teal-soft:#ecfdf5; --blue:#1d4ed8; --blue-soft:#eff6ff;
+  --red:#b91c1c; --red-soft:#fef2f2; --amber:#b45309; --amber-soft:#fffbeb;
+  --input:#f1f5f9;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;font-size:14px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
+header h1{font-size:25px;margin:0 0 6px;letter-spacing:-.5px}
+header .sub{color:var(--muted);margin:0 0 4px}
+header .tag{display:inline-block;background:var(--teal-soft);color:var(--teal);border:1px solid #a7f3d0;border-radius:20px;padding:2px 12px;font-size:12px;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.card h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--teal);color:#fff;border-radius:6px;font-size:12px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.hint{color:var(--muted);font-size:12.5px;margin:2px 0 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px;color:var(--ink);transition:.15s}
+.chip:hover{border-color:var(--teal)}
+.chip.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal);font-weight:600}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.row>div{flex:1;min-width:200px}
+label.field{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+input[type=number],input[type=text]{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:14px;background:#fff;color:var(--ink)}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;margin:6px 0;flex-wrap:wrap}
+.chk label{display:inline-flex;align-items:center;gap:6px;background:var(--input);border-radius:7px;padding:6px 10px;cursor:pointer}
+.chk input{accent-color:var(--teal)}
+button{border:none;border-radius:8px;padding:10px 16px;font-size:14px;cursor:pointer;font-weight:600;transition:.15s}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-main{background:var(--teal);color:#fff}
+.btn-main:hover:not(:disabled){background:#0b5f58}
+.btn-ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover:not(:disabled){border-color:var(--teal)}
+.btn-fix{background:var(--blue);color:#fff}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:520px}
+th,td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}
+th{background:var(--input);font-size:12px;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:none}
+th:last-child,td:last-child{border-right:none}
+.cell{border-radius:4px;padding:2px 5px;display:inline-block;min-width:40px}
+.cell.in{background:var(--input)}
+.cell.f{background:var(--blue-soft);color:var(--blue);font-family:ui-monospace,Menlo,Consolas,monospace}
+.cell.f small{display:block;color:var(--muted);font-family:inherit;font-size:10px}
+.cell.n{background:var(--red-soft);color:var(--red);font-weight:600}
+.cell.n::after{content:" ⚠";font-size:11px}
+.cell.t{background:#f8fafc;color:var(--muted)}
+.verdict{border-radius:10px;padding:14px 16px;font-size:15px;font-weight:700;margin:14px 0 4px;border:1px solid}
+.verdict.ok{background:var(--teal-soft);color:var(--teal);border-color:#a7f3d0}
+.verdict.warn{background:var(--amber-soft);color:var(--amber);border-color:#fde68a}
+.verdict.bad{background:var(--red-soft);color:var(--red);border-color:#fecaca}
+.verdict .why{display:block;font-size:12.5px;font-weight:400;color:var(--muted);margin-top:4px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px}
+.check{border:1px solid var(--line);border-radius:9px;padding:12px 14px;background:#fff}
+.check .t{font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px}
+.check .d{font-size:12px;color:var(--muted);margin-top:4px}
+.badge{font-size:11px;border-radius:20px;padding:1px 8px;font-weight:600}
+.badge.ok{background:var(--teal-soft);color:var(--teal)}
+.badge.warn{background:var(--amber-soft);color:var(--amber)}
+.badge.bad{background:var(--red-soft);color:var(--red)}
+.issues{margin-top:12px}
+.issue{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#fff;font-size:13px}
+.issue .ic{flex:none;font-size:15px}
+.issue .tt{flex:1;min-width:0}
+.issue .tt b{color:var(--red)}
+.issue .tt span{color:var(--muted);font-size:12px}
+.empty{color:var(--teal);background:var(--teal-soft);border-radius:8px;padding:12px;font-size:13px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+.stats .s{text-align:center;min-width:96px}
+.stats .s b{display:block;font-size:22px;color:var(--teal)}
+.stats .s span{font-size:11.5px;color:var(--muted)}
+.demo2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.demo2>div{min-width:0}
+.num{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700}
+.locked{color:var(--red)}
+.live{color:var(--blue)}
+.diff{font-size:12px;color:var(--muted);margin-top:6px}
+.notes{list-style:none;padding:0;margin:8px 0 0}
+.notes li{padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.notes li:last-child{border-bottom:none}
+.notes b{color:var(--teal)}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:560px){
+  .wrap{padding:18px 12px 48px}
+  header h1{font-size:21px}
+  .demo2{grid-template-columns:1fr}
+  .card{padding:15px 14px}
+  .stats{gap:10px}
+  .stats .s{min-width:80px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Excel 公式交付校验器</h1>
+    <p class="sub">AI 生成的「表格」看起来像表格，可到底是真公式，还是硬编码死数？交付前先体检一遍。</p>
+    <span class="tag">参考 WPS 灵犀 2.0 · 表格保留真实公式 / 动态数组 / 数据联动</span>
+  </header>
+
+  <div class="card">
+    <h2><span class="n">1</span>选一份 AI 生成的「成品表格」</h2>
+    <p class="hint">示例数据固化在本地，不上传。三份表格分别代表：有硬编码死数、全部合规、纯文本冒充表格。</p>
+    <div class="chips" id="chips"></div>
+    <div id="sampleNote" class="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>交付标准（业务表单）</h2>
+    <p class="hint">按对 AI 生成表格的要求勾选检查项、设公式占比红线。调整后重新体检即可看到判定变化。</p>
+    <div class="chk" id="checkCfg">
+      <label><input type="checkbox" id="ckFormula" checked> 真实公式（计算列必须是公式）</label>
+      <label><input type="checkbox" id="ckArray" checked> 动态数组（分类/去重须可 spill）</label>
+      <label><input type="checkbox" id="ckEdit" checked> 可编辑（须是单元格，不是文本/图片）</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div>
+        <label class="field" for="inpRedline">公式占比红线（%）：低于则判不通过</label>
+        <input type="number" id="inpRedline" value="100" min="0" max="100" step="10">
+      </div>
+      <div>
+        <label class="field">当前表格核心指标</label>
+        <div class="chk" style="margin-top:6px">
+          <span class="badge" id="stFormulaRatio">公式占比 —</span>
+          <span class="badge" id="stHardcode">硬编码 —</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>表格原件（逐格体检视图）</h2>
+    <p class="hint"><span style="color:var(--blue)">蓝底=真公式</span> · <span style="color:var(--red)">红底=硬编码死数</span> · 灰底=输入值 · 公式格下方小字为当前计算结果。</p>
+    <div class="tbl-wrap"><table id="grid"></table></div>
+    <div class="actions">
+      <button class="btn-main" id="btnInspect">开始交付体检</button>
+      <button class="btn-fix" id="btnFix">一键把硬编码转成公式</button>
+      <button class="btn-ghost" id="btnFixArray">补上动态数组</button>
+      <button class="btn-ghost" id="btnReset">还原示例</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>体检结论</h2>
+    <div id="verdict" class="verdict bad">尚未体检 —— 点上方「开始交付体检」。
+      <span class="why">判定口径：真实公式 / 可编辑为阻断项；动态数组缺失为次要项（需人工确认）。</span>
+    </div>
+    <div class="checks" id="checks"></div>
+    <div class="issues" id="issues"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>联动试算：为什么非要用公式？</h2>
+    <p class="hint">以「餐饮服务」这一行为例：改数量或单价，真公式会重算，硬编码死数纹丝不动 —— 这就是交付后最容易踩的坑。</p>
+    <div class="demo2">
+      <div>
+        <label class="field" for="tqty">数量</label>
+        <input type="number" id="tqty" value="30" min="0">
+        <label class="field" for="tprice" style="margin-top:8px">单价</label>
+        <input type="number" id="tprice" value="120" min="0">
+      </div>
+      <div>
+        <div class="chk" style="justify-content:space-between">
+          <span>真公式 =B×C</span><span class="num live" id="tformula">3600</span>
+        </div>
+        <div class="chk" style="justify-content:space-between">
+          <span>硬编码死数</span><span class="num locked" id="thard">3600</span>
+        </div>
+        <div class="diff" id="tdiff">现在两者相同 —— 把数量改成 40 看看差异。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">6</span>统计与常见坑清单</h2>
+    <div class="stats" id="stats"></div>
+    <ul class="notes">
+      <li><b>硬编码冒充公式：</b>数字看着对，改一个输入就全错 —— 计算列必须逐格核对是否真公式。</li>
+      <li><b>动态数组丢失：</b>分类/去重被存成静态值，新增数据不再自动扩展 —— 交付时确认 spill 区域还在。</li>
+      <li><b>纯文本冒充表格：</b>用竖线拼出来的「表格」不可排序、不可改公式 —— 必须拿到真正的单元格文件。</li>
+      <li><b>跨表引用失效：</b>AI 引用了不存在的表名，打开就 #REF! —— 交付前逐条点开引用源确认。</li>
+    </ul>
+    <div class="actions">
+      <button class="btn-ghost" id="btnCsv">导出体检报告 CSV</button>
+      <button class="btn-ghost" id="btnCopy">复制摘要</button>
+    </div>
+  </div>
+
+  <div class="foot">单文件自包含 · 示例数据固化 · file:// 直接打开即可运行 · 参考 WPS 灵犀 2.0（2026-12-18，5星）</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---- 固化示例数据 ----
+  // cell: {k:"in"|"f"|"n"|"t", v:显示文本, cv:公式结果}
+  // 列 type: in=输入列, calc=计算列
+  var SAMPLES = [
+    {
+      key:"fee", name:"费率报价表 · AI 生成版",
+      note:"报价小计列里混入 2 个硬编码死数（餐饮服务 3600、包装耗材 900），且分类汇总未用动态数组 —— 典型的「看着对、改就错」。",
+      cols:[{name:"服务项目",type:"in"},{name:"数量",type:"in"},{name:"单价",type:"in"},{name:"小计",type:"calc"}],
+      arrays:false, editable:true,
+      rows:[
+        [{k:"t",v:"场地租赁"},{k:"in",v:"5"},{k:"in",v:"2000"},{k:"f",v:"=B2*C2",cv:10000}],
+        [{k:"t",v:"餐饮服务"},{k:"in",v:"30"},{k:"in",v:"120"},{k:"n",v:"3600",cv:3600}],
+        [{k:"t",v:"物料制作"},{k:"in",v:"10"},{k:"in",v:"85"},{k:"f",v:"=B4*C4",cv:850}],
+        [{k:"t",v:"包装耗材"},{k:"in",v:"8"},{k:"in",v:"100"},{k:"n",v:"900",cv:900}]
+      ],
+      trialRow:1
+    },
+    {
+      key:"stock", name:"门店库存表 · 干净版",
+      note:"金额列全部是真公式（=B×C），状态列用 =IF 动态判定，分类用动态数组 spill —— 可直接交付。",
+      cols:[{name:"商品",type:"in"},{name:"库存",type:"in"},{name:"单价",type:"in"},{name:"金额",type:"calc"},{name:"状态",type:"calc"}],
+      arrays:true, editable:true,
+      rows:[
+        [{k:"t",v:"大米"},{k:"in",v:"120"},{k:"in",v:"5"},{k:"f",v:"=B2*C2",cv:600},{k:"f",v:'=IF(B2<50,"补货","正常")',cv:"正常"}],
+        [{k:"t",v:"食用油"},{k:"in",v:"40"},{k:"in",v:"45"},{k:"f",v:"=B3*C3",cv:1800},{k:"f",v:'=IF(B3<50,"补货","正常")',cv:"补货"}],
+        [{k:"t",v:"面粉"},{k:"in",v:"200"},{k:"in",v:"3"},{k:"f",v:"=B4*C4",cv:600},{k:"f",v:'=IF(B4<50,"补货","正常")',cv:"正常"}]
+      ],
+      trialRow:-1
+    },
+    {
+      key:"text", name:"经营核算表 · 纯文本冒充",
+      note:"整张表是 AI 用竖线拼出来的文本块，没有单元格、没有公式、不可编辑 —— 交付后业务同事改不动、也算不了。",
+      cols:[{name:"项目",type:"in"},{name:"数量",type:"in"},{name:"单价",type:"in"},{name:"小计",type:"calc"}],
+      arrays:false, editable:false, isText:true,
+      rows:[
+        [{k:"t",v:"场地租赁 | 5 | 2000 | 10000"},{k:"t",v:""},{k:"t",v:""},{k:"t",v:""}],
+        [{k:"t",v:"餐饮服务 | 30 | 120 | 3600"},{k:"t",v:""},{k:"t",v:""},{k:"t",v:""}],
+        [{k:"t",v:"物料制作 | 10 | 85 | 850"},{k:"t",v:""},{k:"t",v:""},{k:"t",v:""}]
+      ],
+      trialRow:-1
+    }
+  ];
+
+  var cur = null;      // 当前示例（可变的深拷贝）
+  var lastCheck = null;
+  var redline = 100;
+
+  function clone(s){
+    return {
+      key:s.key, name:s.name, note:s.note, cols:s.cols.map(function(c){return {name:c.name,type:c.type};}),
+      arrays:s.arrays, editable:s.editable, isText:!!s.isText, trialRow:s.trialRow,
+      rows:s.rows.map(function(r){return r.map(function(c){return {k:c.k,v:c.v,cv:c.cv};});})
+    };
+  }
+
+  function toast(msg){
+    var t=$("toast"); t.textContent=msg; t.classList.add("show");
+    clearTimeout(t._timer); t._timer=setTimeout(function(){t.classList.remove("show");},1800);
+  }
+
+  function renderChips(){
+    var h="";
+    SAMPLES.forEach(function(s,i){
+      h+='<button class="chip'+(cur&&cur.key===s.key?' on':'')+'" data-i="'+i+'">'+s.name+'</button>';
+    });
+    $("chips").innerHTML=h;
+    Array.prototype.forEach.call($("chips").querySelectorAll(".chip"),function(b){
+      b.addEventListener("click",function(){ load(parseInt(b.getAttribute("data-i"),10)); });
+    });
+  }
+
+  function load(i){
+    cur=clone(SAMPLES[i]); lastCheck=null;
+    $("sampleNote").textContent=cur.note;
+    redline=parseInt($("inpRedline").value,10)||0;
+    renderChips(); renderGrid(); resetVerdict(); renderStats(); renderTrial();
+  }
+
+  function renderGrid(){
+    if(!cur){ $("grid").innerHTML=""; return; }
+    var h="<thead><tr>"+cur.cols.map(function(c){return "<th>"+c.name+"</th>";}).join("")+"</tr></thead><tbody>";
+    cur.rows.forEach(function(r,ri){
+      h+="<tr>";
+      r.forEach(function(c,ci){
+        var cls="cell "+c.k;
+        var inner=esc(c.v);
+        if(c.k==="f") inner+="<small>→ "+esc(String(c.cv))+"</small>";
+        h+="<td><span class='"+cls+"'>"+inner+"</span></td>";
+      });
+      h+="</tr>";
+    });
+    h+="</tbody>";
+    $("grid").innerHTML=h;
+    updateInlineStats();
+  }
+
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+  function calcStats(){
+    var f=0,n=0,total=0;
+    if(cur){
+      cur.cols.forEach(function(c,ci){
+        if(c.type!=="calc") return;
+        cur.rows.forEach(function(r){
+          total++;
+          if(r[ci].k==="f") f++; else if(r[ci].k==="n") n++;
+        });
+      });
+    }
+    var ratio= total? Math.round(f/total*100):0;
+    return {f:f,n:n,total:total,ratio:ratio};
+  }
+
+  function updateInlineStats(){
+    var s=calcStats();
+    var rb=$("stFormulaRatio"), hb=$("stHardcode");
+    rb.textContent="公式占比 "+s.ratio+"%";
+    rb.className="badge "+(s.ratio>=redline?"ok":"bad");
+    hb.textContent="硬编码 "+s.n+" 格";
+    hb.className="badge "+(s.n===0?"ok":"bad");
+  }
+
+  function resetVerdict(){
+    var v=$("verdict");
+    v.className="verdict bad";
+    v.innerHTML="尚未体检 —— 点上方「开始交付体检」。";
+    $("checks").innerHTML="";
+    $("issues").innerHTML="";
+  }
+
+  function inspect(){
+    if(!cur){ toast("请先选一份表格"); return; }
+    redline=parseInt($("inpRedline").value,10);
+    if(isNaN(redline)){ toast("红线须填数字"); return; }
+    var s=calcStats();
+    var checks=[];
+
+    // 1 真实公式
+    if($("ckFormula").checked){
+      var ok=s.ratio>=redline;
+      checks.push({key:"formula",ok:ok,lv:ok?"ok":"bad",title:"真实公式",detail:"计算列公式占比 "+s.ratio+"%（红线 "+redline+"%），共 "+s.f+"/"+s.total+" 格是公式。"});
+    }
+    // 2 动态数组
+    if($("ckArray").checked){
+      checks.push({key:"array",ok:cur.arrays,lv:cur.arrays?"ok":"warn",title:"动态数组",detail:cur.arrays?"分类/去重区域可 spill，新增数据会自动扩展。":"分类结果被存成静态值，新增数据不会自动扩展（需人工确认）。"});
+    }
+    // 3 可编辑
+    if($("ckEdit").checked){
+      checks.push({key:"edit",ok:cur.editable,lv:cur.editable?"ok":"bad",title:"可编辑",detail:cur.editable?"是真正的单元格文件，可排序、可改公式。":"是纯文本/图片冒充的表格，不可编辑、不可计算。"});
+    }
+
+    var verdict="ok", why="";
+    checks.forEach(function(c){
+      if(c.lv==="bad") verdict="bad";
+      else if(c.lv==="warn"&&verdict!=="bad") verdict="warn";
+    });
+    var vv=$("verdict");
+    if(verdict==="ok"){ vv.className="verdict ok"; vv.innerHTML="✅ 可交付 —— 三项标准全部达标。"; }
+    else if(verdict==="warn"){ vv.className="verdict warn"; vv.innerHTML="⚠️ 可交付，但需人工确认 —— 没有阻断项，存在次要项（动态数组缺失）。"; }
+    else { vv.className="verdict bad"; vv.innerHTML="⛔ 不可直接交付 —— 存在阻断项，请按下方问题清单返工。"; }
+    vv.innerHTML+='<span class="why">判定口径：真实公式 / 可编辑为阻断项；动态数组为次要项。勾选的检查项越少，判定越宽松。</span>';
+
+    $("checks").innerHTML=checks.map(function(c){
+      var label=({"ok":"通过","warn":"需确认","bad":"不通过"})[c.lv];
+      return "<div class='check'><div class='t'><span class='badge "+c.lv+"'>"+label+"</span>"+c.title+"</div><div class='d'>"+c.detail+"</div></div>";
+    }).join("");
+
+    var issues=[];
+    if(s.n>0){
+      cur.cols.forEach(function(c,ci){
+        if(c.type!=="calc") return;
+        cur.rows.forEach(function(r,ri){
+          if(r[ci].k==="n") issues.push({ic:"⛔",t:"第 "+(ri+2)+" 行 · "+c.name+"：硬编码 "+r[ci].v+"（应为公式 =B"+(ri+2)+"*C"+(ri+2)+"）",s:"改数量/单价不会联动，且数值可能算错。"});
+        });
+      });
+    }
+    if(!cur.arrays) issues.push({ic:"⚠️",t:"动态数组缺失：分类/去重结果被存成静态值",s:"新增数据不会自动扩展，需人工确认或让 AI 重出。"});
+    if(!cur.editable) issues.push({ic:"⛔",t:"表格不可编辑：AI 输出的是纯文本块而非单元格文件",s:"必须要求 AI 交付真正的 .xlsx / 可编辑表格。"});
+    if(issues.length===0) issues.push({ic:"✅",t:"未发现问题：计算列均为真公式，表格可编辑、可联动。",s:"可进入业务复核环节。"});
+    $("issues").innerHTML=issues.map(function(x){
+      return "<div class='issue'><span class='ic'>"+x.ic+"</span><div class='tt'><b>"+x.t+"</b><br><span>"+x.s+"</span></div></div>";
+    }).join("");
+
+    lastCheck={verdict:verdict,checks:checks,issues:issues,stats:s};
+    renderStats(); updateInlineStats();
+  }
+
+  function fixFormulas(){
+    if(!cur){ toast("请先选一份表格"); return; }
+    if(cur.isText){ toast("纯文本表格无法就地修复，需让 AI 重出可编辑文件"); return; }
+    var cnt=0;
+    cur.cols.forEach(function(c,ci){
+      if(c.type!=="calc") return;
+      cur.rows.forEach(function(r,ri){
+        if(r[ci].k!=="f"){
+          var b=parseFloat(r[1]&&r[1].v), cc=parseFloat(r[2]&&r[2].v);
+          var cv=(isNaN(b)||isNaN(cc))?0:(b*cc);
+          r[ci]={k:"f",v:"=B"+(ri+2)+"*C"+(ri+2),cv:cv}; cnt++;
+        }
+      });
+    });
+    renderGrid(); renderStats(); renderTrial();
+    toast(cnt?("已把 "+cnt+" 个硬编码转成真公式，可重新体检"):"没有需要转换的硬编码");
+  }
+
+  function fixArray(){
+    if(!cur){ toast("请先选一份表格"); return; }
+    if(cur.arrays){ toast("该表格已有动态数组"); return; }
+    cur.arrays=true; renderStats(); toast("已补上动态数组标记，可重新体检");
+  }
+
+  function renderStats(){
+    if(!cur||!lastCheck){ $("stats").innerHTML=""; return; }
+    var s=lastCheck.stats;
+    var vmap={ok:"可交付",warn:"需确认",bad:"不可交付"};
+    var arr=[
+      [s.f,"公式格"],[s.n,"硬编码格"],[cur.arrays?"有":"无","动态数组"],
+      [vmap[lastCheck.verdict],"体检结论"],[lastCheck.checks.filter(function(c){return c.lv==="ok";}).length+" / "+lastCheck.checks.length,"达标项"]
+    ];
+    $("stats").innerHTML=arr.map(function(a){return "<div class='s'><b>"+a[0]+"</b><span>"+a[1]+"</span></div>";}).join("");
+  }
+
+  function renderTrial(){
+    if(!cur||cur.trialRow<0||!cur.rows[cur.trialRow]){ $("tdiff").textContent="该示例无可演示的硬编码对照行。"; return; }
+    var q=parseFloat($("tqty").value)||0, p=parseFloat($("tprice").value)||0;
+    var hard=cur.rows[cur.trialRow][3];
+    var hn=(hard&&hard.k==="n")?parseFloat(hard.v):q*p;
+    $("tformula").textContent=formatNum(q*p);
+    $("thard").textContent=formatNum(hn);
+    var d=Math.abs(q*p-hn);
+    $("tdiff").textContent = d>0 ? ("差异 ¥"+formatNum(d)+" —— 硬编码格不会随输入变化，交付后极易算错。") : "现在两者相同 —— 把数量改成 40 看看差异。";
+  }
+
+  function formatNum(x){
+    return (Math.round(x*100)/100).toLocaleString("zh-CN",{minimumFractionDigits:0,maximumFractionDigits:2});
+  }
+
+  function summary(){
+    if(!cur||!lastCheck) return "";
+    var lines=[
+      "Excel 公式交付校验报告",
+      "表格："+cur.name,
+      "体检结论："+({ok:"可交付",warn:"需人工确认",bad:"不可直接交付"})[lastCheck.verdict],
+      "公式占比："+lastCheck.stats.ratio+"%（红线 "+redline+"%）",
+      "硬编码格："+lastCheck.stats.n+" / "+lastCheck.stats.total+" 计算格",
+      "动态数组："+(cur.arrays?"有":"无")+"　可编辑："+(cur.editable?"是":"否"),
+      "问题清单："
+    ];
+    lastCheck.issues.forEach(function(x,i){ lines.push("  "+(i+1)+". "+x.t+" —— "+x.s); });
+    lines.push("参考：WPS 灵犀 2.0（2026-12-18，5星）");
+    return lines.join("\n");
+  }
+
+  function downloadCsv(){
+    if(!lastCheck){ toast("请先体检再导出"); return; }
+    var rows=[["项目","内容"]];
+    var s=lastCheck.stats;
+    rows.push(["表格",cur.name]);
+    rows.push(["体检结论",({ok:"可交付",warn:"需人工确认",bad:"不可直接交付"})[lastCheck.verdict]]);
+    rows.push(["公式占比",s.ratio+"%"]);
+    rows.push(["公式格",s.f]);
+    rows.push(["硬编码格",s.n]);
+    rows.push(["动态数组",cur.arrays?"有":"无"]);
+    rows.push(["可编辑",cur.editable?"是":"否"]);
+    rows.push(["问题数",lastCheck.issues.length]);
+    lastCheck.issues.forEach(function(x,i){ rows.push(["问题"+(i+1),x.t+"；"+x.s]); });
+    var csv="\ufeff"+rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");}).join("\r\n");
+    var blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="Excel公式交付体检报告.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    toast("已导出体检报告 CSV");
+  }
+
+  function copySummary(){
+    var t=summary();
+    if(!t){ toast("请先体检再复制"); return; }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){toast("摘要已复制");}).catch(function(){fallbackCopy(t);});
+    } else fallbackCopy(t);
+  }
+  function fallbackCopy(t){
+    var ta=document.createElement("textarea"); ta.value=t;
+    ta.style.position="fixed"; ta.style.left="-9999px";
+    document.body.appendChild(ta); ta.select();
+    try{document.execCommand("copy");toast("摘要已复制");}catch(e){toast("复制失败，请手动选择");}
+    document.body.removeChild(ta);
+  }
+
+  // ---- 绑定 ----
+  $("btnInspect").addEventListener("click",inspect);
+  $("btnFix").addEventListener("click",fixFormulas);
+  $("btnFixArray").addEventListener("click",fixArray);
+  $("btnReset").addEventListener("click",function(){
+    if(cur) load(SAMPLES.map(function(s){return s.key;}).indexOf(cur.key));
+  });
+  $("inpRedline").addEventListener("input",function(){
+    redline=parseInt(this.value,10)||0; updateInlineStats();
+  });
+  ["ckFormula","ckArray","ckEdit"].forEach(function(id){ $(id).addEventListener("change",function(){ updateInlineStats(); }); });
+  ["tqty","tprice"].forEach(function(id){ $(id).addEventListener("input",renderTrial); });
+  $("btnCsv").addEventListener("click",downloadCsv);
+  $("btnCopy").addEventListener("click",copySummary);
+
+  load(0);
+})();
+</script>
+</body>
+</html>
