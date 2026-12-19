@@ -1,0 +1,180 @@
+{
+ "date": "2026-12-19",
+ "source": "WebSearch 多轮采集核实（当日聚合 AI Radar/AIDaily/AI Top News/钛媒体/网易、GitHub trending 聚合 ossradar/hotrepo/trendingrepos、官方源 blog.google/openai.com/research.meta.ai、财联社/腾讯新闻多源核实）",
+ "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+ "table_id": "tbltCHyotV8hdemf",
+ "collected_at": "2026-12-19T10:14:48",
+ "count": 7,
+ "table_total_before": 612,
+ "items": [
+  {
+   "资讯标题": "谷歌发布 Gemini Helium：为高并发工作流与并行子代理而生的新一代主力模型，1M 上下文、输出 token 减 40%、xhigh 编程速度翻倍",
+   "摘要": "12月18日谷歌发布、12月19日全球推送 Gemini Helium（氦），接棒一个多月前发布的 Hydrogen，定位高频重复工作与并行子代理。默认思考档即追平 Hydrogen 最高智能分、输出 token 减少 40% 以上；中档编程成本降 20–30%，xhigh 档单轮编程速度最高翻倍。AA Intelligence Index v5.1 得 55 分（Hydrogen 50），Zapier AutomationBench v1.5 得 52.0%，Code Arena WebDev 较上代涨 56 分且为前十最快。定价输入 $1.50/百万、输出 $7.50/百万 token，较 OpenAI/Anthropic 同类低约 25%，1M 上下文窗口，已在 Gemini API、AI Studio、Antigravity、企业版与 Gemini App 全面上线。官方示例：Neon 做总包规划、同时调 25 个 Helium 并行测试 3D 游戏、汇总报告并修复 4 处 bug。blog.google 官方博客与财联社/腾讯新闻多源核实，性能数据为谷歌内部测试。",
+   "推荐原因": "与用户 8 平台 Master+Subagent 框架完全同构——大模型规划、小模型并行干活的「分档派活」被谷歌官方产品化，25 个 Helium 并行修 bug 的案例可直接作为多 Agent 编排面试案例；单位任务成本与 token 消耗正是用户做 Agent 落地时最在意的账。",
+   "工具建议": "在 Antigravity 里搭一个小任务：让旗舰模型 Neon 拆计划、多个 Helium 并行处理查资料/读文件/改代码，对比单模型跑同一任务的速度与成本，记录输出 token 是否真减 40%。",
+   "VibeCoding小工具机会": "做「大模型+小模型分档派活成本模拟器」单文件 HTML：表单化配置 1 个规划模型 + N 个并行子代理、任务数与 token 单价，可视化对比单模型全包 vs 分档并行的成本/耗时/质量，附「哪些任务适合外包给快模型」判断清单，把 Master+Subagent 的账讲清楚。",
+   "推荐指数": 5,
+   "需求/痛点": "Agent 一拉起一堆子代理就用旗舰模型，算力和订阅额度都扛不住；高频小任务用大模型又慢又贵；并行了但成本说不清。",
+   "链接": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28nEvktCJVt"
+  },
+  {
+   "资讯标题": "OpenAI 发布 GPT-Live-1.2：全双工架构扩展到视频，可同时听、说、看并共享屏幕，成为 ChatGPT/Codex 默认语音模型",
+   "摘要": "12月18日 OpenAI 官方发布 GPT-Live-1.2，把全双工架构从音频扩展到实时视频：模型持续处理摄像头或共享手机屏幕的视频帧，同时听说、实时回应并判断何时把复杂推理委派给前沿模型。支持手机摄像头分步指导、翻译路牌、屏幕共享讨论保险表格或新应用上手；摄像头仅在用户主动开实时视频时启用。成为 Plus/Pro/Business/Enterprise 在 ChatGPT 与 Codex 的默认语音模型，iOS/Android 支持实时视频与屏幕共享；Free/Go 用 GPT-Live-1.2 Quip。新增 15 种语音共 41 种、11 种语言，API 同步开放全双工视频并新增 speech_eagerness 参数控制响应快慢。官方称 5 项视频基准中 4 项、5 项语音基准中 4 项优于或持平所有参评模型。openai.com 官方中英文页与 system card 核实，分数为厂商自报。",
+   "推荐原因": "语音+视频正成为 Agent 新入口，与 12/16 收录的 Claude Code 双向语音、Freefall 语音桌面 Agent 构成连续趋势；「边看边说边委派推理」的前后端分工与用户关注的多 Agent 分档同频，屏幕共享填表场景对财务/流程信息化有直接演示价值。",
+   "工具建议": "用手机屏幕共享一个真实的多步骤场景（如某系统录入表单），让 GPT-Live-1.2 边看边指导，观察它是否会在步骤变动时实时改口、哪些环节会转给后端推理；再在 API 里调 speech_eagerness 看响应速度差异。",
+   "VibeCoding小工具机会": "做「边看边说的屏幕指导流程图」单文件 HTML：用交互时间轴模拟「摄像头/屏幕共享→实时视频帧+语音→前端听听说说→复杂推理委派后端→分步反馈」，配「适合交给视频 Agent 的任务 vs 必须人工确认的高风险操作」清单，作为语音入口落地讲解 demo。",
+   "推荐指数": 5,
+   "需求/痛点": "语音助手只会一问一答、看不到屏幕；分步指导无法根据用户实际操作实时改；复杂问题前端模型硬扛推理慢又不准。",
+   "链接": "https://openai.com/zh-Hans-CN/index/introducing-gpt-live-1-2/",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28nEvrnDSAB"
+  },
+  {
+   "资讯标题": "Meta 开源 Muse Glimmer 1.5：30B 稠密多模态模型，单张消费级 GPU 跑 Mac/PC，32GB 内存装下 1M 上下文",
+   "摘要": "12月18日 Meta AI 发布 Muse Glimmer 1.5，30B 参数稠密多模态模型，官方称同为 30B 规模下最强的本地智能体与编码模型，可在单张消费级 GPU 的 Mac 或 PC 上离线运行。原生支持图像/视频输入、low 到 xhigh 可调推理强度；INT4/NVFP4 量化 + 4-bit KV 缓存让 32GB 内存设备装下 100 万 token 上下文。权重 Apache 2.0 在 Hugging Face 与 dev.meta.ai 放出，同步开源 muse-inference 本地推理引擎（含 DFlash-2 推测解码，RTX 5090 INT4 解码达 271.8 tok/s）；兼容 llama.cpp、ExecuTorch，可用 vLLM/SGLang 服务化、TorchTitan 微调。官方基准 DeepSWE v1.1 74.1、Terminal-Bench 4.1 34.9、OSWorld v2.1 32.1，均超 Qwen4-35B-A3B 等对手。research.meta.ai 官方博客多源核实，基准含厂商自报。注：与库内 11/10 Muse Ember 为不同模型系列。",
+   "推荐原因": "本地可跑、数据不出设备的 30B 多模态模型，正对口用户财务信息化/数据合规背景——敏感业务数据用本地模型喂给 Agent，不必上云；「持久状态+跨重启记忆+自我管理记忆」也呼应跨会话交接关注点。",
+   "工具建议": "按官方三条命令装 muse-inference 跑通本地 HTTP 服务，用一个自己熟悉的小任务（如读一份 CSV 出个人财务看板）验证：能否离线完成、1M 上下文是否真装得下、重启后记忆是否保留。",
+   "VibeCoding小工具机会": "做「本地多模态模型能力对照表」单文件 HTML：把 Glimmer 1.5 与云端旗舰按隐私/成本/延迟/能力四维做成可筛选对比，配一份「哪些数据必须本地跑」自查清单（财务/客户/合规），作为企业 AI 落地面试素材。",
+   "推荐指数": 5,
+   "需求/痛点": "敏感数据不敢上云；本地小模型智能不够、上下文装不下；Agent 跑几小时就忘上下文、重启要从头交代。",
+   "链接": "https://research.meta.ai/blog/muse-glimmer-1-5",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28nEvrnD3pG"
+  },
+  {
+   "资讯标题": "PopostAI/popost 开源：贴一条链接复刻 10+ 平台爆款视频/图文为可编辑项目，200+ 模板、支持 20+ Agent",
+   "摘要": "12月17日上线、12月19日持续登 GitHub 内容榜（约 4.3k 星，两天 +1.9k）的开源 Agent Skill。把 TikTok/Instagram/YouTube/X/小红书/抖音/视频号/微博/B站/快手等 10+ 平台的爆款视频或图文链接，一键复刻成可继续编辑的项目；内置 200+ 爆款模板，覆盖动效、讲解、带货短视频、carousel 图文等。作为 Skill 支持 Codex、Claude Code、DSH、WorkBuddy 等 20+ Agent：在 Agent 里描述主题、给参考链接和素材，Agent 分析参考→生成你的版本→交付成品和可编辑工程，文字/图层/时间线都能再改。本地免费跑，GitHub 仓库与 opentoolteam/builderoom 多源核实，许可证标注为 Apache-2.0（部分聚合站标 Custom/Other，接入前以仓库实际 LICENSE 为准）。",
+   "推荐原因": "直接对口用户小红书内容管线——复刻爆款结构做图文/短视频，且明确支持 WorkBuddy（用户主力工作台）与 Codex/Claude Code；「每条内容都是可编辑代码」的思路与用户单文件 HTML demo 的作品集方式一致。注意只复刻结构、遵守平台规则，不涉及自动化搜索账号。",
+   "工具建议": "用一条公开的爆款图文链接试复刻：把主题换成自己的 AI 落地选题，交付后打开编辑器改文字/图层跑通闭环，核对导出物是否干净无水印。",
+   "VibeCoding小工具机会": "做「爆款图文结构拆解清单」单文件 HTML：把你所在领域的 5 条爆款按钩子/结构/节奏/CTA 拆成可复用模板，配一键复制的口播/图文骨架，作为小红书选题 demo——把 popost 的复刻思路做成不依赖工具的轻量版。",
+   "推荐指数": 4,
+   "需求/痛点": "看到爆款不知道怎么拆解复用；从零做图文/短视频耗时；AI 生成的成品不能改、每版都要重来。",
+   "链接": "https://github.com/PopostAI/popost",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "RPA/流程自动化"
+   ],
+   "record_id": "reczz28nEvrnE4Mh"
+  },
+  {
+   "资讯标题": "OpenAI 详解 ChatGPT Intelligent UI：服务器端编译器把模型输出边流式边编译成可交互界面，回应系统最大升级之一",
+   "摘要": "12月18日 OpenAI 发布工程博客，详解 ChatGPT 的 Intelligent UI——让模型为每条回答即时设计界面（图表、交互计算器、对比工具、可缩放配方等），是回应系统自上线以来最大规模升级之一。技术栈三件：服务器端编译器把模型输出当作 token 到位就编译成 JavaScript 程序（JSX 起始标签一写完就补隐式闭合标签，前端边写边显示），客户端运行时在隔离沙箱执行程序、维护组件状态与交互（用户流式过程中拖滑块，后续更新不会把滑块弹回初始值），平台原生渲染器适配各端原生控件。模型还能内联写 HTML 作为逃生口。安全上用 Daybreak 模型做大规模自动化红队、蜜罐端点验证数据外泄防护。openai.com 官方工程博客与多家媒体核实；功能随 GPT-6 于 10 月推出，本次是技术细节披露。",
+   "推荐原因": "与用户单文件 HTML demo 的作品集路线高度同频——「模型直接产出可交互界面、边生成边能用」正是 VibeCoding 的核心形态；沙箱隔离+状态保持+红队验证也给用户做 Agent 产出物落地提供了安全设计参照。",
+   "工具建议": "对比同一个数据问题用 Markdown 表格 vs 让模型生成交互图表回答的体验差；再看官方示例里「流式过程中控件可用」的做法，借鉴到自己 demo 的交互设计。",
+   "VibeCoding小工具机会": "做「可流式交互的费率计算器」单文件 HTML：仿 Intelligent UI 思路——控件随输入即时出结果、不整页重刷，配「哪些回答适合做成交互界面 vs 纯文本」判断清单，作为财务 AI 落地的可视化 demo。",
+   "推荐指数": 4,
+   "需求/痛点": "AI 回答只能是静态文字，数据问题看不出趋势；交互界面生成慢、移动端卡顿；流式输出时用户一操作就被重置。",
+   "链接": "https://openai.com/index/how-we-built-intelligent-ui/",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28nEvrnDOfe"
+  },
+  {
+   "资讯标题": "future-agi/omega 开源：面向长时运行、自我改进自主 Agent 与 Agent 团队的 TypeScript 框架",
+   "摘要": "12月19日 GitHub trending 上升项目（约 1.9k 星，3 天从 421 涨到 1895，日均 +319）。TypeScript 框架，专为长时运行、可自我改进的自主 Agent 与 Agent 团队设计：Agent 能按计划和实时事件行动、崩溃后存活继续跑、作为团队协作；面向需要跑数小时到数天的任务。与同期 t3code（104k 星，手机统一控制多编码 Agent）、paperclip（122k 星，一个看板派目标/跟进度/管成本的 Agent 团队编排）同属「多 Agent 编排」上升赛道。hotrepo、github.locker、trendingrepos 多源核实，星数口径因抓取时点有差异，以 GitHub 实时页为准。",
+   "推荐原因": "对口用户 Master+Subagent 协同框架的「长时任务存活 + 团队协作 + 按事件行动」三点——这是用户正在写的多 Agent 文章和 8 平台框架里最难的工程问题；可作为框架选型参考。",
+   "工具建议": "读 README 看它的 Agent 存活与协作机制，对照自己现有框架列一张差距表：崩溃恢复、任务派发、成本控制各有无实现，再决定要不要引入。",
+   "VibeCoding小工具机会": "做「长时 Agent 团队编排检查表」单文件 HTML：把崩溃恢复/事件触发/团队分工/成本控制/人工审批门做成可勾选清单，配一张 Master→Subagent 派活流程图，作为多 Agent 框架讲解 demo。",
+   "推荐指数": 4,
+   "需求/痛点": "长任务一崩就全丢、要从头跑；多个 Agent 不知道谁干啥；出事没法定位、成本没人管。",
+   "链接": "https://github.com/future-agi/omega",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28nEvrnBdDE"
+  },
+  {
+   "资讯标题": "DeskDive 开源：17MB Rust 写的 OpenAI Skydive 开源平替，三端可跑、截屏延迟 <6ms、支持 stdio MCP",
+   "摘要": "12月19日 GitHub trending 上升项目（约 3.3k 星，3 天冲到，日均 +966）。约 17MB 原生 Rust 实现，覆盖 Linux/Windows/macOS 三端，对标闭源且仅支持 macOS 26+、要 $100–500/月订阅的 OpenAI Skydive。截屏延迟 <6ms，把屏幕帧 + 语音/文字指令流式发给所选模型（DeepSeek/Gemini Live/Ollama/任意模型），由模型用鼠标键盘驱动桌面，支持 stdio MCP。同赛道还有 opensky（5.7k 星、三端签名包、可离线 Ollama+Whisper）、divemakeup（30MB Go、默认只读、点击穿透标注）等，均在 Skydive 发布后 3–4 天内爆发。ossradar、trendingrepos、腾讯云开发者社区多源核实，star 数站间差异 10–30%，以 GitHub 实时页为准。注：与库内 12/16 收录的 freefall 为不同项目，freefall 是 macOS 原生 Python/Swift 方案，DeskDive 主打轻量 Rust 三端。",
+   "推荐原因": "RPA/桌面自动化是用户求职主线，且轻量跨平台 + 默认只读 + MCP 接入正是企业落地要的安全与部署条件；三端覆盖解决了 freefall 仅 Mac 的限制，可作为桌面 Agent 选型的对照方案。",
+   "工具建议": "在自己的系统上跑一遍：测截屏延迟与动作准确率，重点验证默认只读设置是否真的拦住误操作，再看能否用 MCP 从现有 Agent 直接接管。",
+   "VibeCoding小工具机会": "做「桌面 Agent 选型对照器」单文件 HTML：把 freefall/DeskDive/opensky 按平台/体积/延迟/安全默认/模型自由度做成可筛选对比表，配一份「上生产前必测的 6 项」清单，作为 RPA 落地方案讲解 demo。",
+   "推荐指数": 4,
+   "需求/痛点": "闭源桌面 Agent 又贵又锁平台；截图—等待—点击串行循环太慢；怕 Agent 误操作又想要自动化。",
+   "链接": "https://github.com/lymvista/DeskDive",
+   "日期": "2026-12-19T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "RPA/流程自动化"
+   ],
+   "record_id": "reczz28nEvrnDsLY"
+  }
+ ],
+ "table_total_after": 619
+}

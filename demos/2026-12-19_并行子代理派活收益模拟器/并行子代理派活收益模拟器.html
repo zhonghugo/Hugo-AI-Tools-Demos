@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>并行子代理派活收益模拟器</title>
+<style>
+:root{
+  --bg:#f5f7fb;--card:#ffffff;--ink:#1a2233;--muted:#6b7688;--line:#e3e8f0;
+  --primary:#3b5bdb;--primary-d:#2f49b0;--ok:#2b8a3e;--warn:#b8860b;--bad:#c92a2a;
+  --okbg:#e9f7ec;--warnbg:#fff7df;--badbg:#fdecec;--chipbg:#eef2ff;
+  --shadow:0 2px 12px rgba(30,50,90,.07);--radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 60px}
+header h1{font-size:25px;margin:0 0 6px;color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 4px;font-size:13.5px}
+.badge{display:inline-block;background:var(--chipbg);color:var(--primary);font-size:12px;padding:3px 11px;border-radius:20px;margin-bottom:10px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin:16px 0}
+.card h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--primary);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.hint{color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);min-width:0}
+label.f input,label.f select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px;color:var(--ink);background:#fff;width:100%}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.btn{border:0;border-radius:9px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.pri:hover{background:var(--primary-d)}
+.btn.pri:disabled{background:#aab4c8;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn.sm{padding:6px 12px;font-size:12.5px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.verdict{border-radius:10px;padding:14px 16px;margin:14px 0 0;font-size:14px;font-weight:600;display:none}
+.verdict.show{display:block}
+.verdict.ok{background:var(--okbg);color:var(--ok);border:1px solid #b7e0bf}
+.verdict.warn{background:var(--warnbg);color:var(--warn);border:1px solid #f0d98a}
+.verdict.bad{background:var(--badbg);color:var(--bad);border:1px solid #f3bfbf}
+.verdict .sm{display:block;font-weight:400;font-size:12.5px;margin-top:4px;opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.stat{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--primary)}
+.stat span{font-size:11.5px;color:var(--muted)}
+.cmp{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}
+.cmp th,.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.cmp th{background:#f8faff;color:var(--muted);font-weight:600}
+.cmp td.num{font-variant-numeric:tabular-nums;font-weight:600}
+.cmp tr.hl td{background:#f0f7ff}
+.task{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fff;font-size:13px}
+.task.fast{border-left:3px solid var(--ok)}
+.task.flag{border-left:3px solid var(--warn)}
+.task.human{border-left:3px solid var(--primary)}
+.task label{display:flex;align-items:center;gap:7px;flex:1;cursor:pointer;min-width:0}
+.task input[type=checkbox]{width:16px;height:16px;flex:none;cursor:pointer}
+.task .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:12px;flex:none;white-space:nowrap}
+.tag.fast{background:var(--okbg);color:var(--ok)}
+.tag.flag{background:var(--warnbg);color:var(--warn)}
+.tag.human{background:var(--chipbg);color:var(--primary)}
+.task .tk{color:var(--muted);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
+.split{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.split>div{min-width:0}
+ul.rules{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:12.5px}
+ul.rules li{margin:3px 0}
+.log{background:#1e2433;color:#c9d4e8;border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.7;max-height:210px;overflow:auto}
+.log div{white-space:pre-wrap;word-break:break-all}
+.log .g{color:#8ce99a}.log .y{color:#ffe066}.log .r{color:#ff8787}.log .c{color:#74c0fc}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.8}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1a2233;color:#fff;padding:10px 20px;border-radius:22px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:640px){
+  .wrap{padding:18px 12px 40px}
+  header h1{font-size:21px}
+  .g4,.g3,.g2{grid-template-columns:repeat(2,1fr)}
+  .split{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat b{font-size:18px}
+  .card{padding:15px 14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">12/19 资讯 · Gemini Helium（5星）· 大模型规划 + 小模型并行</span>
+    <h1>并行子代理派活收益模拟器</h1>
+    <p class="sub">旗舰模型做规划、多个快模型并行干活——把「Master + Subagent 分档派活」的成本、耗时、质量账算清楚。勾选哪些任务外包给快模型，看看省多少、哪里会踩质量坑。</p>
+  </header>
+
+  <div class="card">
+    <h2><span class="n">1</span>选一个业务场景</h2>
+    <p class="hint">示例数据固化在本地，点选即载入。也可在下一步手动增删任务。</p>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>派活成本与并行参数</h2>
+    <p class="hint">token 单价按每百万 token 计（参考 Gemini Helium 输入 $1.50 / 输出 $7.50）。所有参数可编辑，改完点「重新测算」。</p>
+    <div class="grid g4">
+      <label class="f">规划模型单价 $/M<input type="number" id="pPlan" value="12" min="0" step="0.5"></label>
+      <label class="f">快模型单价 $/M<input type="number" id="pFast" value="1.5" min="0" step="0.1"></label>
+      <label class="f">旗舰单任务耗时(分)<input type="number" id="tFlag" value="6" min="0" step="0.5"></label>
+      <label class="f">快模型单任务耗时(分)<input type="number" id="tFast" value="2" min="0" step="0.5"></label>
+      <label class="f">并行度 N（同时跑几个）<input type="number" id="par" value="8" min="1" step="1"></label>
+      <label class="f">规划耗时(分)<input type="number" id="tPlan" value="3" min="0" step="0.5"></label>
+      <label class="f">快模型输出 token 减 40%<select id="cut40"><option value="1">是（Helium 默认）</option><option value="0">否</option></select></label>
+      <label class="f">快模型质量系数<select id="qFast"><option value="0.95">0.95（接近旗舰）</option><option value="0.9">0.90（稳）</option><option value="0.8">0.80（打折）</option></select></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>任务清单 · 勾选外包给快模型</h2>
+    <p class="hint">绿=重复/低风险，适合快模型；黄=复杂推理，建议旗舰；蓝=高风险，必须人工。勾选后点「重新测算」看判定变化。</p>
+    <div class="bar" style="margin:0 0 12px">
+      <button class="btn ghost sm" id="btnAllFast">全选「适合快模型」</button>
+      <button class="btn ghost sm" id="btnNone">全部取消勾选</button>
+      <button class="btn ghost sm" id="btnAdd">+ 加一个任务</button>
+    </div>
+    <div id="taskList"></div>
+    <div class="bar">
+      <button class="btn pri" id="btnRun">重新测算派活方案</button>
+      <button class="btn ghost" id="btnReset">还原示例</button>
+    </div>
+  </div>
+
+  <div id="result" style="display:none">
+    <div class="card">
+      <h2><span class="n">4</span>测算结论</h2>
+      <div class="verdict" id="verdict"></div>
+      <div class="stats" id="stats"></div>
+      <div class="split">
+        <div>
+          <table class="cmp" id="cmpTable"></table>
+        </div>
+        <div>
+          <h2 style="font-size:14px;margin:0 0 6px">哪些任务适合外包给快模型</h2>
+          <ul class="rules">
+            <li>✅ <b>高重复 / 高并发</b>：批量测试、格式校验、数据清洗、分类打标——快模型的性价比主场</li>
+            <li>⚠️ <b>复杂推理 / 规划</b>：根因分析、跨表追溯、方案设计——留旗舰，错配掉质量</li>
+            <li>🔵 <b>资金 / 删除 / 对外</b>：审批、放款、发布——必须人工闸门，不交给任何模型自动执行</li>
+            <li>📌 官方示例：Neon 总包规划 + 25 个 Helium 并行测试/修 bug，输出 token 减 40%、xhigh 编程速度翻倍</li>
+          </ul>
+        </div>
+      </div>
+      <div class="bar">
+        <button class="btn ghost sm" id="btnCsv">导出测算报告 CSV</button>
+        <button class="btn ghost sm" id="btnCopy">复制结论摘要</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">5</span>测算日志</h2>
+    <div class="log" id="log"><div class="c">// 等待测算…</div></div>
+  </div>
+
+  <div class="foot">
+    单文件自包含 · 无外部依赖 · file:// 直接运行 · 示例数据固化<br>
+    参考 2026-12-19 谷歌 Gemini Helium 发布（5星）：旗舰规划 + 多个小模型并行，单位任务成本与 token 消耗是 Agent 落地最现实的一笔账。
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// ===== 固化示例数据 =====
+const FIT = {fast:"适合快模型", flag:"需旗舰", human:"需人工"};
+const SAMPLES = {
+  s1:{name:"3D游戏并行测试（官方示例）", planTokens:12, tasks:[
+    {n:"场景1-渲染自动化测试",t:6,f:"fast"},{n:"场景2-碰撞检测",t:6,f:"fast"},
+    {n:"场景3-UI截图比对",t:5,f:"fast"},{n:"场景4-资源加载校验",t:6,f:"fast"},
+    {n:"场景5-按键映射回归",t:5,f:"fast"},{n:"场景6-存档读写测试",t:7,f:"fast"},
+    {n:"场景7-多语言文本检查",t:5,f:"fast"},{n:"场景8-帧率采样",t:6,f:"fast"},
+    {n:"场景9-光照效果快照",t:6,f:"fast"},{n:"场景10-音效触发校验",t:5,f:"fast"},
+    {n:"场景11-网络同步模拟",t:7,f:"fast"},{n:"场景12-边界穿模检测",t:6,f:"fast"},
+    {n:"场景13-背包物品遍历",t:5,f:"fast"},{n:"场景14-任务链回归",t:6,f:"fast"},
+    {n:"场景15-手柄适配测试",t:6,f:"fast"},{n:"场景16-内存占用采样",t:7,f:"fast"},
+    {n:"场景17-着色器编译检查",t:6,f:"fast"},{n:"场景18-过场动画校验",t:5,f:"fast"},
+    {n:"场景19-成就触发测试",t:5,f:"fast"},{n:"场景20-分辨率适配",t:6,f:"fast"},
+    {n:"根因分析-崩溃堆栈",t:24,f:"flag"},{n:"性能瓶颈定位",t:20,f:"flag"},
+    {n:"渲染管线重构建议",t:28,f:"flag"},{n:"并发内存泄漏诊断",t:22,f:"flag"},
+    {n:"最终版本发布审批",t:4,f:"human"}
+  ]},
+  s2:{name:"财务月结对账", planTokens:8, tasks:[
+    {n:"银行流水分类打标",t:8,f:"fast"},{n:"凭证号连续性校验",t:5,f:"fast"},
+    {n:"发票号码提取",t:6,f:"fast"},{n:"金额勾稽核对",t:7,f:"fast"},
+    {n:"科目自动匹配",t:8,f:"fast"},{n:"重复付款检测",t:6,f:"fast"},
+    {n:"余额试算",t:5,f:"fast"},{n:"报表格式标准化",t:6,f:"fast"},
+    {n:"差异根因分析",t:22,f:"flag"},{n:"跨表异常追溯",t:18,f:"flag"},
+    {n:"调整分录建议",t:20,f:"flag"},{n:"月结报告签批",t:4,f:"human"}
+  ]},
+  s3:{name:"资讯采集流水线", planTokens:6, tasks:[
+    {n:"GitHub榜单采集",t:5,f:"fast"},{n:"Product Hunt采集",t:5,f:"fast"},
+    {n:"Hacker News采集",t:4,f:"fast"},{n:"Reddit板块采集",t:5,f:"fast"},
+    {n:"链接去重",t:3,f:"fast"},{n:"正文清洗",t:6,f:"fast"},
+    {n:"主题分类",t:5,f:"fast"},{n:"摘要生成",t:7,f:"fast"},
+    {n:"中文翻译",t:8,f:"fast"},{n:"星级初评",t:6,f:"fast"},
+    {n:"来源核实",t:7,f:"fast"},{n:"标签归一",t:4,f:"fast"},
+    {n:"趋势洞察归纳",t:18,f:"flag"},{n:"选题价值评估",t:16,f:"flag"},
+    {n:"发布前人工审核",t:4,f:"human"}
+  ]}
+};
+let cur="s1";
+let tasks=[];        // {n,t,f,out:boolean}
+let lastResult=null;
+let logLines=[];
+
+// ===== DOM 工具 =====
+const $ = id => document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function num(id){return parseFloat($(id).value)||0;}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function log(cls,txt){logLines.push('<div class="'+cls+'">'+esc(txt)+"</div>");$("log").innerHTML=logLines.join("");$("log").scrollTop=$("log").scrollHeight;}
+
+// ===== 场景/任务 =====
+function renderChips(){
+  $("chips").innerHTML=Object.keys(SAMPLES).map(k=>'<button class="chip'+(k===cur?' on':'')+'" data-k="'+k+'">'+SAMPLES[k].name+"</button>").join("");
+  $("chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>loadSample(b.dataset.k));
+}
+function loadSample(k){
+  cur=k;
+  const s=SAMPLES[k];
+  tasks=s.tasks.map(x=>({n:x.n,t:x.t,f:x.f,out:x.f==="fast"})); // 默认勾选适合快模型的
+  renderChips();renderTasks();
+  $("result").style.display="none";lastResult=null;
+  logLines=[];log("c","// 已载入场景："+s.name+"（共 "+tasks.length+" 任务，默认勾选 "+tasks.filter(x=>x.out).length+" 个外包）");
+}
+function renderTasks(){
+  $("taskList").innerHTML=tasks.map((x,i)=>
+    '<div class="task '+x.f+'"><label><input type="checkbox" data-i="'+i+'" '+(x.out?"checked":"")+'><span class="nm">'+esc(x.n)+'</span><span class="tag '+x.f+'">'+FIT[x.f]+'</span><span class="tk">'+x.t+'k tok</span></label><button class="btn ghost sm btn-del" data-i="'+i+'" title="删除">×</button></div>'
+  ).join("") || '<div class="hint">还没有任务，点「+ 加一个任务」。</div>';
+  $("taskList").querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=e=>{tasks[+e.target.dataset.i].out=e.target.checked;});
+  $("taskList").querySelectorAll(".btn-del").forEach(b=>b.onclick=e=>{tasks.splice(+e.currentTarget.dataset.i,1);renderTasks();log("y","移除一个任务，当前共 "+tasks.length+" 个");});
+}
+
+// ===== 核心测算 =====
+function run(){
+  const pPlan=num("pPlan"),pFast=num("pFast"),tFlag=num("tFlag"),tFast=num("tFast"),par=Math.max(1,Math.floor(num("par"))),tPlan=num("tPlan");
+  const cut40=$("cut40").value==="1", qFast=parseFloat($("qFast").value);
+  if(pPlan<0||pFast<0||par<1||tasks.length===0){alert("请检查参数：单价非负、并行度≥1、至少 1 个任务");return;}
+  const planTok=SAMPLES[cur].planTokens;
+  const outs=tasks.filter(x=>x.out);
+  const fastOut=outs.filter(x=>x.f==="fast");
+  const wrongOut=outs.filter(x=>x.f!=="fast"); // 错配：需旗舰/需人工却外包
+  const stay=tasks.filter(x=>!x.out);
+  const tokSum=tasks.reduce((a,x)=>a+x.t,0);
+  const fastTok=fastOut.reduce((a,x)=>a+x.t,0);
+  const wrongTok=wrongOut.reduce((a,x)=>a+x.t,0);
+  const stayTok=stay.reduce((a,x)=>a+x.t,0);
+  // 成本（千token → 百万token 除以1000）
+  const effFastPrice=cut40?pFast*0.6:pFast; // 输出减40%近似按单价打6折
+  const costAll=(planTok+tokSum)/1000*pPlan;                       // 方案A：全用旗舰规划模型串行
+  const costSplit=planTok/1000*pPlan + fastTok/1000*effFastPrice + wrongTok/1000*pPlan + stayTok/1000*pPlan;
+  // 耗时（分）：方案A 全串行；方案B 外包任务并行，其余串行
+  const timeAll=tPlan + tasks.length*tFlag;
+  const batched=Math.ceil(fastOut.length/par);
+  const timeSplit=tPlan + batched*tFast + wrongOut.length*tFast + stay.length*tFlag;
+  const saveCost=costAll>0?(costAll-costSplit)/costAll:0;
+  const saveTime=timeAll>0?(timeAll-timeSplit)/timeAll:0;
+  // 质量：错配任务按质量系数打折；方案A 全旗舰质量=1
+  const qLoss=wrongOut.length*(1-qFast);
+  const qSplit=Math.max(0,1-qLoss);
+  const qualityDelta=qSplit-1;
+  const risk=wrongOut.length;
+
+  let level,verdict,sub;
+  if(risk>0){
+    level="warn";
+    verdict="⚠️ 分档并行省钱省时，但有 "+risk+" 个任务错配";
+    sub="被外包的任务里，有 "+risk+" 个属于「需旗舰/需人工」——它们交给快模型会掉质量（质量系数 "+qFast+"）。取消勾选这些任务再测算。";
+  }else if(saveCost<=0){
+    level="bad";
+    verdict="⛔ 当前参数下分档不划算";
+    sub="快模型单价（打折后 $"+effFastPrice.toFixed(2)+"/M）没有低于规划模型 $"+pPlan+"/M，外包省不出成本。调低快模型单价或开启输出减40%。";
+  }else{
+    level="ok";
+    verdict="✅ 推荐分档并行：旗舰规划 + 快模型并行";
+    sub="成本省 "+(saveCost*100).toFixed(1)+"%、耗时省 "+(saveTime*100).toFixed(1)+"% ，且没有任务错配，质量保持在 "+qSplit.toFixed(2)+" 水平。";
+  }
+
+  lastResult={pPlan,pFast,tFlag,tFast,par,tPlan,cut40,qFast,planTok,tokSum,fastTok,wrongTok,stayTok,
+    effFastPrice,costAll,costSplit,saveCost,timeAll,timeSplit,saveTime,qSplit,qualityDelta,risk,
+    nAll:tasks.length,nOut:outs.length,nFast:fastOut.length,nWrong:wrongOut.length,nStay:stay.length,batched};
+
+  // 渲染
+  const v=$("verdict");v.className="verdict show "+level;v.innerHTML=verdict+'<span class="sm">'+esc(sub)+"</span>";
+  $("stats").innerHTML=[
+    [tasks.length,"任务总数"],[fastOut.length,"安全外包任务"],[(saveCost*100).toFixed(1)+"%","成本节省"],
+    [(saveTime*100).toFixed(1)+"%","耗时节省"],[risk,"质量风险任务"]
+  ].map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+"</span></div>").join("");
+  $("cmpTable").innerHTML=
+    '<tr><th>对比维度</th><th>方案A · 单模型全包</th><th>方案B · 分档并行</th></tr>'+
+    '<tr><th>总成本</th><td class="num">$'+costAll.toFixed(3)+'</td><td class="num hl">$'+costSplit.toFixed(3)+"</td></tr>"+
+    '<tr><th>总耗时</th><td class="num">'+timeAll.toFixed(1)+' 分</td><td class="num hl">'+timeSplit.toFixed(1)+' 分</td></tr>'+
+    '<tr><th>质量水平</th><td class="num">1.00（全旗舰）</td><td class="num hl">'+qSplit.toFixed(2)+(risk?'（'+risk+' 错配）':'（无错配）')+"</td></tr>"+
+    '<tr><th>外包任务</th><td class="num">0</td><td class="num hl">'+outs.length+" 个（"+batched+" 批并行）</td></tr>"+
+    '<tr><th>token 用量</th><td class="num">'+tokSum+'k</td><td class="num hl">'+tokSum+"k（单价不同）</td></tr>";
+
+  $("result").style.display="block";
+  log("c","—— 重新测算 · "+SAMPLES[cur].name+" ——");
+  log("", "任务 "+tasks.length+" 个｜外包 "+outs.length+"（安全 "+fastOut.length+" / 错配 "+wrongOut.length+"）｜旗舰串行 "+stay.length);
+  log("g","成本：全包 $"+costAll.toFixed(3)+" → 分档 $"+costSplit.toFixed(3)+"（省 "+(saveCost*100).toFixed(1)+"%）");
+  log("g","耗时：全包 "+timeAll.toFixed(1)+" 分 → 分档 "+timeSplit.toFixed(1)+" 分（省 "+(saveTime*100).toFixed(1)+"%，"+batched+" 批并行）");
+  log(risk?"y":"g","质量：分档 "+qSplit.toFixed(2)+"（错配 "+risk+" 个，系数 "+qFast+"）");
+  log(risk?"y":"g","判定："+verdict);
+}
+
+// ===== CSV / 复制 =====
+function csvCell(x){const s=String(x);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function download(name,text){
+  const blob=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function summary(){
+  const r=lastResult;
+  return "并行子代理派活收益模拟｜"+SAMPLES[cur].name+"\n"+
+    "方案：旗舰规划 $"+r.pPlan+"/M + 快模型 $"+r.pFast+"/M"+(r.cut40?"（输出token减40%，按6折计）":"")+"｜并行度 "+r.par+"\n"+
+    "任务 "+r.nAll+" 个，安全外包 "+r.nFast+" 个，错配 "+r.nWrong+" 个，旗舰串行 "+r.nStay+" 个\n"+
+    "成本 $"+r.costAll.toFixed(3)+" → $"+r.costSplit.toFixed(3)+"（省 "+(r.saveCost*100).toFixed(1)+"%）\n"+
+    "耗时 "+r.timeAll.toFixed(1)+" → "+r.timeSplit.toFixed(1)+" 分（省 "+(r.saveTime*100).toFixed(1)+"%）\n"+
+    "质量 "+r.qSplit.toFixed(2)+"｜质量风险 "+r.risk+" 个";
+}
+function copyText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast("已复制摘要"),()=>fallbackCopy(txt));}
+  else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("已复制摘要");}catch(e){toast("复制失败，请手动选择");}ta.remove();
+}
+
+// ===== 事件 =====
+$("btnRun").onclick=run;
+$("btnReset").onclick=()=>loadSample(cur);
+$("btnAllFast").onclick=()=>{tasks.forEach(x=>x.out=x.f==="fast");renderTasks();log("y","已勾选全部「适合快模型」任务，点重新测算看结果");};
+$("btnNone").onclick=()=>{tasks.forEach(x=>x.out=false);renderTasks();log("y","已取消全部勾选（等同全用旗舰串行）");};
+$("btnAdd").onclick=()=>{
+  const n=prompt("新任务名称：","新任务-"+(tasks.length+1));if(!n)return;
+  tasks.push({n:n,t:6,f:"fast",out:true});renderTasks();log("c","新增任务："+n);
+};
+$("btnCsv").onclick=()=>{
+  if(!lastResult){toast("请先测算");return;}
+  const r=lastResult;
+  const rows=[["任务","类型","token(千)","是否外包"],
+    ...tasks.map(x=>[x.n,FIT[x.f],x.t,x.out?"外包给快模型":"旗舰串行"]),
+    [],["对比维度","方案A全包","方案B分档并行"],
+    ["总成本($)",r.costAll.toFixed(3),r.costSplit.toFixed(3)],
+    ["总耗时(分)",r.timeAll.toFixed(1),r.timeSplit.toFixed(1)],
+    ["质量水平","1.00",r.qSplit.toFixed(2)],
+    ["成本节省率","",(r.saveCost*100).toFixed(1)+"%"],
+    ["耗时节省率","",(r.saveTime*100).toFixed(1)+"%"],
+    ["质量风险任务数","",r.risk]];
+  download("派活收益测算_"+SAMPLES[cur].name+".csv",rows.map(r=>r.map(csvCell).join(",")).join("\r\n"));
+  log("g","已导出测算报告 CSV（"+rows.length+" 行，含 BOM）");
+};
+$("btnCopy").onclick=()=>{if(lastResult)copyText(summary());else toast("请先测算");};
+
+// ===== 启动 =====
+loadSample("s1");
+</script>
+</body>
+</html>
