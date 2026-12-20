@@ -1,0 +1,187 @@
+{
+ "date": "2026-12-20",
+ "source": "WebSearch 多轮采集核实（当日聚合 AI Radar/AGI Hunt/AI Top News/HeadsUpAI/AI技术深潜日报 + GitHub trending + 官方源 primeintellect.ai/blog、research.nvidia.com、fx.sh/changelog、docs.langchain.com、cubicles.cloud、github.com/anthropics/rattle、财联社/腾讯新闻/36氪/网易多源核实）",
+ "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+ "table_id": "tbltCHyotV8hdemf",
+ "collected_at": "2026-12-20T10:34:36",
+ "count": 7,
+ "table_total_before": 619,
+ "items": [
+  {
+   "资讯标题": "Prime Intellect 开源 INTELLECT-4：284B MoE 递归语言模型（RLM），MIT 许可，长程 Agent 与多智能体编排，1M 上下文",
+   "摘要": "12月18日 Prime Intellect 发布、12月19日上 OpenRouter 并广泛报道的 INTELLECT-4，基于 DeepSeek-V4-Flash-Base 后训练，284B 总参数/13B 激活的 MoE，约 1.05M token 上下文，MIT 许可开源。原生按递归语言模型（RLM）训练：在持久内核里写 Python 行动、从代码调用工具、自行压缩上下文以越过窗口限制、把子任务委派给子代理——这些行为是训练进模型的，而非外部脚手架。RL 在 456 张 B200 上跑 1130 步/9.5 天、超 500 万 rollout；同步开源 prime-rl、verifiers、Prime Agent 全套训练栈（Data Factory 产出 520 万 SFT 序列与约 2.14 万 RL 任务）。厂商自报 Terminal-Bench 2.1 81.0、DeepSWE 1.1 58.0、PI-AutomationBench 89.5；OpenRouter 定价 $0.10/$0.40 每百万输入/输出 token，Prime Agent 中免费。官方 primeintellect.ai/blog/intellect-4 与 Hugging Face、llmbenchmark.ai 多源核实，分数为厂商口径、截至 12/20 尚无第三方独立复测。",
+   "推荐原因": "用户正在做 8 平台 Master+Subagent 框架，INTELLECT-4 把「上下文压缩 + 子代理委派」从外部编排下沉到模型原生能力，是框架选型的重要参照；13B 激活 + $0.10/$0.40 的账，正好回答「Agent 一拉起一堆子代理就烧钱」的痛点。",
+   "工具建议": "用 Prime Agent 跑一个自己熟悉的多步骤任务（如读一份 CSV 出经营分析），观察它何时压缩上下文、何时委派子代理，再对比 Claude Code/Codex 同样任务的 token 消耗，记录差异。",
+   "VibeCoding小工具机会": "做「递归语言模型 vs 传统 Agent 编排对照器」单文件 HTML：表单化配置任务步骤数、子代理数、上下文长度、token 单价，可视化对比「外部编排（每次全量塞上下文）」与「RLM 原生（自压缩+委派）」的成本/上下文占用/子代理数，附「哪些任务该交给子代理」判断清单，把 Master+Subagent 的账讲清楚。",
+   "推荐指数": 5,
+   "需求/痛点": "Agent 一拉起子代理就烧旗舰模型算力、订阅额度扛不住；长任务撑爆上下文窗口要从头交代；外部编排的委派逻辑难复用、成本说不清。",
+   "链接": "https://www.primeintellect.ai/blog/intellect-4",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28ndmMbdolz",
+   "收录时间": "2026-12-20T10:34:36"
+  },
+  {
+   "资讯标题": "Cubs（Cubicles）上线云电脑 REST API + MCP Server：给 Agent 一台可截图、可读写文件的云电脑，一行配置接入 Claude Code/Cursor/VS Code/Codex",
+   "摘要": "12月19-20日，Cubicles 开放云电脑的 REST API 与 MCP Server（api.cubicles.cloud/api/v1/mcp）：Agent 可 list/start/stop/restart_desktop、run_command（以桌面用户身份、免密 sudo、DISPLAY=:1）、read_file/write_file、take_screenshot（JPEG ≤1920px）、list/get/redeploy_agent，并通过 API key 计费与授权；REST 侧还有创建桌面、文件上传下载（≤100MB）、分享观战、删除桌面等端点。密钥可设过期、可随时吊销，命令与截图限 120 次/分钟。官方博客举例：报告回收（Agent 把报告存成文件，脚本定时下载）、每小时截图做卡死巡检、CI 在真实 Chrome 上跑端到端测试、协调 Agent 把活派给其他桌面的 Agent。与一次性代码沙箱不同，Cubs 主打长生命周期、保留登录态与文件、人可观看。官方 cubicles.cloud/docs 与 /docs/mcp 多源核实。",
+   "推荐原因": "RPA/桌面自动化是用户求职主线，Cubs 把「给 Agent 一台真电脑」做成 REST+MCP 双入口，且能一行接进用户日常用的 Claude Code/Cursor/Codex，正是 Master+Subagent 框架缺的「执行环境层」；密钥可吊销、截图可审计也契合企业落地治理。",
+   "工具建议": "注册后建一台 Standard 云电脑，用 Claude Code 加 MCP 配置，让 Agent 完成一个真实流程（如登录某系统导出报表→存文件→截图），再用脚本下载报告文件，跑通「创建→操作→取证→回收」闭环。",
+   "VibeCoding小工具机会": "做「Agent 云电脑接入清单」单文件 HTML：把 Cubs 与代码沙箱（E2B/Daytona）按生命周期/登录态/可观看性/截图取证/密钥治理做成可筛选对比，配一份「哪些流程该用云电脑 vs 沙箱」判断表 + MCP 接入配置表单（填 API key 生成 Claude Code/Cursor/VS Code 配置片段），作为 RPA 落地方案讲解 demo。",
+   "推荐指数": 5,
+   "需求/痛点": "Agent 只能跑无头沙箱、无法保留登录态与真实浏览器；桌面自动化缺少可审计的截图与文件取证；多个 Agent 抢一台机器、密钥和权限难以治理。",
+   "链接": "https://cubicles.cloud/docs/mcp",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "RPA/流程自动化"
+   ],
+   "record_id": "reczz28ndmRgztPn",
+   "收录时间": "2026-12-20T10:34:36"
+  },
+  {
+   "资讯标题": "NVIDIA 开源 Nemotron-Labs Cascade-3-30B-A3B：30B MoE/3B 激活的 Agent 编码模型，近 100 万个 agentic 环境任务训练，单卡可跑",
+   "摘要": "12月18日 NVIDIA 发布并开源 Nemotron-Labs Cascade-3-30B-A3B（OpenMDW 1.1），从 Nemotron-3-Nano-30B-A3B-Base 后训练，用 Cascade RL + 多域在策略蒸馏（MOPD），在软件工程、终端、前端、网络安全、3D 创作等近 100 万个环境与任务上训练。架构 30B 总参/约 3B 激活、52 层（23 Mamba+23 MoE+6 注意力）、1M 上下文，官方称 agentic coding 同级最佳；厂商自报 SWE Verified 75.7、Terminal-Bench 2.1 85.3、NL2Repo 55.6、CyberGym 74.5。支持 mini-swe-agent、Claude Code、OpenCode、OpenHands，vLLM 0.25.1+ 单 GPU 起服。官方 research.nvidia.com 与 Hugging Face 模型卡核实，分数为厂商口径、部分基准不如竞品（如 HLE 无工具 15.4）。注：与库内 12/10 收录的 Nemotron 五件套（Nemotron 4 Super 等）为不同新模型。",
+   "推荐原因": "3B 激活 + 单卡可跑 + 1M 上下文，正是「敏感数据不出企业」的本地编码 Agent 选项；用户非程序员、靠 AI 写代码，这类开源可自托管模型是降低工具链成本、做数据合规演示的关键素材。",
+   "工具建议": "按官方 vLLM 配置在单卡拉起服务，用 Claude Code 或 OpenCode 指向它跑一个自己熟悉的小任务（如把一份 Excel 费率表转成计算脚本），对比云端模型的准确率与耗时。",
+   "VibeCoding小工具机会": "做「本地编码 Agent 选型对照表」单文件 HTML：把 Cascade-3 与云端旗舰、其他开源编码模型按隐私/显存/上下文/基准分/许可证做成可筛选对比，配一张「单卡能跑什么」清单和 vLLM 启动参数表单，作为企业 AI 落地面试的数据合规素材。",
+   "推荐指数": 4,
+   "需求/痛点": "编码 Agent 只能调云端 API、代码与数据都要外传；本地小模型智能不够、长上下文装不下；开源模型配置复杂、不知道哪款适合自己硬件。",
+   "链接": "https://research.nvidia.com/labs/nemotron/nemotron-cascade-3",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28ndmRgya8C",
+   "收录时间": "2026-12-20T10:34:36"
+  },
+  {
+   "资讯标题": "Anthropic 开源 Rattle：类 Rust 依赖类型语言，把形式化验证从源码贯通到 x86 机器码，为 AI 大量写代码时代设计",
+   "摘要": "12月17日 Anthropic 在 GitHub 开源 anthropics/rattle（Apache 2.0），12月19-20日引发广泛报道、上线数日破 1.1 万星并冲上 Hacker News 热榜。Rattle 是类 Rust 的依赖类型语言，语法/类型系统/MIR/标准库/借用检查器沿袭 Rust，目标是把程序正确性证明一直做到 x86-64 Linux 可执行文件字节层；三大组件：Rattle 语言与自举编译器、依赖类型证明助手 AnTT、x86 处理器与 Linux 进程形式化模型。为函数提供 requires/ensures 契约，编译器转成证明义务，常规部分交给借用检查器，其余靠自动证明策略或人工证明。目标：Debug 构建比 Rust 快 10 倍、增量编译改完到出二进制 <100ms、完全验证的自举 O3 后端性能对标 LLVM O3。官方 Demo 含经验证的 zlib（解压 1880 MiB/s，约最快未验证库 1.6 倍）、光线追踪器与小型验证编译器。README 明确是研究预览版、不维护不收外部贡献、未经安全审计不可用于生产。官方仓库与腾讯新闻/36氪/网易多源核实。",
+   "推荐原因": "用户 11 年业务+财务信息化背景，又在学金融监管合规——「AI 写的代码如何被证明正确、可审计」是合规落地的核心命题；Rattle 代表了「AI 产出 + 机器可验证」的方向，适合作为可信自动化/审计场景的面试谈资。",
+   "工具建议": "读 README 和三个 Demo，重点看 requires/ensures 契约如何转成证明义务；对照自己做过的一个业务流程（如佣金计算），列一张「哪些规则可以写成契约让机器证明」的清单。",
+   "VibeCoding小工具机会": "做「业务规则可证明性评估器」单文件 HTML：表单化输入一条业务规则（如「佣金率上浮 2% 且总额封顶」），输出它能否表达成前置条件/后置条件、需要哪些边界断言、哪些只能靠人工复核，配一张「AI 生成代码的可信度分级」清单，作为财务合规+AI 落地的讲解 demo。",
+   "推荐指数": 4,
+   "需求/痛点": "AI 写的代码越来越多但正确性只能靠测试抽样；财务/合规场景出错代价高、需要可审计的硬保证；形式化验证门槛高、不知道哪些业务规则值得证明。",
+   "链接": "https://github.com/anthropics/rattle",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28ndmRh2Kb7",
+   "收录时间": "2026-12-20T10:34:36"
+  },
+  {
+   "资讯标题": "Vercel fx v0.0.21：7.5MiB Zig 编码 Agent 大幅提速，macOS 内存降 85%、/resume 快 30 倍、新增 /fork 分支与崩溃后草稿恢复",
+   "摘要": "12月18日 Vercel Labs 发布 fx v0.0.21（官方 fx.sh/changelog）。fx 是约 7.5MiB 的 Zig 单二进制终端编码 Agent，本次更新：macOS 上 100 次文件读后内存从 145MiB 降到 21MiB（-85%）；Linux 上 1 万条会话的 /resume 中位耗时从 105ms 降到 3.39ms（约 30 倍）；峰值负载键入延迟降 3.9 倍、首字延迟 24ms→10ms（2.4 倍）。新增 /fork 可从已完成的回合分叉（连回复和工具结果一起带走），也能在 /resume 里分叉且原会话保持打开；未发送草稿崩溃/重启后自动恢复；多仓库自动各用各的 AGENTS.md 且热加载；AI Gateway/Google AI Ultra 额度耗尽可换 provider 重试同题。破坏性变更：不再自动加载其他工具目录的 skills，须迁到 .fx/skills 或 .agents/skills。官方 changelog 与多家媒体核实，性能数据为厂商测试口径。",
+   "推荐原因": "用户做 8 平台 Master+Subagent 框架，「/fork 带工具结果分支」正是多代理并行试探不同思路的原语；7.5MiB 单二进制 + 崩溃恢复也适合非程序员在没有复杂环境的机器上稳定跑 Agent。",
+   "工具建议": "装 fx 后跑一个自己熟悉的多步任务，在关键回合用 /fork 分叉验证两种假设，再故意中断看草稿是否恢复；对比同一任务在 fx 与 Claude Code 的内存占用和响应速度。",
+   "VibeCoding小工具机会": "做「Agent 分支决策记录器」单文件 HTML：用时间轴模拟「主会话→关键回合→/fork 两条支路→各自结论→合并」，配表单让用户输入自己的任务与两个待验证假设，输出一份「分支前该保存什么（会话 ID/git checkout/外部副作用）」检查清单，把多代理试错讲清楚。",
+   "推荐指数": 4,
+   "需求/痛点": "编码 Agent 越跑越卡、内存与时间随会话增长；想并行验证两个思路却要从头重跑；崩溃后草稿丢失、重打一遍；多仓库 AGENTS.md 规则互相干扰。",
+   "链接": "http://fx.sh/changelog",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28ndmRh1bb2",
+   "收录时间": "2026-12-20T10:34:36"
+  },
+  {
+   "资讯标题": "LangChain 上线 ToolSearchMiddleware 客户端工具搜索：Agent 按需发现工具、不再每轮塞全量 Schema，dispatch 模式保住前缀缓存并支持按人审批",
+   "摘要": "LangChain 在 langchain 1.6.0（12月10日 UTC）推出 ToolSearchMiddleware（beta），12月19-20日媒体围绕「常驻 Agent 六大模式」再次解读。此前 ProviderToolSearchMiddleware 只支持 Anthropic/OpenAI 且要求请求直达官方接口；新中间件把检索放进 Agent 内部，兼容任意聊天模型与第三方网关：标记 defer_loading 或列入 searchable_tools 的工具不再预先暴露，模型只看到一个 tool_search 工具；加载模式有 bind（默认，找到后追加到工具列表）与 dispatch（工具列表保持不变，模型统一通过 call_tool(name, arguments) 调用，中间件按真实 Schema 校验并在状态/调用限制/追踪/HumanInTheLoop 审批里记真实工具名）。默认 BM25 检索（ToolRet APIGen 3605 工具/1000 查询 recall@5 0.81），可换 embedding；搜索目录可按当前用户/请求动态生成，但「隐藏工具不等于权限控制」。官方 docs.langchain.com changelog 与 GitHub PR #42055、中文技术解读多源核实。",
+   "推荐原因": "用户框架接了几十上百个工具/MCP，正是「工具多到上下文装不下、模型挑错工具」的场景；dispatch 模式把「工具发现」和「人工审批」分开，正好回答 Agent 落地治理里「谁能批准退款」这类问题。",
+   "工具建议": "拿一个自己熟悉的业务工具集（如查订单/退款/导出报表）按 searchable_tools 配置一遍，分别用 bind 与 dispatch 跑同一请求，对比输入 token、工具选择正确率，以及退款操作是否停在人工审批。",
+   "VibeCoding小工具机会": "做「Agent 工具按需发现与审批演练器」单文件 HTML：表单化配置一个工具目录（工具名/权限角色/是否需审批），模拟「模型发起搜索→命中工具→dispatch 统一入口→按真实工具名审批」的流程，可视化对比「全量塞入 vs 按需发现」的 token 占用与误选率，配「隐藏≠授权」的风险提示清单。",
+   "推荐指数": 4,
+   "需求/痛点": "接了几十上百个工具后每轮全量塞 Schema 白烧 token、模型挑错工具；动态检索会让厂商前缀缓存失效；工具发现与「谁能批准这个操作」混在一起，审计说不清。",
+   "链接": "https://docs.langchain.com/oss/python/releases/changelog",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28ndmRgyrm1",
+   "收录时间": "2026-12-20T10:34:36"
+  },
+  {
+   "资讯标题": "GitHub AI Scan 新增密码学告警（public preview）：标记弱加密与经典算法，辅助后量子（PQC）迁移排期",
+   "摘要": "12月19日 GitHub 为 AI Scan 新增密码学告警并进入 public preview：扫描标记弱加密与经典算法，给出说明与修复建议，帮助识别需要做后量子密码（PQC）迁移的代码。对使用 AI Scan 的公开、私有与组织内部仓库默认开启，需 Code Security 或 Advanced Security。官方 GitHub 更新（经 headsupai.io 等聚合源核实，官方直链未一一取到，链接用聚合页兜底）。",
+   "推荐原因": "用户在学金融监管合规课程，密码算法合规与后量子迁移是金融行业正在面对的硬要求；AI Scan 把「合规扫描」做成默认能力，是「AI+合规」落地的现成案例。",
+   "工具建议": "找一个自己熟悉的开源项目仓库开启 AI Scan，看它报出哪些弱算法、说明是否可操作；对照金融行业合规要求列一张「哪些算法必须先换」的优先级表。",
+   "VibeCoding小工具机会": "做「代码合规扫描项优先级看板」单文件 HTML：把扫描出的弱算法按风险等级/使用位置/整改难度/合规截止日做成可排序看板，配一张「金融场景密码算法自查清单」，作为合规+AI 工具落地的讲解 demo。",
+   "推荐指数": 3,
+   "需求/痛点": "代码里散落弱加密/经典算法没人系统梳理；后量子迁移不知道从哪下手、排期没依据；合规检查靠人工翻代码、效率低。",
+   "链接": "https://headsupai.io/ai-news-and-updates/today",
+   "日期": "2026-12-20T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28ndmRh20hK",
+   "收录时间": "2026-12-20T10:34:36"
+  }
+ ],
+ "table_total_after": 626
+}
