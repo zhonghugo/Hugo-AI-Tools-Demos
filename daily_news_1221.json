@@ -1,0 +1,187 @@
+{
+ "date": "2026-12-21",
+ "source": "WebSearch 多轮采集核实（当日聚合 Agent Pulse Daily/腾讯新闻每日AIGC早报/AASTOCKS/AI OSS Daily + GitHub trending 官方榜 + 官方源 capy.ai/blog、sj.qq.com 应用宝多源核实）",
+ "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+ "table_id": "tbltCHyotV8hdemf",
+ "collected_at": "2026-12-21T12:39:30",
+ "count": 7,
+ "table_total_before": 626,
+ "items": [
+  {
+   "资讯标题": "Capy 上线 Swarms（/swarm）+ Captain Goals（/goal）：一个 Captain 用花费/并发内存/模型白名单三重运行时硬上限调度数百台隔离云 VM，40 次消融验证结构化编排",
+   "摘要": "12月21日 AI 日报报道，Capy 发布 /goal 与 /swarm 及对花费、并发 VM 内存、允许模型的确定性运行时限制。用户用 /goal 给常驻协调者 Captain 锚定目标与验证门槛，/swarm 先提交计划与上限供签字再启动 worker（大范围先探测小切片）。上限由运行时强制：每步前查花费（100% 停车并开一个 Ask）、每台 VM 启动前查内存、每次派发查模型白名单，只有人能提高上限。两名 Captain 三周审计 325 个开源仓库，8,121 台 VM 跑 104,397 agent 会话、处理 1,179 亿 token、prompt 缓存命中 96.95%，已回复的维护者判定中 94.6% 确认为真实 bug；40 次五仓库消融显示「结构化协调+便宜探针 worker」以不到一半花费达头部模型单干的召回、且零未验证结论。官方 capy.ai/blog/introducing-capy-swarms 与 geroundtable、ai-primer 多源核实；漏洞数 990 与发布说明 890 口径不一，已如实标注。",
+   "推荐原因": "用户正做 8 平台 Master+Subagent 框架，Capy 把「协调者只回决策 + worker 隔离 + 预算/并发/模型白名单硬上限 + 独立验证」整套治理做进运行时，是框架最缺的「护栏层」模板；审计数据也给出多 Agent 成本与误报的真实基线。",
+   "工具建议": "拿一个熟悉的多步骤任务（如读多份 CSV 出经营分析），用 /goal 设目标、/swarm 设 $10 花费上限和 2 台 VM 并发，观察 Captain 何时开 Ask、何时回收，对比无上限时的 token 消耗。",
+   "VibeCoding小工具机会": "做「多 Agent 舰队预算护栏模拟器」单文件 HTML：表单化配置花费上限、并发 VM 数、模型白名单、验证门槛，动态演示「每步查花费→100% 停车开 Ask→人工批准→继续」的状态机，并对比裸并行 vs 结构化协调+探针 worker 的成本/召回，附一份 Master+Subagent 落地治理清单。",
+   "推荐指数": 5,
+   "需求/痛点": "Agent 舰队一夜跑掉几千美元；worker 自评自导致误报堆积；多 Agent 抢同一分支、原始 transcript 撑爆协调者上下文；缺少可审计的人工审批门。",
+   "链接": "https://capy.ai/blog/introducing-capy-swarms",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28o4Pm9TXav",
+   "收录时间": "2026-12-21T12:39:40.000+08:00"
+  },
+  {
+   "资讯标题": "腾讯操作系统级 AI 助手 Marvis（马维斯）正式上线：6 Agent 协同团队 + 端侧隐私模式 + 每天 1000 万免费 Token + 定时任务，Win/Mac/安卓/iOS 多端免邀请码",
+   "摘要": "12月20日正式上线、12月21日广泛报道。Marvis 把终端系统、文件、应用、算力、跨端连接收进同一 AI 中间层，出厂预置 6 个 Agent 的「AI 团队」：主 Agent 统筹，调度 File / Windows（系统运维）/ App / Browser / Search 专项 Agent 并行执行；支持自然语言控电脑、文档图片归类解析、移动端远控 PC（锁屏可远程解锁）、技能库与定时任务（每日资讯、每周周报到点自动执行），每人每天 1,000 万免费 Token。隐私模式用端侧大模型，数据解析/图片识别/对话全本地不上云、断网可用，面向财务/法务/HR 高敏感场景，涉隐私/安全/支付环节交回用户确认。官网开放下载无需邀请码，Win/Mac/安卓/iOS 多端。aastocks、腾讯新闻每日 AIGC 早报、应用宝官方页多源核实。",
+   "推荐原因": "用户主力工作台就是 WorkBuddy/CodeBuddy（腾讯系），Marvis 是同厂把 Agent 做进 OS 层的消费级产品，「6 Agent 团队 + 定时任务 + 技能库 + 隐私端侧」与用户每日自动化流和 Master+Subagent 框架高度同构，是 AI 落地面试的鲜活案例。",
+   "工具建议": "下载 Mac 版，切隐私模式跑一个真实财务场景（如整理一堆票据→归类→输出报表），观察 File Agent 与主 Agent 的任务分派和人工确认点，再配一个「每天收集资讯」定时任务验证无人值守。",
+   "VibeCoding小工具机会": "做「OS 级 AI 助手能力对照器」单文件 HTML：把 Marvis 与桌面 Agent（Claude Computer Use / Skydive / Cubs）按系统权限/隐私模式/定时任务/多 Agent 数/免费额度/可审计做成可筛选对比矩阵，配一张「哪些办公流程适合交给 OS 级 Agent」判断表，作为 RPA 落地方案讲解页。",
+   "推荐指数": 5,
+   "需求/痛点": "桌面自动化缺系统级权限（改设置、跨应用、运维）；敏感财务/法务数据不敢上云；Agent 只能单次对话、不能按时自动跑；多 Agent 分工与人工确认点不清晰。",
+   "链接": "https://sj.qq.com/appdetail/com.tencent.pcapp.marvis",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28o4Ps3Ujfk",
+   "收录时间": "2026-12-21T12:39:45.000+08:00"
+  },
+  {
+   "资讯标题": "HiveForensics-AI/knolo-core 开源：给 Agent 之间共享知识的本地优先框架，可验证 Knowledge Image + digest 钉选 + MCP 挂载，无需向量 DB",
+   "摘要": "12月19日上 GitHub 日榜、12月21日仍居 JavaScript 日榜第 1（当日 +327 星、总约 900）。Knolo 把 Agent 间交换的知识打包成可移植、可验证的 Knowledge Image，用 digest（SHA-256 root）钉选版本，通过 MCP 在本地挂载，并留下可验证的查询收据；它不调用模型、不执行 agent，只负责知识的存储、验证与检索，采用确定性编码而非向量索引，无需向量数据库。aiossdaily 中文解读与 GitHub trending 多源核实。",
+   "推荐原因": "用户 8 平台 Master+Subagent 框架的痛点是「多 Agent 上下文交接」，knolo 用可验证知识镜像 + 本地 MCP 挂载给出一条确定性、可审计的共享记忆路线，与 11/30 agent-beacon、12/16 PowerContext 形成互补参照。",
+   "工具建议": "把一次任务的产出（如行业调研结论）打包成 Knowledge Image，在两个不同 Agent（Claude Code / Codex）里经 MCP 挂载同一份知识，验证引用收据是否能追溯到同一 digest。",
+   "VibeCoding小工具机会": "做「多 Agent 知识交接对比器」单文件 HTML：把 knolo（可验证镜像+MCP）与 vectorless RAG、共享 Markdown 日志按可审计/可移植/版本钉选/搭建成本做成对比表，附一份「什么知识该共享、什么该留本地」判断清单，服务 Master+Subagent 架构设计。",
+   "推荐指数": 5,
+   "需求/痛点": "多 Agent 之间上下文交接靠贴文本、易丢失难追溯；向量库检索说不清用了哪份知识；跨 Agent 共享知识无法版本钉选与验证。",
+   "链接": "https://github.com/HiveForensics-AI/knolo-core",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28o4Ps3Xtkb",
+   "收录时间": "2026-12-21T12:39:45.000+08:00"
+  },
+  {
+   "资讯标题": "Leonxlnx/cinetic v3 开源：编码 Agent 当「电影导演」，按简报写脚本/做动画/配乐/自检，产出 1080p60 带可编辑源码的发布影片（GitHub 日榜 +1,369）",
+   "摘要": "12月21日 GitHub 日榜第 3（当日 +1,369 星、总约 7,200）。Cinetic v3 是一套给 coding agent 用的动态设计 skill：给一句功能简报，Agent 自己写脚本、做动画、配乐并检查输出，产出 1080p60 的发布影片，同时留下可编辑的原始源码（而非只给成品文件）。作者 Leonxlnx 此前以 taste-skill 反 AI 味 skill 闻名。aiossdaily 与 GitHub trending 多源核实。",
+   "推荐原因": "用户运营小红书 AI 内容号、走「资讯→Demo→图文/视频」管线，cinetic 让 Agent 直接产出可改源码的影片，比一次性文生视频更适合反复迭代的内容生产。",
+   "工具建议": "给它一段自己 Demo 的功能简报，让它出一条 30 秒发布视频，拿到源码后改一版配色/文案，验证「可编辑」是否真的可用。",
+   "VibeCoding小工具机会": "做「AI 视频工具选型卡」单文件 HTML：把 cinetic（可编辑源码）与文生视频（Kling / PixVerse / Seedance）按可编辑性/成本/迭代速度/适用内容做成对比，配一份「产品发布视频 vs 小红书种草视频该选谁」判断表。",
+   "推荐指数": 4,
+   "需求/痛点": "AI 生成的视频想改一处就得整段重来；发布视频缺配乐与动效一体化生成；内容管线里视频环节难以版本化迭代。",
+   "链接": "https://github.com/Leonxlnx/cinetic",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28o4Ps3XuOi",
+   "收录时间": "2026-12-21T12:39:45.000+08:00"
+  },
+  {
+   "资讯标题": "Redis 之父 antirez 开源 ds4：DeepSeek 4 Flash/PRO 本地推理引擎，支持 Metal/CUDA/ROCm（GitHub 日榜 +202）",
+   "摘要": "12月21日 GitHub 日榜第 6（当日 +202 星、总约 25,100，连续 5 天上榜）。ds4 是 Redis 创作者 antirez 用 C 写的 DeepSeek 4 Flash 与 PRO 本地推理引擎，支持 Apple Metal、NVIDIA CUDA 与 AMD ROCm，主打在自有硬件上直接跑 DeepSeek-V4 系列。GitHub trending 官方页与 githubtrending.today 多源核实。",
+   "推荐原因": "DS4 系列（含 V4.1-Flash-1214）已是用户所在生态的高频模型（12/19 周调用量登顶），ds4 让它在 Mac/本地 GPU 上可跑，配合用户本地部署与成本敏感的场景，是「去 API 化」的一块拼图。",
+   "工具建议": "在 Mac 上按 README 编译跑 Flash 版，测一段自己常用的中文财务文本处理，记录 tokens/s 与显存占用，对比走 API 的成本与延迟。",
+   "VibeCoding小工具机会": "做「本地 vs API 推理成本计算器」单文件 HTML：表单化输入硬件（M 系列/RTX）、模型（DS4 Flash/PRO）、月 token 量，对比本地推理（电费+折旧估）与 API 单价的成本曲线和回本周期，附「哪些任务该本地跑」判断表。",
+   "推荐指数": 4,
+   "需求/痛点": "高频调用 Agent 时 API 账单失控；敏感数据不愿出本机；本地推理引擎对 Mac/AMD 支持差、部署门槛高。",
+   "链接": "https://github.com/antirez/ds4",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28o4Ps3W0ao",
+   "收录时间": "2026-12-21T12:39:45.000+08:00"
+  },
+  {
+   "资讯标题": "1jehuang/jcode 开源：Rust 写的高性能编码 Agent harness，面向重型多 Agent 研发流程（GitHub 日榜 +180）",
+   "摘要": "12月21日 GitHub 日榜第 5（当日 +180 星、总约 23,100）。jcode 是用 Rust 编写的高性能编码 Agent harness（框架），专为重型多 Agent 开发流程设计，强调内存效率与并发性能。与近期 Vercel fx（Zig，7.5MiB）同属「轻量高性能 harness」赛道。GitHub trending 官方页与 githubtrending.today 多源核实。",
+   "推荐原因": "用户 8 平台 Master+Subagent 框架关注 harness 选型，jcode 以 Rust 主打多 Agent 重型流程下的内存/性能，是继 fx、pi、OpenCode 之后值得纳入对照的候选。",
+   "工具建议": "克隆后在自己的一个小项目上跑一次多文件改动任务，记录内存峰值与耗时，与当前主力 harness 对比，判断重型流程下是否有优势。",
+   "VibeCoding小工具机会": "做「编码 Agent harness 选型对照器」单文件 HTML：把 jcode(Rust) 与 fx(Zig)、pi、OpenCode、Claude Code 按内存占用/并发/多 Agent 支持/扩展方式/上手成本做成可筛选对比表，附「什么规模的项目该换 harness」判断清单。",
+   "推荐指数": 4,
+   "需求/痛点": "多 Agent 并发时 harness 自身内存与调度开销大；重型研发流程下工具链卡顿；harness 选型缺客观对照维度。",
+   "链接": "https://github.com/1jehuang/jcode",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "开源项目"
+   ],
+   "record_id": "reczz28o4Ps3W6qB",
+   "收录时间": "2026-12-21T12:39:45.000+08:00"
+  },
+  {
+   "资讯标题": "fastrepl/anarlog 开源：本地优先的私密会议 AI 记事本，无机器人入会 + 本地 SQLite + BYOK，Granola 的 Rust/GPUI 平替（GitHub 日榜 +533）",
+   "摘要": "12月21日 GitHub 日榜第 10（当日 +533 星、总约 11,900，连续 3 天上榜）。anarlog 是开源、本地优先的会议 AI 记事本：不让机器人进会（bot-free），转录与笔记存本地 SQLite，自带 API Key（BYOK），用 Rust + GPUUI 写成，是 Granola 的本地平替。GitHub trending 官方页与 githubtrending.today 多源核实。",
+   "推荐原因": "用户有财务信息化背景、日常会议多，anarlog 的「会议内容不出本机 + 无机器人入会」正好解决敏感会议（预算/佣金/薪酬）的合规顾虑，可作为会议纪要自动化的落地样例。",
+   "工具建议": "拿一场内部会议音频试跑，检查转录是否全本地、能否导出结构化纪要，评估接入自己 BYOK 后的成本。",
+   "VibeCoding小工具机会": "做「会议纪要工具隐私对照器」单文件 HTML：把 anarlog 与 Granola / 飞书妙记 / 通义听悟按是否入会机器人/数据是否上云/BYOK/可导出/成本做成对比矩阵，配「哪些会议能用云、哪些必须本地」判断表，对口财务合规场景。",
+   "推荐指数": 4,
+   "需求/痛点": "敏感会议不敢用云端纪要工具；AI 机器人入会打断会议、被参会方反感；会议记录无法本地留存与审计。",
+   "链接": "https://github.com/fastrepl/anarlog",
+   "日期": "2026-12-21T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "GitHub"
+   ],
+   "主题分类": [
+    "RPA/流程自动化"
+   ],
+   "record_id": "reczz28o4Ps3WcLO",
+   "收录时间": "2026-12-21T12:39:45.000+08:00"
+  }
+ ],
+ "table_total_after": 633
+}

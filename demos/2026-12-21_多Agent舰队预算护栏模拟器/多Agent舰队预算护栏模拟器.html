@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多Agent舰队预算护栏模拟器</title>
+<style>
+:root{
+  --bg:#f5f7fb;--card:#ffffff;--ink:#1a2233;--muted:#6b7688;--line:#e3e8f0;
+  --primary:#3b5bdb;--primary-d:#2f49b0;--ok:#2b8a3e;--warn:#b8860b;--bad:#c92a2a;
+  --okbg:#e9f7ec;--warnbg:#fff7df;--badbg:#fdecec;--chipbg:#eef2ff;
+  --shadow:0 2px 12px rgba(30,50,90,.07);--radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 60px}
+header h1{font-size:25px;margin:0 0 6px;color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 4px;font-size:13.5px}
+.badge{display:inline-block;background:var(--chipbg);color:var(--primary);font-size:12px;padding:3px 11px;border-radius:20px;margin-bottom:10px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin:16px 0}
+.card h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--primary);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.hint{color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);min-width:0}
+label.f input,label.f select{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px;color:var(--ink);background:#fff;width:100%}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.btn{border:0;border-radius:9px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.pri:hover{background:var(--primary-d)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn.warnb{background:var(--warnbg);color:var(--warn);border:1px solid #f0d98a}
+.btn.badb{background:var(--badbg);color:var(--bad);border:1px solid #f3bfbf}
+.btn.okb{background:var(--okbg);color:var(--ok);border:1px solid #b7e0bf}
+.btn.sm{padding:6px 12px;font-size:12.5px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.verdict{border-radius:10px;padding:14px 16px;margin:14px 0 0;font-size:14px;font-weight:600;display:none}
+.verdict.show{display:block}
+.verdict.ok{background:var(--okbg);color:var(--ok);border:1px solid #b7e0bf}
+.verdict.warn{background:var(--warnbg);color:var(--warn);border:1px solid #f0d98a}
+.verdict.bad{background:var(--badbg);color:var(--bad);border:1px solid #f3bfbf}
+.verdict .sm{display:block;font-weight:400;font-size:12.5px;margin-top:4px;opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.stat{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--primary)}
+.stat span{font-size:11.5px;color:var(--muted)}
+.wlbox{display:flex;gap:8px;flex-wrap:wrap}
+.wlbox label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:16px;padding:5px 11px;font-size:12.5px;cursor:pointer;background:#fff;color:var(--muted)}
+.wlbox label.on{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.wlbox input{width:14px;height:14px}
+.task{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;background:#fff;font-size:13px;flex-wrap:wrap}
+.task input[type=checkbox]{width:16px;height:16px;flex:none;cursor:pointer}
+.task .nm{flex:2;min-width:130px}
+.task .nm input{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 7px;font-size:13px}
+.task .fld{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted)}
+.task .fld input,.task .fld select{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12.5px;width:88px}
+.task .btn-del{background:var(--badbg);color:var(--bad);border:0;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12px;flex:none}
+.askcard{display:none;border:1px solid #f0d98a;background:var(--warnbg);border-radius:10px;padding:14px 16px;margin:14px 0}
+.askcard.show{display:block}
+.askcard h3{margin:0 0 6px;font-size:15px;color:var(--warn)}
+.askcard p{margin:4px 0;font-size:13px}
+.trace{display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:300px;overflow:auto}
+.tline{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12.5px;flex-wrap:wrap}
+.tline .act{font-weight:700;font-size:11px;padding:2px 8px;border-radius:10px;flex:none}
+.tline .num{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.tline .tname{font-weight:600}
+.tline .why{color:var(--muted);flex:1;min-width:120px}
+.act.RUN{background:var(--okbg);color:var(--ok)}
+.act.BLOCK{background:var(--badbg);color:var(--bad)}
+.act.SKIP{background:#eef1f5;color:var(--muted)}
+.act.ASK{background:var(--warnbg);color:var(--warn)}
+.cmpwrap{overflow-x:auto}
+.cmp{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px;min-width:460px}
+.cmp th,.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+.cmp th{background:#f8faff;color:var(--muted);font-weight:600}
+.cmp td.num{font-variant-numeric:tabular-nums;font-weight:600}
+.cmp tr.hl td{background:#f0f7ff}
+ul.rules{margin:6px 0 0;padding-left:20px;color:var(--muted);font-size:12.5px}
+ul.rules li{margin:4px 0}
+.log{background:#1e2433;color:#c9d4e8;border-radius:10px;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.7;max-height:210px;overflow:auto}
+.log div{white-space:pre-wrap;word-break:break-all}
+.log .g{color:#8ce99a}.log .y{color:#ffe066}.log .r{color:#ff8787}.log .c{color:#74c0fc}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.8}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1a2233;color:#fff;padding:10px 20px;border-radius:22px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1}
+.split{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.split>div{min-width:0}
+@media(max-width:640px){
+  .wrap{padding:18px 12px 40px}
+  header h1{font-size:21px}
+  .g4,.g3,.g2{grid-template-columns:repeat(2,1fr)}
+  .split{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat b{font-size:18px}
+  .card{padding:15px 14px}
+  .task .nm{flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">12/21 资讯 · Capy Swarms / Goals（5星）· 运行时三重硬上限</span>
+    <h1>多Agent舰队预算护栏模拟器</h1>
+    <p class="sub">Captain 用 /goal 锚定目标，/swarm 先交计划与上限签字再派 worker。花费、并发内存、模型白名单三道硬上限在运行时强制生效——每步查花费，触顶 100% 停车开 Ask，人工批准才继续。看看裸并行和「结构化协调 + 探针小切片」到底差多少。</p>
+  </header>
+
+  <div class="card">
+    <h2><span class="n">1</span>选一个业务场景</h2>
+    <p class="hint">示例数据固化在本地，点选即载入。可在下一步增删任务、改上限。</p>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>三重硬上限 · 业务表单</h2>
+    <p class="hint">花费上限每步前查、单 VM 内存每台启动前查、模型白名单每次派发查。改完点「重置」让配置生效。</p>
+    <div class="grid g4">
+      <label class="f">花费硬上限 $<input type="number" id="budget" value="5" min="0" step="0.5"></label>
+      <label class="f">并发 VM 数上限<input type="number" id="conc" value="3" min="1" step="1"></label>
+      <label class="f">单 VM 内存上限 GB<input type="number" id="memCap" value="32" min="1" step="1"></label>
+      <label class="f">验证门槛（探针达标线）<input type="number" id="gate" value="70" min="0" max="100" step="5"></label>
+    </div>
+    <div style="margin-top:12px">
+      <div class="hint" style="margin-bottom:6px">模型白名单（勾选才允许派发，白名单外一律拦截）</div>
+      <div class="wlbox" id="wlBox"></div>
+    </div>
+    <div class="grid g2" style="margin-top:12px">
+      <label class="f">批准追加额度步长 $<input type="number" id="addStep" value="5" min="1" step="1"></label>
+      <div class="hint" style="align-self:end;margin:0">触顶时 Ask 按超出额向上取整到该步长，模拟人工追加预算。</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>任务清单 · 舰队要派发的 worker</h2>
+    <p class="hint">类型：探针=先跑小切片再决定是否放大；标准=直接放行；重型=占内存大。取消勾选即不纳入本次舰队。</p>
+    <div id="taskList"></div>
+    <div class="bar">
+      <button class="btn ghost sm" id="btnAddTask">+ 添加任务</button>
+      <span class="hint" style="margin:0">改动后点下方「重置」重建执行状态。</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>启动舰队 · 状态机</h2>
+    <p class="hint">单步看每次派发如何过门；「跑到闸门」在触顶处暂停；「全程自动」模拟人工已签字，一次跑完。</p>
+    <div class="bar" style="margin-top:0">
+      <button class="btn pri" id="btnNext">单步执行</button>
+      <button class="btn ghost" id="btnRun">跑到闸门或结束</button>
+      <button class="btn okb" id="btnAuto">全程自动（模拟已签字）</button>
+      <button class="btn ghost" id="btnReset">重置</button>
+    </div>
+    <div class="askcard" id="askCard">
+      <h3>🛑 花费触顶 · Ask 闸门（100% 停车等待人工）</h3>
+      <p id="askInfo"></p>
+      <div class="bar" style="margin-top:10px">
+        <button class="btn okb sm" id="btnApprove">批准追加预算并继续</button>
+        <button class="btn warnb sm" id="btnShrink">缩减为探针切片</button>
+        <button class="btn badb sm" id="btnAbort">终止舰队</button>
+      </div>
+    </div>
+    <div class="trace" id="traceBox"></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h2><span class="n">5</span>消融对比 · 裸并行 vs 结构化协调</h2>
+      <p class="hint">确定性测算：裸并行不查门、全量开跑；结构化协调查三道门 + 探针验证 + 人工闸门。</p>
+      <div class="cmpwrap">
+        <table class="cmp" id="cmpTable"></table>
+      </div>
+      <p class="hint" id="cmpNote" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h2><span class="n">6</span>Master + Subagent 护栏清单</h2>
+      <ul class="rules">
+        <li>/goal 先写死目标与验证门槛，Captain 只回决策、不做自我验收。</li>
+        <li>/swarm 先提交计划与上限供人工签字，再启动 worker。</li>
+        <li>花费硬上限：每步前查，触顶 100% 停车开 Ask。</li>
+        <li>并发 VM 内存上限：每台 VM 启动前查，超限不启动。</li>
+        <li>模型白名单：每次派发查，名单外一律拦截。</li>
+        <li>独立验证：探针小切片达标才放大，防 worker 自评自导致误报。</li>
+      </ul>
+      <div class="bar">
+        <button class="btn ghost sm" id="btnCsv">导出执行报告 CSV</button>
+        <button class="btn ghost sm" id="btnCopy">复制摘要</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">7</span>决策日志</h2>
+    <div class="log" id="logBox"></div>
+  </div>
+
+  <div class="foot">
+    数据口径为 2026-12-21 公开资讯（Capy Swarms / Goals）示例固化，成本与召回为规则化模拟值，仅用于理解护栏机制，非真实计费。<br>
+    单文件自包含 · 无外部依赖 · file:// 直接运行 · 示例数据全在本地
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const MODELS=['claude-opus-4','claude-sonnet-4','gpt-5','deepseek-v4','local-7b'];
+const SAMPLES={
+  s1:{name:'财务月结对账舰队',budget:5,conc:3,memCap:32,gate:70,addStep:5,wl:['claude-sonnet-4','deepseek-v4','local-7b'],
+    tasks:[
+      {n:'读取ERP账套流水',k:'probe',cost:0.8,mem:8,model:'local-7b',on:true},
+      {n:'银行流水清洗匹配',k:'std',cost:1.5,mem:16,model:'local-7b',on:true},
+      {n:'费用报销单据OCR',k:'probe',cost:1.2,mem:24,model:'deepseek-v4',on:true},
+      {n:'跨部门往来对账',k:'std',cost:2.0,mem:16,model:'claude-sonnet-4',on:true},
+      {n:'大模型复核摘要',k:'heavy',cost:3.5,mem:48,model:'claude-sonnet-4',on:true},
+      {n:'异常项人工复核',k:'std',cost:0.9,mem:8,model:'claude-opus-4',on:true},
+      {n:'归档凭证台账',k:'probe',cost:0.6,mem:8,model:'local-7b',on:true}
+    ]},
+  s2:{name:'经营分析报告舰队',budget:9,conc:4,memCap:64,gate:45,addStep:3,wl:MODELS.slice(),
+    tasks:[
+      {n:'抓取多源经营数据',k:'probe',cost:1.0,mem:12,model:'local-7b',on:true},
+      {n:'销售明细聚合',k:'std',cost:2.2,mem:24,model:'gpt-5',on:true},
+      {n:'成本费用归集',k:'std',cost:2.0,mem:24,model:'gpt-5',on:true},
+      {n:'异常波动探针',k:'probe',cost:1.5,mem:32,model:'deepseek-v4',on:true},
+      {n:'撰写分析结论',k:'std',cost:2.8,mem:16,model:'claude-opus-4',on:true},
+      {n:'导出管理层看板',k:'probe',cost:1.2,mem:16,model:'gpt-5',on:true}
+    ]},
+  s3:{name:'客服工单批处理舰队',budget:15,conc:2,memCap:16,gate:80,addStep:5,wl:['local-7b','gpt-5'],
+    tasks:[
+      {n:'工单去重分类',k:'probe',cost:0.9,mem:8,model:'local-7b',on:true},
+      {n:'情绪与紧急度识别',k:'std',cost:1.6,mem:12,model:'gpt-5',on:true},
+      {n:'知识库检索应答',k:'std',cost:1.8,mem:12,model:'gpt-5',on:true},
+      {n:'批量质检大模型',k:'heavy',cost:4.0,mem:32,model:'gpt-5',on:true},
+      {n:'疑难工单升级',k:'std',cost:1.2,mem:8,model:'claude-opus-4',on:true},
+      {n:'周报汇总',k:'probe',cost:1.1,mem:8,model:'local-7b',on:true}
+    ]}
+};
+let cur='s1',uiTasks=[],state=null,lastResult=null;
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function num(id){return parseFloat($(id).value)||0;}
+function clone(a){return JSON.parse(JSON.stringify(a));}
+
+function renderChips(){
+  $('chips').innerHTML=Object.keys(SAMPLES).map(k=>'<div class="chip'+(k===cur?' on':'')+'" data-k="'+k+'">'+SAMPLES[k].name+'</div>').join('');
+  $('chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>loadSample(c.dataset.k));
+}
+function renderWl(){
+  $('wlBox').innerHTML=MODELS.map(m=>{
+    const on=curWL().includes(m);
+    return '<label class="'+(on?'on':'')+'"><input type="checkbox" name="wl" value="'+m+'" '+(on?'checked':'')+'>'+m+'</label>';
+  }).join('');
+  $('wlBox').querySelectorAll('input').forEach(i=>i.onchange=()=>{
+    i.parentElement.classList.toggle('on',i.checked);
+  });
+}
+function curWL(){return Array.from(document.querySelectorAll('#wlBox input:checked')).map(i=>i.value);}
+
+function renderTasks(){
+  $('taskList').innerHTML=uiTasks.map((t,i)=>
+    '<div class="task">'+
+      '<input type="checkbox" data-i="'+i+'" class="tk-on" '+(t.on?'checked':'')+'>'+
+      '<div class="nm"><input type="text" data-i="'+i+'" class="tk-n" value="'+esc(t.n)+'"></div>'+
+      '<div class="fld">类型<select data-i="'+i+'" class="tk-k">'+
+        ['probe|探针','std|标准','heavy|重型'].map(o=>{const[v,l]=o.split('|');return '<option value="'+v+'" '+(t.k===v?'selected':'')+'>'+l+'</option>';}).join('')+
+      '</select></div>'+
+      '<div class="fld">成本$<input type="number" data-i="'+i+'" class="tk-cost" value="'+t.cost+'" min="0" step="0.1"></div>'+
+      '<div class="fld">内存GB<input type="number" data-i="'+i+'" class="tk-mem" value="'+t.mem+'" min="1" step="1"></div>'+
+      '<div class="fld">模型<select data-i="'+i+'" class="tk-model">'+
+        MODELS.map(m=>'<option value="'+m+'" '+(t.model===m?'selected':'')+'>'+m+'</option>').join('')+
+      '</select></div>'+
+      '<button class="btn-del" data-i="'+i+'">删</button>'+
+    '</div>').join('');
+  $('taskList').querySelectorAll('.tk-on').forEach(e=>e.onchange=()=>{uiTasks[+e.dataset.i].on=e.checked;});
+  $('taskList').querySelectorAll('.tk-n').forEach(e=>e.oninput=()=>{uiTasks[+e.dataset.i].n=e.value;});
+  $('taskList').querySelectorAll('.tk-k').forEach(e=>e.onchange=()=>{uiTasks[+e.dataset.i].k=e.value;});
+  $('taskList').querySelectorAll('.tk-cost').forEach(e=>e.onchange=()=>{uiTasks[+e.dataset.i].cost=parseFloat(e.value)||0;});
+  $('taskList').querySelectorAll('.tk-mem').forEach(e=>e.onchange=()=>{uiTasks[+e.dataset.i].mem=parseInt(e.value)||1;});
+  $('taskList').querySelectorAll('.tk-model').forEach(e=>e.onchange=()=>{uiTasks[+e.dataset.i].model=e.value;});
+  $('taskList').querySelectorAll('.btn-del').forEach(b=>b.onclick=()=>{uiTasks.splice(+b.dataset.i,1);renderTasks();log('y','移除一个任务，剩余 '+uiTasks.length+' 个');});
+}
+
+function loadSample(k){
+  cur=k;const s=SAMPLES[k];
+  $('budget').value=s.budget;$('conc').value=s.conc;$('memCap').value=s.memCap;$('gate').value=s.gate;$('addStep').value=s.addStep;
+  uiTasks=clone(s.tasks);
+  // 白名单需在渲染表单后设置
+  renderChips();
+  $('wlBox').innerHTML=MODELS.map(m=>{
+    const on=s.wl.includes(m);
+    return '<label class="'+(on?'on':'')+'"><input type="checkbox" name="wl" value="'+m+'" '+(on?'checked':'')+'>'+m+'</label>';
+  }).join('');
+  $('wlBox').querySelectorAll('input').forEach(i=>i.onchange=()=>i.parentElement.classList.toggle('on',i.checked));
+  renderTasks();
+  resetState();
+  log('c','—— 载入场景：'+s.name+' ——');
+}
+
+function log(cls,txt){
+  const d=document.createElement('div');if(cls)d.className=cls;d.textContent=txt;
+  $('logBox').appendChild(d);$('logBox').scrollTop=$('logBox').scrollHeight;
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),1600);}
+
+function resetState(){
+  state={
+    idx:0,spend:0,asks:0,blocked:0,runs:0,status:'run',
+    budget:num('budget'),conc:Math.max(1,Math.floor(num('conc'))),memCap:num('memCap'),
+    gate:num('gate'),addStep:Math.max(1,num('addStep')),wl:curWL(),
+    tasks:clone(uiTasks),trace:[],need:0,add:0,curTask:null,vmSeq:0
+  };
+  $('logBox').innerHTML='';$('traceBox').innerHTML='';$('askCard').classList.remove('show');
+  $('verdict').className='verdict';$('stats').innerHTML='';
+  $('cmpTable').innerHTML='';$('cmpNote').textContent='';
+  lastResult=null;
+  log('','状态已重置：预算 $'+state.budget+'｜并发 '+state.conc+' 台｜内存上限 '+state.memCap+'GB｜门槛 '+state.gate+'｜白名单 '+state.wl.length+' 个模型');
+}
+
+function traceLine(act,t,why){
+  const n=state.trace.length+1;
+  state.trace.push({act,n:n,t:t.n,why});
+  const d=document.createElement('div');d.className='tline';d.setAttribute('data-act',act);
+  d.innerHTML='<span class="num">'+String(n).padStart(2,'0')+'</span><span class="act '+act+'">'+act+'</span>'+
+    '<span class="tname">'+esc(t.n)+'</span><span class="why">'+esc(why)+'</span>';
+  $('traceBox').appendChild(d);$('traceBox').scrollTop=$('traceBox').scrollHeight;
+}
+
+function step(){
+  if(state.status==='done'||state.status==='stopped'){log('y','舰队已结束，请点「重置」重来');return true;}
+  if(state.idx>=state.tasks.length){finish();return false;}
+  const t=state.tasks[state.idx];
+  if(!t.on){traceLine('SKIP',t,'未纳入本次舰队');state.idx++;return true;}
+  // 门1：模型白名单
+  if(!state.wl.includes(t.model)){
+    state.blocked++;traceLine('BLOCK',t,'模型 '+t.model+' 不在白名单 → 拦截');
+    log('r','拦截：'+t.n+'（模型 '+t.model+' 不在白名单）');state.idx++;return true;
+  }
+  // 门2：单 VM 内存
+  if(t.mem>state.memCap){
+    state.blocked++;traceLine('BLOCK',t,'需要 '+t.mem+'GB > 上限 '+state.memCap+'GB → 不启动');
+    log('r','拦截：'+t.n+'（内存 '+t.mem+'GB 超上限 '+state.memCap+'GB）');state.idx++;return true;
+  }
+  // 门3：花费硬上限（100% 停车开 Ask）
+  if(+(state.spend+t.cost).toFixed(2)>state.budget){
+    state.status='ask';state.curTask=t;
+    state.need=+((state.spend+t.cost-state.budget)).toFixed(2);
+    state.add=Math.ceil(state.need/state.addStep)*state.addStep;
+    traceLine('ASK',t,'花费将达 $'+(state.spend+t.cost).toFixed(2)+' > 上限 $'+state.budget+' → 100% 停车');
+    $('askInfo').innerHTML='当前任务 <b>'+esc(t.n)+'</b> 需 <b>$'+t.cost+'</b>，累计将达 <b>$'+(state.spend+t.cost).toFixed(2)+'</b>，超出硬上限 <b>$'+state.budget+'</b> 共 <b>$'+state.need+'</b>。<br>'+
+      '按步长 $'+state.addStep+' 建议追加 <b>$'+state.add+'</b>（新上限 $'+(state.budget+state.add)+'）。Captain 暂停，等待人工签字。';
+    $('askCard').classList.add('show');
+    log('y','🛑 花费触顶 → 100% 停车开 Ask：'+t.n+' 超 $'+state.need);
+    return false;
+  }
+  if(t.k==='probe'){probeBranch();}
+  else{runTask(t,'直接放行 $'+t.cost);}
+  return true;
+}
+function runTask(t,why){
+  state.vmSeq=(state.vmSeq%state.conc)+1;
+  state.spend=+(state.spend+t.cost).toFixed(2);state.runs++;
+  traceLine('RUN',t,why+'（VM#'+state.vmSeq+'）');
+  log('g','放行：'+t.n+' 花费 $'+t.cost+'｜累计 $'+state.spend+'｜VM#'+state.vmSeq);
+  state.idx++;
+}
+function probeBranch(){
+  // 探针逻辑：gate>=60 达标放大；否则放弃只耗探针成本
+  const t=state.tasks[state.idx];
+  if(state.gate>=60){
+    runTask(t,'探针达标(门槛'+state.gate+'≥60)→放大全量 $'+t.cost);
+  }else{
+    const pc=+(t.cost*0.15).toFixed(2);
+    state.spend=+(state.spend+pc).toFixed(2);
+    traceLine('SKIP',t,'探针未达标(门槛'+state.gate+'<60)→放弃，仅耗探针 $'+pc);
+    log('r','探针未达标 → 放弃：'+t.n+' 仅耗 $'+pc);
+    state.idx++;
+  }
+}
+
+function loopRun(auto){
+  let guard=0;
+  while(state.status==='run'&&guard++<300){
+    const cont=step();
+    if(state.status==='ask'){
+      if(auto){approve(true);}
+      else break;
+    }
+    if(!cont&&state.status!=='ask')break;
+  }
+}
+function approve(auto){
+  state.budget=+(state.budget+state.add).toFixed(2);state.asks++;
+  log('c','✅ 人工批准追加 $'+state.add+' → 新上限 $'+state.budget+'，继续派发');
+  $('askCard').classList.remove('show');state.status='run';
+  loopRun(auto===true);
+}
+function shrink(){
+  const t=state.curTask;const c=+(t.cost*0.3).toFixed(2);
+  state.spend=+(state.spend+c).toFixed(2);state.runs++;state.asks++;
+  traceLine('RUN',t,'人工缩减为探针切片 $'+c+'（原 $'+t.cost+'）');
+  log('c','✂️ 人工缩减范围：'+t.n+' 按切片 $'+c+' 执行，继续');
+  $('askCard').classList.remove('show');state.status='run';state.idx++;
+  loopRun(false);
+}
+function abort(){
+  state.asks++;state.status='stopped';
+  log('r','🛑 人工终止舰队，保留现场（已完成 '+state.runs+' 个）');
+  $('askCard').classList.remove('show');renderResult();
+}
+function finish(){state.status='done';log('c','—— 舰队执行完毕 ——');renderResult();}
+
+function renderResult(){
+  const onTasks=state.tasks.filter(t=>t.on);
+  const totalCost=+onTasks.reduce((a,t)=>a+t.cost,0).toFixed(2);
+  const nakedCost=totalCost; // 裸并行全量
+  const nakedFalse=onTasks.filter(t=>t.k==='probe'&&state.gate<60).length
+    +onTasks.filter(t=>!state.wl.includes(t.model)).length
+    +onTasks.filter(t=>t.mem>state.memCap).length; // 未过门却全跑=误报/垃圾
+  const structFalse=0; // 三道门+探针已过滤
+  const structCost=state.spend;
+  const nakedRecall=onTasks.length;
+  const structRecall=state.runs;
+  const saved=+(nakedCost-structCost).toFixed(2);
+
+  lastResult={name:SAMPLES[cur].name,nakedCost,structCost,nakedFalse,structFalse,nakedRecall,structRecall,saved,
+    budget:state.budget,asks:state.asks,blocked:state.blocked,runs:state.runs,spend:state.spend,status:state.status,
+    gate:state.gate,conc:state.conc,memCap:state.memCap,wl:state.wl.slice(),trace:clone(state.trace)};
+
+  const v=$('verdict');
+  if(state.status==='stopped'){
+    v.className='verdict show bad';v.innerHTML='⛔ 舰队已人工终止'+'<span class="sm">已完成 '+state.runs+' 个任务，累计花费 $'+state.spend+'。现场已保留，可重置后调整护栏重跑。</span>';
+  }else if(state.blocked>0||state.asks>0){
+    v.className='verdict show warn';v.innerHTML='⚠️ 护栏生效：拦截 '+state.blocked+' 项 · 开 '+state.asks+' 次审批闸门'+'<span class="sm">'+
+      '三道硬上限挡下 '+state.blocked+' 个不合规派发，'+state.asks+' 次花费触顶经人工签字后继续。 Captain 只回决策，签字权始终在人手里。</span>';
+  }else{
+    v.className='verdict show ok';v.innerHTML='✅ 全程在硬上限内，无人值守完成'+'<span class="sm">'+state.runs+' 个任务全部合规派发，累计 $'+state.spend+' 未触顶 $'+state.budget+'，无拦截无审批。</span>';
+  }
+
+  $('stats').innerHTML=[
+    [state.runs,'已放行 RUN'],[state.blocked,'拦截 BLOCK'],[state.asks,'Ask 闸门'],
+    ['$'+state.spend,'累计花费'],['$'+state.budget,'预算上限']
+  ].map(x=>'<div class="stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
+
+  $('cmpTable').innerHTML=
+    '<tr><th>对比维度</th><th>裸并行（不设防）</th><th>结构化协调 + 探针</th></tr>'+
+    '<tr><th>实际花费</th><td class="num">$'+nakedCost.toFixed(2)+'</td><td class="num hl">$'+structCost.toFixed(2)+'</td></tr>'+
+    '<tr><th>误报 / 垃圾任务</th><td class="num">'+nakedFalse+' 条</td><td class="num hl">'+structFalse+' 条</td></tr>'+
+    '<tr><th>执行任务数</th><td class="num">'+nakedRecall+'</td><td class="num hl">'+structRecall+'</td></tr>'+
+    '<tr><th>花费触顶停车</th><td class="num">无（ROI 失控风险）</td><td class="num hl">'+state.asks+' 次 Ask 闸门</td></tr>'+
+    '<tr><th>并发 VM</th><td class="num">一次性开满 '+state.conc+' 台</td><td class="num hl">按槽位派发（上限 '+state.conc+'）</td></tr>';
+  $('cmpNote').textContent='结论：结构化协调用 $'+structCost.toFixed(2)+'（省 $'+saved.toFixed(2)+'）、'+state.asks+' 次人工闸门，把 '+nakedFalse+' 个本该被挡的任务拦在门外；裸并行看似省事，实则多花 $'+saved.toFixed(2)+' 且留下 '+nakedFalse+' 条误报。';
+}
+
+function csvCell(x){const s=String(x);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function download(name,text){
+  const blob=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function summary(){
+  const r=lastResult;
+  return '多Agent舰队预算护栏模拟｜'+r.name+'\n'+
+    '三重硬上限：花费 $'+r.budget+'｜并发 '+r.conc+' VM｜内存 '+r.memCap+'GB｜白名单 '+r.wl.length+' 模型\n'+
+    '状态机：放行 '+r.runs+'｜拦截 '+r.blocked+'｜Ask 闸门 '+r.asks+'｜累计 $'+r.spend+'\n'+
+    '裸并行 $'+r.nakedCost.toFixed(2)+' / '+r.nakedFalse+' 误报；结构化 $'+r.structCost.toFixed(2)+' / '+r.structFalse+' 误报（省 $'+r.saved.toFixed(2)+'）';
+}
+function copyText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(()=>toast('已复制摘要'),()=>fallbackCopy(txt));}
+  else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已复制摘要');}catch(e){toast('复制失败，请手动选择');}ta.remove();
+}
+
+$('btnNext').onclick=()=>{step();};
+$('btnRun').onclick=()=>loopRun(false);
+$('btnAuto').onclick=()=>loopRun(true);
+$('btnReset').onclick=()=>resetState();
+$('btnApprove').onclick=()=>approve(false);
+$('btnShrink').onclick=()=>shrink();
+$('btnAbort').onclick=()=>abort();
+$('btnAddTask').onclick=()=>{
+  uiTasks.push({n:'新任务-'+(uiTasks.length+1),k:'std',cost:1,mem:8,model:MODELS[0],on:true});
+  renderTasks();log('y','新增一个任务，点「重置」让执行状态同步');
+};
+$('btnCsv').onclick=()=>{
+  if(!lastResult){toast('请先运行舰队');return;}
+  const r=lastResult;
+  const rows=[['多Agent舰队预算护栏模拟｜'+r.name],
+    ['状态',r.status],['预算上限$',r.budget],['并发VM',r.conc],['内存上限GB',r.memCap],['验证门槛',r.gate],['白名单模型',r.wl.join(' / ')],
+    ['放行RUN',r.runs],['拦截BLOCK',r.blocked],['Ask闸门',r.asks],['累计花费$',r.spend],
+    [],['执行轨迹'],['序号','动作','任务','说明'],
+    ...r.trace.map(x=>[x.n,x.act,x.t,x.why]),
+    [],['消融对比'],['维度','裸并行','结构化协调'],
+    ['实际花费$',r.nakedCost.toFixed(2),r.structCost.toFixed(2)],
+    ['误报数',r.nakedFalse,r.structFalse],
+    ['执行任务数',r.nakedRecall,r.structRecall],
+    ['节省$','',r.saved.toFixed(2)]];
+  download('舰队护栏模拟_'+r.name+'.csv',rows.map(x=>x.map(csvCell).join(',')).join('\r\n'));
+  log('g','已导出执行报告 CSV（'+rows.length+' 行，含 BOM）');
+};
+$('btnCopy').onclick=()=>{if(lastResult)copyText(summary());else toast('请先运行舰队');};
+
+loadSample('s1');
+</script>
+</body>
+</html>
