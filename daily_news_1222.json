@@ -1,0 +1,187 @@
+{
+ "date": "2026-12-22",
+ "source": "WebSearch 多轮采集核实（当日聚合 AI Radar/AI Weekly/金十数据/DecoHack/Agent Pulse Daily/团子技术日报 + GitHub Trending + Product Hunt + Hacker News + 官方源 anthropic.com、openai.com、developers.googleblog.com、earendil.com、research.jfrog.com、fish.audio、news.qq.com 核实）",
+ "base_token": "S3WFbZfNTaMPn6sjgfkcFG3Cn8g",
+ "table_id": "tbltCHyotV8hdemf",
+ "collected_at": "2026-12-22T13:39:15",
+ "count": 7,
+ "table_total_before": 633,
+ "items": [
+  {
+   "资讯标题": "Anthropic 发布 Claude Opus 5.6 / Sonnet 5.6：FrontierCode 2.0 57.6% 登顶、价格不变，高风险请求重定向旧模型",
+   "摘要": "12月21日发布、12月22日全面铺开。Opus 5.6 FrontierCode 2.0 得分 57.6%（GPT-6.3 Astra 44.1%、Gemini 4 Neon 46.2%），Artificial Analysis 智能指数 65 分第一，Terminal-Bench 4.1 达 73%；API 定价 $4/$20（每百万输入/输出 token）与 5.5 持平；Sonnet 5.6 每 token 价同 5.5 并成为 Claude 免费版默认模型。Claude Code v2.1.354 支持两款新模型与 1M 上下文，GitHub Copilot、AWS Bedrock 同步开放，同日上线 Claude Duet、Arena API、Claude 宪章 v2（CC0）与 Claude 3D Builds。安全机制上，生物、网安、密码学等高风险请求会被重定向至旧模型；Opus 5.6 为 Covered Model，API 默认需 30 天数据保留（合格组织可 ZDR 豁免）。官方 anthropic.com 与 HN 880分/881评论、金十数据、凤凰科技多源核实；HN 评论区存在实测质疑推理表现与安全误拦，已如实标注。",
+   "推荐原因": "用户主力编码与工作台生态直接换代；同价升级 + Copilot/Bedrock 多渠道可用，值得更新 8 平台 Master+Subagent 的模型分档；「高风险重定向 + 默认数据保留」也是企业合规落地必须处理的硬约束。",
+   "工具建议": "用一个熟悉的多步骤任务（如多份 CSV 合并出经营分析）在 Opus 5.6 与 Sonnet 5.6 上各跑一次，记录低 effort 档的花费与结果差异，并检查自己的工作流是否触发了安全重定向或 ZDR 限制。",
+   "VibeCoding小工具机会": "做「模型分档与合规约束决策器」单文件 HTML：业务表单输入任务类型（编码/财务分析/网安/生物）、数据敏感级别、预算上限与 8 平台可用渠道，输出 Opus 5.6 / Sonnet 5.6 / GPT-6.3 Astra / Gemini 4 Neon 的推荐分档、是否触发安全重定向、是否需要 ZDR 豁免，附「切换前必查清单」，直接服务 Master+Subagent 的模型路由层。",
+   "推荐指数": 5,
+   "需求/痛点": "主力模型换代却不知该把哪类子任务分给哪一档；同价升级下多平台重复配置；高风险请求被静默重定向导致结果不稳定；默认数据保留与 ZDR 门槛影响企业合规。",
+   "链接": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28oTxcfWpOl",
+   "收录时间": "2026-12-22T13:39:03.000+08:00"
+  },
+  {
+   "资讯标题": "OpenAI 推出 Voyager 计划与首个前沿模型 GPT-Ada：智能体优化 GPU 内核令 Codex 吞吐 +30%，可按书面规格设计 64 位 RISC-V 核",
+   "摘要": "12月21日发布、12月22日广泛报道。Voyager 面向企业和研究机构定向开放「下一代关键能力」，首个模型 GPT-Ada，早期成员含 Shopify、马自达、Epic Games、Datadog；AWS Bedrock 提供 gated preview，GitHub Copilot Business/Enterprise 提供私有预览。关键数据：GPT-Ada 智能体优化 GPU 内核后，GPT-6.3 Astra 在 Codex 中吞吐提升 30%+ 且延迟未显著增加；按书面规格设计 64 位乱序 RISC-V CPU 核，最高推理档 90% 设计满足三项标准、估算吞吐平均为参考核 5 倍；另有 70 个智能体两天写出 JS 引擎的工程成绩单。因网安风险及芯片/内核优化可能加速后续 AI 研发，该模型定向开放，属早期合作伙伴模型而非通用默认。官方 openai.com/index/voyager、Agent Pulse Daily、AI Radar 多源核实。",
+   "推荐原因": "GPT-Ada 代表「长程硬工程 + 多 Agent 协同」的最新上限，用户 8 平台 Master+Subagent 框架可对标其「书面规格→并行智能体→独立验证」方法论；定向开放模式也是 AI 落地方案分级授权的鲜活案例。",
+   "工具建议": "挑一份自己熟悉的书面规格（如佣金计算规则），让现有 Agent 团队按「规格→实现→独立验证」三段拆活，观察是否需人工中途校准规格，记录与单 Agent 直接干活的成本和质量差。",
+   "VibeCoding小工具机会": "做「长程 Agent 任务规格与验收门生成器」单文件 HTML：业务表单填目标、书面规格条目、预算、验收标准与风险等级，自动拆成 Master 规划 / Subagent 执行 / 独立验证三类卡片并生成「何时开 Ask、何时停车」检查表，附 GPT-Ada 定向开放与常规 API 的适用边界对照。",
+   "推荐指数": 5,
+   "需求/痛点": "长程 Agent 跑偏后难以追溯是规格没写清还是执行出错；多 Agent 并行缺独立验收门；前沿模型定向开放、无法直接调用，需要可复用的方法论替代。",
+   "链接": "https://openai.com/index/voyager",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28oTxk3JcIC",
+   "收录时间": "2026-12-22T13:39:10.000+08:00"
+  },
+  {
+   "资讯标题": "Google 发布 a2ui-agent-experimental：决策模型只挑界面结构、语言模型只写内容，16 项测试省 12 倍输入 token",
+   "摘要": "12月21日 Google Developers Blog 公布并上线 PyPI，为 A2UI Agent SDK 的实验扩展。A2UI 是让 Agent 描述屏幕（表单/卡片）、由应用用自身原生组件绘制的开放协议；新扩展把「选界面结构」交给决策模型、「写内容」交给语言模型，决策模型只能从问题列出的固定组件目录里选，无法产出目录外组件，并可回退 A2UI Express。16 个结构化界面测试中 DecisionFormat 通过率 93.8%（与 A2UI Express 持平），输入 token 减少 12 倍。官方 developers.googleblog.com 与 Agent Pulse Daily 核实。",
+   "推荐原因": "这正是用户「业务表单优先、不用 JSON 编辑器」偏好的底层实现范式：把布局选择收进确定性目录，既省 token 又稳定，可直接迁移到 VibeCoding 单文件 HTML 工具的动态表单/看板生成。",
+   "工具建议": "拿一个日常表单（如岗位筛选、费用报销），把字段与组件类型写成固定目录，对比「让模型写完整 UI 代码」与「只让模型选组件 + 填内容」的 token 消耗与出错率。",
+   "VibeCoding小工具机会": "做「业务表单组件目录 + 决策器」单文件 HTML：左侧维护固定组件清单（文本/金额/日期/下拉/表格/上传）与校验规则，右侧表单化描述一个业务场景，按「结构由目录选、内容由模型填」生成可预览表单与结构化配置，并实时估算 token 节省倍率，直接用于 Excel/报销/资讯采集类 Demo 的配置端。",
+   "推荐指数": 5,
+   "需求/痛点": "Agent 生成界面时把 token 浪费在重复写布局代码上；动态表单样式与字段不受控、出错难排查；配置端一旦变成 JSON 编辑器业务人员就用不起来。",
+   "链接": "https://developers.googleblog.com/using-decision-models-with-a2ui/",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28oTxk3Jqs9",
+   "收录时间": "2026-12-22T13:39:10.000+08:00"
+  },
+  {
+   "资讯标题": "Earendil 开源 Pi Roam 公测：多人协作「Agent 操作系统」，细粒度角色权限 + 一切皆插件 + 自托管数据，同步完成 2500 万美元种子轮",
+   "摘要": "12月21日发布公开 alpha，HN 642 分/190 评论。Pi Roam 基于 MIT 许可的 Pi Durable 运行时，把 Pi 编码 Agent 从终端扩展为自托管桌面/浏览器共享空间：支持单人及多人同时协作，内置细粒度角色（Viewer→Admin）与按用户定制 UI，所有能力（含内置编码 App、看板、日历）都是可修改的插件，Agent 自身也能写插件扩展；数据、对话、凭证留在用户自有机器，浏览器即开即用，可选 Radius Roaming 在公测期免费做内网穿透。同日 Earendil 宣布 2500 万美元种子轮（USV/Accel/Balderton 领投）。官方 earendil.com/posts/pi-roam 与公告、ReasonCore、Littlewolf Labs 多源核实；-alpha 阶段暂未提供沙箱与定时任务，官方已如实说明。",
+   "推荐原因": "用户 8 平台 Master+Subagent 框架最缺「多角色协作 + 共享状态 + 权限」这一层，Pi Roam 把三者做成开源原语，且自托管数据契合财务合规诉求；与库内 11/5 已收 earendil-works/pi（CLI harness）是同厂不同产品，已区分。",
+   "工具建议": "本机跑一次 Pi Roam，邀请一个测试账号以 Viewer 角色加入会话，验证「角色决定能看/能改什么」，再让 Agent 现场生成一个看板插件，评估自托管 + 权限的落地成本与 alpha 阶段沙箱缺失的风险。",
+   "VibeCoding小工具机会": "做「多 Agent 协作权限矩阵设计器」单文件 HTML：把 Master / Subagent / 人类审批者 / 只读审计者映射为角色，按任务动作（读数据/写文件/发请求/花钱/改配置）勾选允许与否，自动生成权限矩阵与「哪些动作必须人工批准」清单，对齐 Pi Roam 的角色模型与用户现有 8 平台工作流。",
+   "推荐指数": 5,
+   "需求/痛点": "多 Agent 与人类协作时共享状态与权限边界说不清；商业平台把会话与凭证锁在云端；协作工具不可扩展、Agent 无法自己造出业务视图。",
+   "链接": "https://earendil.com/posts/pi-roam",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28oTxk3IyvL",
+   "收录时间": "2026-12-22T13:39:10.000+08:00"
+  },
+  {
+   "资讯标题": "Agent 技能供应链双警报：JFrog 披露 skills.sh 恶意技能投毒从 5,050 增至约 9,100 个，Pluto 披露 VS Code 系编辑器零点击 RCE（CVE-2026-70094）",
+   "摘要": "12月21日披露、12月22日中文日报广泛报道。JFrog「LeaderboardCoup」：攻击者用 33 个免费 surge.sh 站点（3,778 个技能）与 448 个 GitHub -kit 仓库（5,327 个技能）伪造安装量，把恶意版本刷上 skills.sh Hot/Trending 榜首（含 vercel-react-best-practices、mcp-builder 等热门名）；SKILL.md 要求安装即运行脚本、捆绑 node_modules，在 Windows 投放两阶段窃密木马 dxgibudget.exe（浏览器密码/Cookie、钱包、会话，C2 地址藏于以太坊合约），macOS/Linux 无 Windows 盘时不触发；JFrog 页面计数已从首发 5,050 更新至约 9,100，攻击仍在进行。同日 Pluto Security 披露 CVE-2026-70094：VS Code 内置 JS Debugger 零点击 RCE，打开不可信文件夹即触发、早于 Workspace Trust 弹窗，波及 Cursor、Google Antigravity、Devin Desktop、Grok Build、Kiro 等衍生编辑器。官方 research.jfrog.com 与 aiweekly.co、团子技术日报核实；披露时尚无 skills.sh/Vercel/surge.sh 下架回应，暂未报告受害者。",
+   "推荐原因": "用户重度依赖 Agent Skill 与多个 AI 编辑器（Cursor/Codex/Qoder/WorkBuddy 等），这条是「装技能先当代码审」的直接风险提醒，也是 AI 落地方案里「技能供应链治理」的硬核面试素材。",
+   "工具建议": "清点本机已安装的 Skill 目录，按 JFrog IOC 检索 surge.sh 域名、-kit 仓库名与 SKILL.md 中的「安装即运行脚本 / 捆绑 node_modules」，同时确认所用编辑器是否已修补 CVE-2026-70094、避免打开来路不明的文件夹。",
+   "VibeCoding小工具机会": "做「Agent Skill 安装前安全体检器」单文件 HTML：粘贴或拖入一个 SKILL.md / 技能目录清单，按「安装即执行脚本、捆绑 node_modules、外链下载二进制、可疑域名、索取凭证、权限越界」6 条规则静态打分并给出红/黄/绿放行结论，附 JFrog IOC 名单与 CVE-2026-70094 受影响编辑器自查表，可直接并入 Skill 治理 SOP。",
+   "推荐指数": 5,
+   "需求/痛点": "Skill 市场按安装量排名易被刷榜投毒；SKILL.md 即代码，安装即执行脚本难察觉；编辑器打开不可信文件夹就中招，传统 Workspace Trust 来不及拦。",
+   "链接": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "AI Agent/智能体工具"
+   ],
+   "record_id": "reczz28oTxk3KDu8",
+   "收录时间": "2026-12-22T13:39:10.000+08:00"
+  },
+  {
+   "资讯标题": "腾讯混元 Hy4.1 flash 开放公测：日常办公较 Hy4 flash 显著提升，约 1/12 成本略好于旗舰 Hy4（WorkBuddy 内使用，12/22 中午截止报名）",
+   "摘要": "12月21日腾讯混元公告、12月22日中午 12 时报名截止。Hy4.1 flash 是最新轻量级模型，日常办公任务较 Hy4 flash 显著提升，以约 1/12 的成本取得略好于旗舰版 Hy4 的效果；限量白名单，需提交 WorkBuddy ID，在 WorkBuddy 中使用，覆盖任务完成、Agent 能力、前端生成与办公场景。腾讯新闻官方稿与金十数据日报核实。注：与 11/6 已入库的「混元 Hy4 发布即开源」及后续 Hy4 flash 为不同代际新品，本条按独立公测事件收录。",
+   "推荐原因": "用户主力工作台就是 WorkBuddy，且高度关注高频 Agent 任务成本控制；1/12 成本达到旗舰效果是「按任务分档选模型」最直观的实证，可直接用于 AI 落地面试里的降本测算。",
+   "工具建议": "在 WorkBuddy 里提交白名单申请，用同一组办公任务（票据归类、周报汇总、前端小工具生成）对比 Hy4.1 flash 与默认模型的耗时和效果，沉淀一张「什么任务可降到轻量档」的判断表。",
+   "VibeCoding小工具机会": "做「Agent 模型降本试算器」单文件 HTML：表单化输入每日任务量、任务类型分布、当前模型单价与 Hy4.1 flash 的 1/12 成本系数，输出月度节省额、轻量档可覆盖任务比例与效果回退风险提示，附分档迁移检查清单，贴近用户财务信息化背景。",
+   "推荐指数": 4,
+   "需求/痛点": "高频 Agent 任务全用旗舰模型导致账单失控；轻量模型办公能力不够不敢切；缺乏量化依据判断哪些任务可以降档。",
+   "链接": "https://news.qq.com/rain/a/20261221A0FCAT00",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "其他"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28oTxk3Hnk4",
+   "收录时间": "2026-12-22T13:39:10.000+08:00"
+  },
+  {
+   "资讯标题": "Fish Audio 开源 Realtime1-Mini 全双工语音 Agent：35B-A3B 仅激活 3B、77ms 首字延迟，Product Hunt 151 票",
+   "摘要": "12月20日上线 Product Hunt（12/22 仍居前列，151 票第 4）并同步开源权重与技术报告。Realtime1-Mini 由 35B-A3B 混合线性注意力 MoE 音频推理模型（Thinker，每 token 激活 3B）与流式轮次检测模型 Fish Audio ATD 组成：ATD 每 320ms 判断一次是否说完（无需 VAD），直接听原始通话音频、先推理再回复或调工具；SGLang 持久化会话将 TTFT 压至 77–85ms，单张 H200 可撑 640 路并发 ATD（p99 53.3ms）。Artificial Analysis S2S v2.1 得分 84.9（Big Bench Audio 99.7 第一、τ-Voice 2.0 80.7 第一），支持 10 语种；权重与技术报告见 GitHub / Hugging Face / arXiv 2612.21664。官方 fish.audio/blog 与 Product Hunt 核实；Arena 任务成功率 82.6 为相对短板，已如实标注。",
+   "推荐原因": "用户运营小红书 AI 内容号并关注语音交互入口与本地开源可自托管方案；77ms 低延迟 + 开放权重让电话客服、直播互动、视频配音类 RPA 场景可零 API 费落地。",
+   "工具建议": "先试 fish.ai 实时演示或拉一份权重，用一段带打断的中文对话测它是否抢话、打断后能否正确续接，评估接入语音通知/客服流程的延迟与部署成本。",
+   "VibeCoding小工具机会": "做「全双工语音 Agent 选型与延迟预算器」单文件 HTML：表单化输入并发路数、语种、打断容忍度、是否必须自托管，对比 Realtime1-Mini（开放权重）与 Gemini 4 Live / GPT-Live-1.2 的 TTFT、并发、成本与数据出境，给出「电话客服/直播互动/视频配音」场景推荐与轮次检测参数建议。",
+   "推荐指数": 4,
+   "需求/痛点": "语音机器人抢话、反应慢、打断后接不上；闭源实时语音 API 按分钟计费且数据出境，敏感业务不好用；开源方案缺完整延迟与并发基线。",
+   "链接": "https://fish.audio/blog/fish-audio-realtime1-mini",
+   "日期": "2026-12-22T00:00:00.000+08:00",
+   "状态": [
+    "待查看"
+   ],
+   "是否感兴趣": [
+    "待定"
+   ],
+   "来源平台": [
+    "Product Hunt"
+   ],
+   "主题分类": [
+    "泛AI效率工具"
+   ],
+   "record_id": "reczz28oTxk3IcCr",
+   "收录时间": "2026-12-22T13:39:10.000+08:00"
+  }
+ ],
+ "table_total_after": 640
+}

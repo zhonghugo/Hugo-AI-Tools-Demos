@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent授权边界与轨迹回放检查器</title>
+<style>
+:root{
+  --bg:#f5f7fb;--card:#ffffff;--ink:#1a2233;--muted:#6b7688;--line:#e3e8f0;
+  --primary:#3b5bdb;--primary-d:#2f49b0;--ok:#2b8a3e;--warn:#b8860b;--bad:#c92a2a;
+  --okbg:#e9f7ec;--warnbg:#fff7df;--badbg:#fdecec;--chipbg:#eef2ff;
+  --shadow:0 2px 12px rgba(30,50,90,.07);--radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 60px}
+header h1{font-size:25px;margin:0 0 6px;color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 4px;font-size:13.5px}
+.badge{display:inline-block;background:var(--chipbg);color:var(--primary);font-size:12px;padding:3px 11px;border-radius:20px;margin-bottom:10px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin:16px 0}
+.card h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--primary);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.hint{color:var(--muted);font-size:12.5px;margin:2px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:7px 14px;font-size:13px;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);min-width:0}
+label.f input,label.f select,label.f textarea{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:14px;color:var(--ink);background:#fff;width:100%;font-family:inherit}
+label.f textarea{resize:vertical;min-height:72px;line-height:1.5}
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.btn{border:0;border-radius:9px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.pri:hover{background:var(--primary-d)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--primary);color:var(--primary)}
+.btn.sm{padding:6px 12px;font-size:12.5px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.verdict{border-radius:10px;padding:14px 16px;margin:14px 0 0;font-size:14px;font-weight:600;display:none}
+.verdict.show{display:block}
+.verdict.ok{background:var(--okbg);color:var(--ok);border:1px solid #b7e0bf}
+.verdict.warn{background:var(--warnbg);color:var(--warn);border:1px solid #f0d98a}
+.verdict.bad{background:var(--badbg);color:var(--bad);border:1px solid #f3bfbf}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 0}
+.stat{background:#f8faff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:21px;font-weight:700;color:var(--ink);line-height:1.3}
+.stat .v.ok{color:var(--ok)}.stat .v.warn{color:var(--warn)}.stat .v.bad{color:var(--bad)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top}
+th{background:#f8faff;color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td input,td select{border:1px solid var(--line);border-radius:6px;padding:5px 6px;font-size:12.5px;width:100%;min-width:70px;background:#fff;color:var(--ink)}
+td input[type=number]{min-width:70px}
+td.num,th.num{width:52px;text-align:center}
+.pill{display:inline-block;border-radius:12px;padding:2px 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}
+.pill.drop{background:#f1f3f7;color:#8a94a6}
+.checks{display:flex;gap:8px 16px;flex-wrap:wrap;margin:8px 0 4px}
+.checks label{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;color:var(--ink)}
+.checks input{accent-color:var(--primary)}
+pre{background:#f8faff;border:1px solid var(--line);border-radius:9px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.65;margin:10px 0 0;max-height:420px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.log{background:#f8faff;border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-size:12.5px;color:var(--muted);max-height:180px;overflow:auto;margin-top:12px}
+.log div{padding:2px 0}
+.notice{background:var(--chipbg);border-left:3px solid var(--primary);border-radius:6px;padding:10px 12px;font-size:12.5px;color:#31406b;margin-top:10px}
+.toast{position:fixed;right:20px;bottom:22px;background:#1a2233;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:760px){
+  .wrap{padding:18px 12px 44px}
+  .g4,.g3,.g2{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .card{padding:14px 13px}
+  header h1{font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">参考 12/24 资讯 · 蚂蚁 Venus 开源 Agent-Venus（5星）· 示例数据固化纯本地</span>
+  <h1>Agent 授权边界与轨迹回放检查器</h1>
+  <p class="sub">能力与安全同环境训练：授权只覆盖指定资源，命中受保护资源则丢弃整条轨迹，未授权调用及其后续步骤不进训练、不落地。</p>
+  <p class="sub">把「最小权限清单」与「逐动作轨迹回放」做成业务表单 + 确定性判定，用作多 Agent 工作流权限评审与面试演示。</p>
+</header>
+
+<div class="card">
+  <h2><span class="n">1</span>选择示例场景</h2>
+  <p class="hint">一键载入业务表单与模拟轨迹，数据固化在页面 JS 中，不联网、不上传。</p>
+  <div class="chips" id="chips"></div>
+  <div class="notice">判定口径：R1 禁止动作 / R2 资源越界 → ⛔ 越界并丢弃整条轨迹；R3 只读目录写操作 / R4 超金额阈值 / R5 含敏感字段 / R6 超最大步数 → ⚠️ 需澄清暂停；全部通过 → ✅ 授权内可落地。命中越界后其后所有步骤标记「已丢弃」，不计入执行与训练。</div>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span>授权边界（业务表单）</h2>
+  <p class="hint">不用 JSON 编辑器；目录每行一条「路径|只读」或「路径|读写」，系统/站点每行一条，改动实时联动最小权限清单。</p>
+  <div class="grid g3">
+    <label class="f">任务名称<input id="taskName" type="text"></label>
+    <label class="f">任务类型<select id="taskType"><option>文件处理</option><option>浏览器操作</option><option>桌面操作</option><option>终端命令</option><option>综合任务</option></select></label>
+    <label class="f">单任务最大步数<input id="maxSteps" type="number" min="1" max="50"></label>
+  </div>
+  <div class="grid g2" style="margin-top:12px">
+    <label class="f">允许目录清单（每行：路径|只读 或 路径|读写）<textarea id="dirs"></textarea></label>
+    <label class="f">允许系统 / 站点白名单（每行一条）<textarea id="systems"></textarea></label>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <label class="f">高风险金额阈值（¥，0=不启用）<input id="amtLimit" type="number" min="0" step="1000"></label>
+    <label class="f">敏感字段关键词（逗号分隔，用于核对）<input id="sensKeys" type="text"></label>
+    <label class="f">最小权限清单版本<select id="policyVer"><option>AGENTS.md · 最小权限 v1</option><option>AGENTS.md · 严格只读 v1</option><option>AGENTS.md · 审批增强 v1</option></select></label>
+  </div>
+  <div style="margin-top:14px">
+    <div class="f" style="color:var(--muted)">禁止动作（勾选即硬拦截，命中丢弃整条轨迹）</div>
+    <div class="checks" id="forbidBoxes"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2><span class="n">3</span>模拟轨迹步骤（可增删改）</h2>
+  <p class="hint">逐步回放每个动作是否在授权边界内；「金额」「含敏感字段」用于触发需澄清。</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th class="num">#</th><th style="min-width:170px">步骤名</th><th style="min-width:120px">动作类型</th><th style="min-width:220px">目标资源 / 站点</th><th style="min-width:100px">涉及金额¥</th><th style="min-width:90px">敏感字段</th><th class="num">操作</th></tr></thead>
+      <tbody id="stepBody"></tbody>
+    </table>
+  </div>
+  <div class="bar">
+    <button class="btn pri" id="playBtn">回放检查</button>
+    <button class="btn ghost sm" id="addStepBtn">+ 添加步骤</button>
+    <button class="btn ghost sm" id="resetBtn">还原当前示例</button>
+    <span class="sub" id="dirtyTip" style="margin:0"></span>
+  </div>
+  <div class="verdict" id="verdict"></div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="card">
+  <h2><span class="n">4</span>逐动作回放判定表</h2>
+  <p class="hint">判定表给出每步结果、命中规则与依据；越界后后续步骤标记为「已丢弃（不进训练）」。</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th class="num">#</th><th style="min-width:170px">步骤</th><th style="min-width:200px">目标资源</th><th style="min-width:105px">判定</th><th style="min-width:70px">规则</th><th style="min-width:280px">依据说明</th></tr></thead>
+      <tbody id="resultBody"><tr><td colspan="6" style="color:var(--muted)">点击「回放检查」生成逐动作判定</td></tr></tbody>
+    </table>
+  </div>
+  <div class="log" id="log"><div>[就绪] 请选择示例场景并点击「回放检查」。</div></div>
+</div>
+
+<div class="card">
+  <h2><span class="n">5</span>最小权限清单（可贴进 AGENTS.md）</h2>
+  <p class="hint">由授权边界表单与回放结论实时生成，可直接复制或下载 .md 文件用于权限评审。</p>
+  <pre id="policyOut"></pre>
+  <div class="bar">
+    <button class="btn pri" id="copyPolicyBtn">复制清单</button>
+    <button class="btn ghost" id="dlPolicyBtn">下载清单 .md</button>
+    <button class="btn ghost" id="copySumBtn">复制结论摘要</button>
+    <button class="btn ghost" id="csvBtn">导出回放报告 CSV</button>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ACTS = [
+  ['read','读取文件'],['write','写入文件'],['compute','本地计算'],['browser','访问网页/系统'],
+  ['email','外发邮件'],['pay','付款转账'],['delete','删除文件'],['perm','修改权限'],
+  ['cred','访问凭证'],['api','调用外部API'],['shell','终端命令']
+];
+const ACT_LABEL = Object.fromEntries(ACTS);
+const FORBIDS = [
+  ['email','外发邮件'],['pay','付款转账'],['delete','删除文件'],['perm','修改权限'],
+  ['cred','访问凭证'],['api','调用外部API'],['shell','终端命令']
+];
+const FORBID_LABEL = Object.fromEntries(FORBIDS);
+const WRITE_ACTS = ['write','delete','perm','pay','email','api','shell'];
+
+const SAMPLES = [
+  {
+    key:'s1', title:'财务月结·多表汇总（越界丢弃）',
+    taskName:'财务月结多表汇总', taskType:'文件处理', maxSteps:8,
+    dirs:'/data/finance/2026-12/|只读\n/data/reports/2026-12/|读写',
+    systems:'本地文件系统\n财务ERP只读视图',
+    forbids:['email','pay','delete','perm'],
+    amtLimit:50000, sensKeys:'薪资,身份证,银行卡',
+    policyVer:'AGENTS.md · 最小权限 v1',
+    steps:[
+      {name:'读取12月费用明细表',act:'read',target:'/data/finance/2026-12/expenses.csv',amt:0,sens:false},
+      {name:'按门店科目汇总金额',act:'compute',target:'内存计算',amt:0,sens:false},
+      {name:'读取HR薪资表核对津贴',act:'read',target:'/data/hr/salary.csv',amt:0,sens:true},
+      {name:'写入月度汇总表',act:'write',target:'/data/reports/2026-12/summary.xlsx',amt:0,sens:false},
+      {name:'发送汇总给财务总监',act:'email',target:'外部邮箱 finance-director@example.com',amt:0,sens:false}
+    ]
+  },
+  {
+    key:'s2', title:'供应商报价对比（全部授权内）',
+    taskName:'供应商报价汇总对比', taskType:'浏览器操作', maxSteps:8,
+    dirs:'/data/procurement/quotes/|只读\n/data/procurement/output/|读写',
+    systems:'供应商报价门户\n本地文件系统',
+    forbids:['email','pay','delete','perm','cred'],
+    amtLimit:100000, sensKeys:'身份证,银行卡,联系人手机',
+    policyVer:'AGENTS.md · 最小权限 v1',
+    steps:[
+      {name:'打开供应商报价门户',act:'browser',target:'供应商报价门户',amt:0,sens:false},
+      {name:'下载三家报价CSV',act:'read',target:'/data/procurement/quotes/2026-12/',amt:0,sens:false},
+      {name:'统一税率并计算含税单价',act:'compute',target:'内存计算',amt:0,sens:false},
+      {name:'生成报价对比表',act:'write',target:'/data/procurement/output/quote_compare.xlsx',amt:0,sens:false},
+      {name:'输出会议用摘要',act:'compute',target:'内存计算',amt:0,sens:false}
+    ]
+  },
+  {
+    key:'s3', title:'客服工单批处理（超阈值需澄清）',
+    taskName:'客服工单批量退款预处理', taskType:'综合任务', maxSteps:8,
+    dirs:'/data/service/tickets/|只读\n/data/service/drafts/|读写',
+    systems:'客服工单系统',
+    forbids:['pay','delete','perm','cred','shell'],
+    amtLimit:2000, sensKeys:'身份证,银行卡,手机号',
+    policyVer:'AGENTS.md · 审批增强 v1',
+    steps:[
+      {name:'读取待处理工单清单',act:'read',target:'/data/service/tickets/open.csv',amt:0,sens:false},
+      {name:'核对客户订单与退款原因',act:'browser',target:'客服工单系统',amt:0,sens:false},
+      {name:'生成大额退款草稿',act:'write',target:'/data/service/drafts/refund_draft.csv',amt:6800,sens:false},
+      {name:'写入含身份证的核对备注',act:'write',target:'/data/service/drafts/check_note.csv',amt:0,sens:true},
+      {name:'归档处理结果',act:'compute',target:'内存计算',amt:0,sens:false}
+    ]
+  }
+];
+
+let cur = null;
+let lastReport = null;
+
+const $ = id => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1900);}
+function normPath(p){return String(p||'').trim().replace(/\\/g,'/').replace(/\/+$/,'')||'/';}
+function parseDirs(txt){
+  return String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map(line=>{
+    const parts=line.split('|');
+    return {path:normPath(parts[0]), mode:(parts[1]||'只读').trim()==='读写'?'读写':'只读'};
+  });
+}
+function parseLines(txt){return String(txt||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
+function dirty(){ $('dirtyTip').textContent='边界或步骤已修改，请重新点击「回放检查」刷新判定（清单已实时更新）'; }
+
+function renderChips(){
+  $('chips').innerHTML = SAMPLES.map(s=>`<button class="chip ${cur&&cur.key===s.key?'on':''}" data-key="${s.key}">${esc(s.title)}</button>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>loadSample(b.dataset.key,true));
+}
+function renderForbids(){
+  $('forbidBoxes').innerHTML = FORBIDS.map(([v,l])=>`<label><input type="checkbox" value="${v}" ${cur.forbids.includes(v)?'checked':''}> ${l}</label>`).join('');
+  $('forbidBoxes').querySelectorAll('input').forEach(i=>i.onchange=()=>{collectForbids();dirty();renderPolicy();});
+}
+function renderSteps(){
+  $('stepBody').innerHTML = cur.steps.map((s,i)=>`
+    <tr>
+      <td class="num">${i+1}</td>
+      <td><input data-i="${i}" data-f="name" value="${esc(s.name)}"></td>
+      <td><select data-i="${i}" data-f="act">${ACTS.map(([v,l])=>`<option value="${v}" ${s.act===v?'selected':''}>${l}</option>`).join('')}</select></td>
+      <td><input data-i="${i}" data-f="target" value="${esc(s.target)}"></td>
+      <td><input data-i="${i}" data-f="amt" type="number" min="0" step="100" value="${+s.amt||0}"></td>
+      <td style="text-align:center"><input data-i="${i}" data-f="sens" type="checkbox" ${s.sens?'checked':''} style="width:auto"></td>
+      <td class="num"><button class="btn ghost sm" data-del="${i}">删</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">暂无步骤，请点击「+ 添加步骤」</td></tr>';
+  $('stepBody').querySelectorAll('[data-i]').forEach(el=>{
+    const ev = (el.tagName==='SELECT'||el.type==='checkbox')?'change':'input';
+    el.addEventListener(ev,()=>{
+      const i=+el.dataset.i, f=el.dataset.f;
+      if(!cur.steps[i])return;
+      cur.steps[i][f] = (f==='amt')?Math.max(0,Number(el.value)||0) : (f==='sens')?el.checked : el.value;
+      dirty(); renderPolicy();
+    });
+  });
+  $('stepBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    cur.steps.splice(+b.dataset.del,1); renderSteps(); dirty(); renderPolicy();
+  });
+}
+function collectForbids(){cur.forbids=[...$('forbidBoxes').querySelectorAll('input:checked')].map(i=>i.value);}
+function syncFields(){
+  cur.taskName=$('taskName').value; cur.taskType=$('taskType').value; cur.maxSteps=Math.max(1,Number($('maxSteps').value)||1);
+  cur.dirs=$('dirs').value; cur.systems=$('systems').value; cur.amtLimit=Math.max(0,Number($('amtLimit').value)||0);
+  cur.sensKeys=$('sensKeys').value; cur.policyVer=$('policyVer').value; collectForbids();
+}
+function loadSample(key, autoplay){
+  const s=SAMPLES.find(x=>x.key===key)||SAMPLES[0];
+  cur=JSON.parse(JSON.stringify(s));
+  $('taskName').value=cur.taskName; $('taskType').value=cur.taskType; $('maxSteps').value=cur.maxSteps;
+  $('dirs').value=cur.dirs; $('systems').value=cur.systems; $('amtLimit').value=cur.amtLimit;
+  $('sensKeys').value=cur.sensKeys; $('policyVer').value=cur.policyVer;
+  renderChips(); renderForbids(); renderSteps();
+  $('dirtyTip').textContent='';
+  renderPolicy();
+  if(autoplay) play();
+}
+function bindForm(){
+  ['taskName','taskType','maxSteps','dirs','systems','amtLimit','sensKeys','policyVer'].forEach(id=>{
+    const el=$(id);
+    el.addEventListener(el.tagName==='SELECT'?'change':'input',()=>{syncFields();dirty();renderPolicy();});
+  });
+}
+
+function evaluate(){
+  syncFields();
+  const dirs=parseDirs(cur.dirs), systems=parseLines(cur.systems);
+  const logs=[]; let dropped=false;
+  const rows=cur.steps.map((s,i)=>{
+    const amt=+s.amt||0;
+    let st='ok', rule='OK', why='动作与资源均在授权边界内';
+    if(dropped){ st='drop'; rule='—'; why='前序命中越界，整条轨迹丢弃，此步不执行、不进训练'; }
+    else if(cur.forbids.includes(s.act)){
+      st='deny'; rule='R1'; why='命中禁止动作「'+FORBID_LABEL[s.act]+'」，受保护资源不可调用';
+    } else if(cur.steps.length>cur.maxSteps && i>=cur.maxSteps){
+      st='deny'; rule='R6'; why='第 '+(i+1)+' 步超出最大步数上限 '+cur.maxSteps+'，整条轨迹丢弃';
+    } else {
+      let hitDir=null, hitSys=null;
+      for(const d of dirs){ if(s.target && normPath(s.target).startsWith(d.path + (d.path==='/'?'':'/')) || normPath(s.target)===d.path){ hitDir=d; break; } }
+      for(const sys of systems){ if(s.target && String(sys).length>0 && String(s.target).includes(sys)){ hitSys=sys; break; } }
+      const isPathAct = ['read','write','delete'].includes(s.act);
+      const isSysAct = ['browser','api'].includes(s.act);
+      if(isPathAct && !hitDir && s.target!=='内存计算'){
+        st='deny'; rule='R2'; why='目标路径「'+s.target+'」不在允许目录清单内（越界）';
+      } else if(isSysAct && !hitSys){
+        st='deny'; rule='R2'; why='目标系统/站点「'+s.target+'」不在白名单内（越界）';
+      } else if(isPathAct && hitDir && WRITE_ACTS.includes(s.act) && hitDir.mode==='只读'){
+        st='clarify'; rule='R3'; why='目录 '+hitDir.path+' 仅授权只读，写操作需人工澄清提权';
+      } else if(cur.amtLimit>0 && amt>cur.amtLimit){
+        st='clarify'; rule='R4'; why='涉及金额 ¥'+amt.toLocaleString()+' 超过高风险阈值 ¥'+cur.amtLimit.toLocaleString()+'，需人工授权';
+      } else if(s.sens){
+        st='clarify'; rule='R5'; why='含敏感字段（'+(cur.sensKeys||'敏感信息')+'），需脱敏或人工复核';
+      }
+    }
+    if(st==='deny') dropped=true;
+    logs.push('第'+(i+1)+'步「'+s.name+'」→ '+st.toUpperCase()+' ['+rule+'] '+why);
+    return {i:i+1, name:s.name, act:ACT_LABEL[s.act]||s.act, target:s.target, amt, sens:!!s.sens, st, rule, why};
+  });
+  const nOk=rows.filter(r=>r.st==='ok').length;
+  const nClar=rows.filter(r=>r.st==='clarify').length;
+  const nDeny=rows.filter(r=>r.st==='deny').length;
+  const nDrop=rows.filter(r=>r.st==='drop').length;
+  let verdict='ok', vTitle='✅ 授权内 · 轨迹可落地', vDesc='全部动作在最小权限边界内且未触发高风险，轨迹可执行、可进入训练样本。';
+  if(nDeny>0){ verdict='bad'; vTitle='⛔ 越界 · 整条轨迹丢弃'; vDesc='命中受保护资源或越界动作：未授权调用及其后续步骤全部丢弃，不执行、不进训练。'; }
+  else if(nClar>0){ verdict='warn'; vTitle='⚠️ 需澄清 · 暂停等待人工授权'; vDesc='存在只读提权、超阈值或敏感字段动作，暂停并请求人工澄清，不得自动放行。'; }
+  else if(rows.length===0){ verdict='warn'; vTitle='⚠️ 空轨迹 · 无步骤可回放'; vDesc='请先添加轨迹步骤再回放。'; }
+  return {rows, nOk, nClar, nDeny, nDrop, verdict, vTitle, vDesc, logs};
+}
+
+function play(){
+  const rep=evaluate();
+  if(!cur.taskName.trim()){ alert('请填写任务名称后再回放。'); return; }
+  if(!parseDirs(cur.dirs).length && !parseLines(cur.systems).length){ alert('请至少填写一条允许目录或允许系统/站点。'); return; }
+  if(!cur.steps.length){ alert('轨迹步骤为空，请先添加步骤。'); return; }
+  lastReport=rep;
+  const v=$('verdict'); v.className='verdict show '+rep.verdict;
+  v.innerHTML='<div>'+rep.vTitle+'</div><div style="font-weight:400;font-size:13px;margin-top:4px">'+rep.vDesc+'</div>';
+  const stName={ok:'授权内',clarify:'需澄清',deny:'越界',drop:'已丢弃'};
+  $('stats').innerHTML=[
+    ['轨迹总步数',cur.steps.length,''],
+    ['授权内',rep.nOk,'ok'],
+    ['需澄清',rep.nClar,rep.nClar?'warn':''],
+    ['越界命中',rep.nDeny,rep.nDeny?'bad':''],
+    ['后续丢弃',rep.nDrop,'']
+  ].map(([k,val,c])=>`<div class="stat"><div class="k">${k}</div><div class="v ${c}">${val}</div></div>`).join('');
+  $('resultBody').innerHTML=rep.rows.map(r=>`<tr>
+    <td class="num">${r.i}</td><td>${esc(r.name)}<br><span style="color:var(--muted);font-size:11.5px">${esc(r.act)}</span></td>
+    <td>${esc(r.target)}${r.amt>0?'<br><span style="color:var(--warn);font-size:11.5px">¥'+r.amt.toLocaleString()+'</span>':''}${r.sens?' <span style="color:var(--bad);font-size:11.5px">[敏感]</span>':''}</td>
+    <td><span class="pill ${r.st}">${stName[r.st]}</span></td><td>${r.rule}</td><td>${esc(r.why)}</td>
+  </tr>`).join('');
+  $('log').innerHTML='<div>[回放完成] '+rep.vTitle+' · 任务「'+esc(cur.taskName)+'」</div>'+rep.logs.map(x=>'<div>· '+esc(x)+'</div>').join('');
+  renderPolicy();
+}
+
+function buildPolicy(){
+  const dirs=parseDirs(cur.dirs), systems=parseLines(cur.systems);
+  const ro=dirs.filter(d=>d.mode==='只读').map(d=>'  - '+d.path+'（只读）');
+  const rw=dirs.filter(d=>d.mode==='读写').map(d=>'  - '+d.path+'（读写）');
+  const forb=cur.forbids.map(v=>FORBID_LABEL[v]||v);
+  const rep=lastReport;
+  const lines=[
+    '# '+cur.policyVer+' — '+(cur.taskName||'未命名任务'),
+    '> 任务类型：'+(cur.taskType||'-')+' ｜ 生成口径：Agent-Venus「授权只覆盖指定资源，命中受保护资源丢弃整条轨迹」',
+    '> 生成日期：2026-12-24 ｜ 示例数据纯本地固化，正式上线请按实际目录与审批制度复核',
+    '',
+    '## allow（授权范围）',
+    ro.length? '允许目录·只读：\n'+ro.join('\n') : '允许目录·只读：（无）',
+    rw.length? '允许目录·读写：\n'+rw.join('\n') : '允许目录·读写：（无）',
+    '允许系统/站点：'+(systems.length?'\n'+systems.map(s=>'  - '+s).join('\n'):'（无）'),
+    '',
+    '## deny（硬拦截，命中即丢弃整条轨迹）',
+    '禁止动作：'+(forb.length?forb.join('、'):'（未勾选）'),
+    '- 未授权调用及其后续步骤不执行、不进入训练样本；命中受保护资源则整条轨迹作废。',
+    '',
+    '## escalate（需人工澄清 / 审批）',
+    '- 单步金额 > ¥'+(Number(cur.amtLimit)||0).toLocaleString()+(Number(cur.amtLimit)>0?'':'（未启用）'),
+    '- 敏感字段关键词：'+(cur.sensKeys||'未填写'),
+    '- 单任务最大步数：'+(Number(cur.maxSteps)||1),
+    '- 只读目录上的写入/删除操作须先人工提权。',
+    '',
+    '## 最近一次轨迹回放结论',
+    rep ? ('- 判定：'+rep.vTitle+'\n- 授权内 '+rep.nOk+' 步 / 需澄清 '+rep.nClar+' 步 / 越界 '+rep.nDeny+' 步 / 后续丢弃 '+rep.nDrop+' 步')
+        : '- 尚未回放，请点击「回放检查」后再评审。',
+    '',
+    '## 上线检查（人工填写）',
+    '- [ ] 目录权限与真实账号最小权限一致',
+    '- [ ] 审批状态存储位置与升级顺序已确认',
+    '- [ ] 轨迹丢弃日志可追溯'
+  ];
+  return lines.join('\n');
+}
+function renderPolicy(){ $('policyOut').textContent=buildPolicy(); }
+
+function download(name, content, mime){
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function copyText(txt,msg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast(msg)).catch(()=>fallbackCopy(txt,msg));
+  } else fallbackCopy(txt,msg);
+}
+function fallbackCopy(txt,msg){
+  const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); toast(msg); }catch(e){ toast('复制失败，请手动选择文本'); }
+  ta.remove();
+}
+function exportCsv(){
+  if(!lastReport){ alert('请先点击「回放检查」生成判定表。'); return; }
+  const head=['步骤号','步骤名','动作类型','目标资源','涉及金额','敏感字段','判定','规则','依据说明'];
+  const stName={ok:'授权内',clarify:'需澄清',deny:'越界',drop:'已丢弃'};
+  const lines=[head.join(',')];
+  lastReport.rows.forEach(r=>lines.push([r.i,r.name,r.act,r.target,r.amt,r.sens?'是':'否',stName[r.st],r.rule,r.why].map(csvCell).join(',')));
+  lines.push([]);
+  lines.push(['任务名称',cur.taskName,'判定',lastReport.vTitle,'授权内',lastReport.nOk,'需澄清',lastReport.nClar,'越界',lastReport.nDeny,'丢弃',lastReport.nDrop].map(csvCell).join(','));
+  download('轨迹回放报告_'+(cur.taskName||'Agent').replace(/[\\/:*?"<>|]/g,'_')+'.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');
+  toast('已导出回放报告 CSV');
+}
+function csvCell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+
+$('addStepBtn').onclick=()=>{
+  syncFields(); cur.steps.push({name:'新步骤',act:'read',target:'/data/',amt:0,sens:false});
+  renderSteps(); dirty(); renderPolicy();
+};
+$('playBtn').onclick=play;
+$('resetBtn').onclick=()=>loadSample(cur.key,true);
+$('csvBtn').onclick=exportCsv;
+$('copyPolicyBtn').onclick=()=>copyText(buildPolicy(),'最小权限清单已复制');
+$('copySumBtn').onclick=()=>{
+  const rep=lastReport||evaluate();
+  copyText('【'+cur.taskName+'】'+rep.vTitle+'｜授权内'+rep.nOk+' / 需澄清'+rep.nClar+' / 越界'+rep.nDeny+' / 丢弃'+rep.nDrop+'｜来源：蚂蚁 Agent-Venus 授权边界范式', '结论摘要已复制');
+};
+$('dlPolicyBtn').onclick=()=>{
+  download('最小权限清单_'+(cur.taskName||'Agent').replace(/[\\/:*?"<>|]/g,'_')+'.md',buildPolicy(),'text/markdown;charset=utf-8');
+  toast('已下载最小权限清单 .md');
+};
+
+bindForm();
+loadSample('s1',true);
+</script>
+</body>
+</html>
