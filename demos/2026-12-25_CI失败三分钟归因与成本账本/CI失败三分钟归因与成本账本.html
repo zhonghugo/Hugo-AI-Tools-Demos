@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CI失败三分钟归因与成本账本</title>
+<style>
+:root{--primary:#1a5fb4;--primary-d:#143d78;--accent:#3584e4;--bg:#f2f5f9;--card:#fff;--line:#dfe5ec;--text:#1f2937;--muted:#6b7280;--ok:#0f7b4f;--okbg:#e8f6ee;--warn:#a16207;--warnbg:#fef5e0;--bad:#b42318;--badbg:#fdecea;--code:#0f172a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;padding:18px 0 10px}
+.badge{display:inline-block;font-size:12px;color:var(--primary-d);background:#e8eff9;border:1px:#c9daf2;border-radius:20px;padding:3px 14px;margin-bottom:9px}
+.badge{border-style:solid}
+h1{font-size:25px;font-weight:800;letter-spacing:.4px}
+.sub{color:var(--muted);font-size:13px;margin-top:7px;max-width:760px;margin-left:auto;margin-right:auto}
+.section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px;box-shadow:0 1px 3px rgba(16,42,67,.04)}
+.section h2{font-size:15.5px;font-weight:750;color:var(--primary-d);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.section h2 .no{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--primary);color:#fff;font-size:12px;font-weight:700}
+.hint{font-size:12px;color:var(--muted);margin-bottom:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{border:1px solid #c9daf2;background:#f4f8ff;color:var(--primary-d);font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:20px;cursor:pointer;transition:.15s}
+.chip:hover{background:#e5efff}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.field{min-width:0}
+.field label{display:block;font-size:12px;font-weight:650;color:#374151;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--text);background:#fff;font-family:inherit}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+.checks{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:#374151}
+.checks label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.checks input{width:auto}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:9px;padding:9px 16px;font-size:13px;font-weight:650;cursor:pointer;font-family:inherit;transition:.15s}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--primary-d)}
+.btn-ghost{background:#eef2f7;color:#334155;border:1px solid #d8e0ea}
+.btn-ghost:hover:not(:disabled){background:#e2e8f0}
+.btn-ok{background:var(--ok);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stat{background:#f8fafc;border:1px solid #e5eaf1;border-radius:10px;padding:11px 13px;min-width:0}
+.stat b{display:block;font-size:20px;color:var(--primary);line-height:1.25}
+.stat span{font-size:11.5px;color:var(--muted)}
+.banner{border-radius:10px;padding:12px 14px;font-size:13.5px;font-weight:650;margin-top:12px;border:1px solid}
+.banner.ok{background:var(--okbg);border-color:#b6e3c9;color:var(--ok)}
+.banner.warn{background:var(--warnbg);border-color:#f2d894;color:var(--warn)}
+.banner.bad{background:var(--badbg);border-color:#f3c0b9;color:var(--bad)}
+.logbox{border:1px solid #cbd5e1;border-radius:9px;overflow:hidden;background:var(--code)}
+.logbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;background:#1e293b;color:#cbd5e1;font-size:11.5px;flex-wrap:wrap}
+.logbar b{color:#fff;font-size:12px}
+.loglines{max-height:270px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.8px;line-height:1.7}
+.logline{display:flex;padding:1px 10px;white-space:pre-wrap;word-break:break-all;color:#dbe4f0}
+.logline .ln{width:34px;flex:0 0 34px;color:#64748b;text-align:right;margin-right:10px;user-select:none}
+.logline.hit{background:#3b2b12;color:#fde68a}
+.logline.hit2{background:#3f1d1d;color:#fecaca}
+.logline.focus{outline:2px solid #60a5fa;outline-offset:-2px}
+.logline.empty{color:#94a3b8;justify-content:center}
+.two{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;margin-top:12px}
+.col{min-width:0}
+.subttl{font-size:13px;font-weight:700;color:#334155;margin-bottom:8px}
+.cand{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fbfcfe}
+.cand.top{border-color:#93c5fd;background:#f0f7ff}
+.cand .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cand .hd b{font-size:13px;color:var(--text)}
+.cand .conf{font-size:11.5px;font-weight:700;color:var(--primary)}
+.cand .why{font-size:12px;color:#4b5563;margin-top:4px}
+.cand .cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;background:#edf2f7;border-radius:6px;padding:4px 7px;margin-top:6px;display:inline-block;max-width:100%;overflow-wrap:anywhere;color:#0f172a}
+.evid{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.evid .row{display:flex;gap:8px;padding:7px 10px;border-bottom:1px solid #eef2f6;font-size:12px;cursor:pointer}
+.evid .row:last-child{border-bottom:0}
+.evid .row:hover{background:#f1f5f9}
+.evid .row .no{font-family:ui-monospace,monospace;color:var(--primary);font-weight:700;flex:0 0 auto}
+.evid .row .tx{font-family:ui-monospace,monospace;color:#334155;overflow-wrap:anywhere}
+.evid .none{padding:14px;text-align:center;color:var(--muted);font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px;margin-top:10px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #eef2f6;white-space:nowrap}
+th{background:#f8fafc;color:#475569;font-weight:700;font-size:12px}
+tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:5px;background:#e5eaf1;overflow:hidden;margin-top:5px;min-width:80px}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--primary)}
+.bar i.orange{background:#ea580c}
+.cardbox{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:13px 14px;color:#e2e8f0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.8px;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin-top:10px}
+.log{font-size:12px;color:#4b5563;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fbfcfe;margin-top:10px}
+.log div{padding:2px 0}
+@media(max-width:780px){.two{grid-template-columns:1fr}}
+@media(max-width:560px){h1{font-size:21px}.section{padding:14px}.wrap{padding:14px 10px 30px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">RPA / 流程排障 · 示例数据固化 · 纯本地运行</span>
+  <h1>CI失败三分钟归因与成本账本</h1>
+  <p class="sub">参考 OpenAI Agents API beta 上线 CI 诊断 / 代码审查 / 安全审查三个预置工程智能体（内部实测单次约 0.52 美元）：把「读日志找根因」拆成确定性规则归因 + 证据行定位 + 最小复现指令卡 + 成本账本，先在本地跑通再决定要不要接 Agent。</p>
+</header>
+
+<div class="section">
+  <h2><span class="no">1</span>选择示例构建日志</h2>
+  <p class="hint">3 份真实形态的失败日志固化在页面内，点选即载入；也可直接在第 2 步粘贴自己的构建日志，全部解析在浏览器本地完成，不上传。</p>
+  <div class="chips" id="chips"></div>
+  <div id="sceneNote" class="hint" style="margin:8px 0 0"></div>
+</div>
+
+<div class="section">
+  <h2><span class="no">2</span>诊断参数业务表单</h2>
+  <p class="hint">按团队实际情况填写；改参数后点「重新归因」即可用同一份日志重算判定与账本。</p>
+  <div class="form-grid">
+    <div class="field"><label for="fType">失败类型</label>
+      <select id="fType">
+        <option value="auto">自动识别（按日志证据）</option>
+        <option value="dep">依赖</option>
+        <option value="syntax">语法</option>
+        <option value="test">测试</option>
+        <option value="perm">权限</option>
+      </select>
+    </div>
+    <div class="field"><label for="fPrice">单次诊断单价（$/次）</label><input id="fPrice" type="number" min="0" step="0.01" value="0.52"></div>
+    <div class="field"><label for="fFx">汇率（¥/$）</label><input id="fFx" type="number" min="0.01" step="0.1" value="7.2"></div>
+    <div class="field"><label for="fMin">人工排查耗时（分钟/次）</label><input id="fMin" type="number" min="0" step="1" value="25"></div>
+    <div class="field"><label for="fHour">人工小时成本（¥/小时）</label><input id="fHour" type="number" min="0" step="1" value="150"></div>
+    <div class="field"><label for="fMonth">月度失败次数（次/月）</label><input id="fMonth" type="number" min="0" step="1" value="20"></div>
+    <div class="field"><label for="fConf">自动放行置信线（%）</label><input id="fConf" type="number" min="0" max="100" step="1" value="75"></div>
+    <div class="field"><label for="fRuns">单次诊断轮次（轮）</label><input id="fRuns" type="number" min="1" max="5" step="1" value="1"></div>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="cCmd" checked> 验收闸门：必须给出可复现命令</label>
+    <label><input type="checkbox" id="cEvid" checked> 验收闸门：必须附日志证据行</label>
+    <label><input type="checkbox" id="cHuman" checked> 置信不足转人工复核</label>
+  </div>
+  <div class="field" style="margin-top:12px">
+    <label for="fLog">构建日志原文（可编辑，行号自动标注）</label>
+    <textarea id="fLog" rows="8" spellcheck="false" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.8px"></textarea>
+  </div>
+  <div class="btnrow">
+    <button class="btn-primary" id="btnRun">开始归因与测算</button>
+    <button class="btn-ghost" id="btnRestore">还原当前示例</button>
+    <button class="btn-ghost" id="btnClear">清空日志</button>
+  </div>
+  <div class="banner ok" id="banner" style="display:none"></div>
+</div>
+
+<div class="section">
+  <h2><span class="no">3</span>日志证据行（高亮定位）</h2>
+  <p class="hint">命中规则的原始行按严重度着色：红底=高权重错误证据，黄底=辅助证据；点下方证据行可回到日志定位。</p>
+  <div class="logbox">
+    <div class="logbar"><b>构建输出</b><span id="logMeta"></span></div>
+    <div class="loglines" id="logLines"></div>
+  </div>
+  <div class="two">
+    <div class="col">
+      <div class="subttl">需要人工复核的证据行</div>
+      <div class="evid" id="evidList"></div>
+    </div>
+    <div class="col">
+      <div class="subttl">归因与成本统计</div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h2><span class="no">4</span>疑似根因 Top3 与验收判定</h2>
+  <p class="hint">按「规则基础置信 + 命中证据行数 + 失败类型匹配」确定性排序，最多列 3 条真实命中的规则；选了失败类型时只在该类内归因，命中不到就如实标人工复核，不编造根因。</p>
+  <div id="cands"></div>
+  <div class="banner" id="gate" style="display:none"></div>
+</div>
+
+<div class="section">
+  <h2><span class="no">5</span>成本账本：Agent 诊断 vs 人工排查</h2>
+  <p class="hint">人工成本 = 月度失败次数 × 人工分钟 ÷ 60 × 小时成本；Agent 成本 = 月度失败次数 × 单价 × 汇率 × 轮次。盈亏平衡分钟 = 单次 Agent 成本 ÷ 小时成本 × 60。</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>口径</th><th>单次成本</th><th>月度成本</th><th>对比条</th></tr></thead>
+      <tbody id="ledger"></tbody>
+    </table>
+  </div>
+  <div class="stats" id="ledgerStats"></div>
+</div>
+
+<div class="section">
+  <h2><span class="no">6</span>最小复现指令卡（可直接发给 CI 诊断 Agent）</h2>
+  <p class="hint">卡片自带预算上限与验收条件：必须给出可复现命令和证据行、不擅自修改业务代码，避免「排查一轮账单失控」。</p>
+  <div class="cardbox" id="reproCard"></div>
+  <div class="btnrow">
+    <button class="btn-ok" id="btnCopyCard">复制指令卡</button>
+    <button class="btn-ghost" id="btnDownloadCard">下载指令卡 .md</button>
+    <button class="btn-ghost" id="btnCsv">导出归因与成本账本 CSV</button>
+    <button class="btn-ghost" id="btnCopySum">复制结论摘要</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2><span class="no">7</span>归因日志</h2>
+  <div class="log" id="runLog"></div>
+</div>
+
+</div>
+<script>
+const SCENES = [
+  {
+    id:"s1", name:"依赖缺失 · 锁文件漂移", type:"dep",
+    note:"典型 npm 构建失败：模块找不到 + 锁文件解析异常，证据行清晰，可直接给出复现命令。",
+    log:`> demodemo@1.0.0 build
+> vite build
+
+[vite v6.2.1] resolving dependencies...
+node:internal/modules/cjs/loader:1143
+  throw err;
+  ^
+Error: Cannot find module '@antv/g2' imported from /repo/src/charts/report.ts
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1143:15)
+npm ERR! code MODULE_NOT_FOUND
+npm ERR! Missing: @antv/g2@5.3.1 from lock file
+npm ERR! npm ERR! ERESOLVE unable to resolve dependency tree
+npm ERR! While resolving: demodemo@1.0.0
+npm ERR! Found: vite@6.2.1
+npm ERR! Could not resolve dependency: peer vite@"^5.0.0" from @vitejs/plugin-vue@5.1.0
+npm ERR! Fix the upstream dependency conflict, or retry with --legacy-peer-deps
+Build failed in 4.2s`
+  },
+  {
+    id:"s2", name:"测试超时 · flaky 竞态", type:"test",
+    note:"单测偶发超时，日志有重试后通过痕迹：应判 flaky 并建议隔离重跑，而非直接改业务代码。",
+    log:`> vitest run --reporter=verbose
+
+ ✓ src/utils/format.test.ts (6 tests) 38ms
+ × src/services/reconcile.test.ts > 并发对账 > 应在 2s 内返回汇总
+   AssertionError: expected 3 to equal 4
+   at src/services/reconcile.test.ts:87:22
+   Error: Test timed out in 2000ms.
+   This is likely a flaky test or a concurrency race condition.
+   [retry 1/2] rerunning src/services/reconcile.test.ts...
+ ✓ src/services/reconcile.test.ts (4 tests) 612ms (retry passed)
+   Test Files  1 failed | 1 passed (2)
+        Tests  7 passed (7), 1 flaky
+CI exit code: 1 (flaky test detected, retry passed)`
+  },
+  {
+    id:"s3", name:"权限拒绝 · 凭据缺失", type:"perm",
+    note:"部署步骤写缓存目录被拒 + 环境变量未注入，两类权限问题同时命中，需人工确认凭据与目录权限。",
+    log:`> npm run deploy:staging
+
+[deploy] loading config from .env.production
+node:fs: FreeBSD/permission-denied: EACCES: permission denied, open '/app/cache/manifest.json'
+    at Object.writeFileSync (node:fs:1744:12)
+[deploy] request token -> https://api.example.com/v1/deploy
+Error: 401 Unauthorized: Missing env DEPLOY_TOKEN (API key not found)
+Warning: 403 Forbidden for resource /projects/demodemo/secrets
+[deploy] abort: 2 checks failed, no files published
+CI exit code: 1`
+  }
+];
+
+const RULES = [
+  {id:"R-DEP-1",cat:"dep",name:"依赖未安装或锁文件漂移",base:88,sev:"high",re:/Cannot find module|MODULE_NOT_FOUND|Missing: .* from lock file/i,cmd:"npm ci && npm run build",fix:"按 lock 文件重装依赖；若 lock 与 package.json 不一致，先同步锁文件再提交"},
+  {id:"R-DEP-2",cat:"dep",name:"依赖版本冲突 / 对等依赖不满足",base:82,sev:"high",re:/ERESOLVE|peer dep|dependency conflict|Could not resolve dependency|legacy-peer-deps/i,cmd:"npm install --legacy-peer-deps && npm run build",fix:"对齐 peer 依赖主版本，或明确记录使用 --legacy-peer-deps 的理由"},
+  {id:"R-DEP-3",cat:"dep",name:"包源网络超时或域名不可达",base:76,sev:"mid",re:/ETIMEDOUT|ENOTFOUND|registry.*failed|fetch failed/i,cmd:"npm ci --fetch-retries=3 && npm run build",fix:"先重试并核查镜像源可用性，不要直接改依赖版本"},
+  {id:"R-SYN-1",cat:"syntax",name:"源码语法错误或意外符号",base:94,sev:"high",re:/SyntaxError|Unexpected token|parse error|Unterminated string/i,cmd:"npx eslint . --quiet && npm run build",fix:"按报错文件与行号修复语法，再本地跑 lint 后重推"},
+  {id:"R-SYN-2",cat:"syntax",name:"类型定义或类型不匹配",base:86,sev:"high",re:/TS\d{4}:|Type error|Cannot find name/i,cmd:"npx tsc --noEmit",fix:"补齐类型声明或修正参数类型，避免用 any 掩盖"},
+  {id:"R-TST-1",cat:"test",name:"测试超时 / flaky 并发竞态",base:80,sev:"high",re:/Test timed out|TimeoutError|exceeded \d+ms|flaky|race condition/i,cmd:"npm test -- --retries=2 --reporter=verbose",fix:"连续重跑 3 次确认是否偶发；若只在高并发下复现，隔离共享状态与异步等待"},
+  {id:"R-TST-2",cat:"test",name:"断言与实际输出不符",base:88,sev:"high",re:/AssertionError|Expected .* to (equal|be)|expect\(.*\)\.to/i,cmd:"npm test -- --run src/services/reconcile.test.ts",fix:"核对期望值与真实数据流，确认是断言过时还是逻辑回归"},
+  {id:"R-PRM-1",cat:"perm",name:"文件 / 目录权限不足",base:90,sev:"high",re:/EACCES|Permission denied/i,cmd:"ls -ld /app/cache && npm run deploy:staging",fix:"核查运行用户与目录属主/权限，必要时改缓存路径而非直接 chmod 777"},
+  {id:"R-PRM-2",cat:"perm",name:"环境变量或访问凭据缺失 / 过期",base:86,sev:"high",re:/401\s*Unauthorized|Missing env|API key not found|ENOENT.*\.env/i,cmd:"env | grep -E '^(DEPLOY_TOKEN|API_KEY)=' && npm run deploy:staging",fix:"在 CI 密钥管理中重新注入凭据并设最小权限，切勿把明文写进仓库"},
+  {id:"R-PRM-3",cat:"perm",name:"账号资源访问权限不足（403）",base:82,sev:"mid",re:/403\s*Forbidden/i,cmd:"curl -I -H \"Authorization: Bearer $DEPLOY_TOKEN\" https://api.example.com/v1/deploy",fix:"由管理员按最小权限补齐该项目的读取/发布授权"}
+];
+const CAT_NAME={auto:"自动识别",dep:"依赖",syntax:"语法",test:"测试",perm:"权限"};
+const BOM="\uFEFF";
+let curScene=0, lastResult=null, logs=[];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const num=(id,d=0)=>{const v=parseFloat($(id).value);return isFinite(v)?v:d;};
+const money=(v,cur="¥")=>cur+(Math.round(v*100)/100).toFixed(2);
+
+function renderChips(){
+  $("chips").innerHTML=SCENES.map((s,i)=>`<button class="chip ${i===curScene?'active':''}" data-i="${i}">${esc(s.name)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>loadScene(+b.dataset.i));
+}
+function loadScene(i){
+  curScene=i;
+  const s=SCENES[i];
+  $("fLog").value=s.log;
+  $("fType").value=s.type;
+  $("sceneNote").textContent=s.note;
+  renderChips();
+  run();
+}
+function parseLog(){
+  const raw=$("fLog").value.replace(/\r\n?/g,"\n");
+  return raw.split("\n").filter((l,idx,arr)=>!(idx===arr.length-1 && l===""));
+}
+function renderLogLines(hitMap){
+  logs=parseLog();
+  $("logMeta").textContent=logs.length+" 行 · 证据高亮 "+Object.keys(hitMap).length+" 行";
+  if(!logs.length){$("logLines").innerHTML='<div class="logline empty">日志为空，请载入示例或粘贴构建输出</div>';return;}
+  $("logLines").innerHTML=logs.map((l,i)=>{
+    const cls=hitMap[i]?("hit"+(hitMap[i].sev==="high"?" hit2":"")):"";
+    return `<div class="logline ${cls}" data-ln="${i+1}"><span class="ln">${i+1}</span><span>${esc(l)||" "}</span></div>`;
+  }).join("");
+}
+function focusLine(n){
+  document.querySelectorAll(".logline.focus").forEach(e=>e.classList.remove("focus"));
+  const el=document.querySelector('.logline[data-ln="'+n+'"]');
+  if(el){el.classList.add("focus");el.scrollIntoView({block:"center",behavior:"smooth"});}
+}
+function analyze(){
+  const lines=parseLog();
+  const type=$("fType").value;
+  const hits=[];
+  RULES.forEach(r=>{
+    const matched=[];
+    lines.forEach((l,i)=>{if(r.re.test(l)) matched.push({ln:i+1,text:l.trim(),sev:r.sev,rule:r.id});});
+    if(matched.length){
+      const score=r.base+Math.min(matched.length,4)*4+(type!==autoOr(type)&&type===r.cat?12:0);
+      hits.push({rule:r,matched,score:Math.min(99,score),confidence:Math.min(98,r.base+Math.min(matched.length,3)*2+(type===r.cat?6:0))});
+    }
+  });
+  const filtered=type==="auto"?hits:hits.filter(h=>h.rule.cat===type);
+  const sorted=filtered.sort((a,b)=>b.score-a.score);
+  const top=sorted.slice(0,3);
+  const evidMap={};
+  top.forEach(h=>h.matched.slice(0,3).forEach(m=>{
+    if(!evidMap[m.ln-1] || m.sev==="high") evidMap[m.ln-1]=m;
+  }));
+  const evid=Object.keys(evidMap).map(k=>evidMap[k]).sort((a,b)=>a.ln-b.ln);
+  return {lines,top,evid,evidMap,sorted};
+}
+function autoOr(v){return v==="auto"?"auto":v;}
+
+function run(){
+  const price=num("fPrice",.52), fx=num("fFx",7.2), mins=num("fMin",25), hour=num("fHour",150), month=num("fMonth",20), confLine=num("fConf",75), runs=Math.max(1,Math.round(num("fRuns",1)));
+  const needCmd=$("cCmd").checked, needEvid=$("cEvid").checked, needHuman=$("cHuman").checked;
+  const a=analyze();
+  renderLogLines(a.evidMap);
+  const top1=a.top[0]||null;
+  const conf=top1?top1.confidence:0;
+  let gate="bad", gateMsg="", reasons=[];
+  if(!a.lines.length){gate="bad";gateMsg="⛔ 拦截：构建日志为空，无法归因，也不得放行给诊断 Agent。";}
+  else if(!top1){gate="bad";gateMsg="⛔ 必须人工复核：规则库未命中任何已知失败模式，不编造根因。";}
+  else{
+    if(needCmd && !top1.rule.cmd) reasons.push("缺少可复现命令");
+    if(needEvid && a.evid.length===0) reasons.push("缺少日志证据行");
+    if(needHuman && conf<confLine) reasons.push("置信度 "+conf+"% 低于自动放行线 "+confLine+"%");
+    if(reasons.length){gate="warn";gateMsg="⚠️ 转人工复核："+reasons.join("；")+"。可先按下方最小复现指令卡手工确认。";}
+    else{gate="ok";gateMsg="✅ 可自动放行：疑似根因「"+top1.rule.name+"」（置信度 "+conf+"%），已附 "+a.evid.length+" 条证据行与可复现命令，单次预算上限 "+money(price*runs*fx)+"。";}
+  }
+  $("banner").style.display="block";
+  $("banner").className="banner "+gate;
+  $("banner").textContent=gateMsg;
+
+  $("sceneNote").textContent=SCENES[curScene].note+" 当前失败类型口径："+CAT_NAME[$("fType").value]+"。";
+
+  $("evidList").innerHTML=a.evid.length
+    ? a.evid.slice(0,8).map(e=>`<div class="row" data-ln="${e.ln}"><span class="no">L${e.ln}</span><span class="tx">${esc(e.text)}</span></div>`).join("")
+    : '<div class="none">未命中证据行 —— 验收闸门要求附证据时不会自动放行</div>';
+  document.querySelectorAll(".evid .row").forEach(el=>el.onclick=()=>focusLine(+el.dataset.ln));
+
+  $("cands").innerHTML=a.top.length
+    ? a.top.map((h,i)=>`<div class="cand ${i===0?'top':''}">
+        <div class="hd"><b>#${i+1} [${h.rule.id}] ${esc(h.rule.name)}</b><span class="conf">置信度 ${h.confidence}% · ${h.matched.length} 行证据</span></div>
+        <div class="why">依据：${esc(h.rule.fix)}</div>
+        <div class="cmd">复现命令：${esc(h.rule.cmd||"无（需人工给出）")}</div>
+      </div>`).join("")
+    : '<div class="banner bad">⛔ 无候选根因：日志未命中规则库，建议人工阅读原始日志后补充规则。</div>';
+
+  $("gate").style.display="block";
+  $("gate").className="banner "+gate;
+  $("gate").textContent=(gate==="ok"?"验收通过":gate==="warn"?"验收未通过 · 人工闸门":"阻断")+" —— "+gateMsg;
+
+  const runCost=price*runs*fx;
+  const manualUnit=mins/60*hour;
+  const monthAgent=month*runCost;
+  const monthManual=month*manualUnit;
+  const save=monthManual-monthAgent;
+  const savePct=monthManual>0?save/monthManual*100:0;
+  const breakEven=hour>0?runCost/hour*60:Infinity;
+  const autoPass=(gate==="ok")?(confLine>0?Math.round(conf):0):0;
+  $("stats").innerHTML=[
+    [a.lines.length,"日志总行数"],
+    [a.evid.length,"命中证据行"],
+    [a.top.length,"疑似根因候选"],
+    [conf+"%","Top1 置信度"],
+    [money(runCost),"本次诊断成本"]
+  ].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+
+  const max=Math.max(monthAgent,monthManual,1);
+  $("ledger").innerHTML=`
+    <tr><td>CI 诊断 Agent（${runs} 轮 × $${price} × ${fx}）</td><td class="num">${money(runCost)}</td><td class="num">${money(monthAgent)}</td><td><div class="bar"><i style="width:${(monthAgent/max*100).toFixed(1)}%"></i></div></td></tr>
+    <tr><td>人工读日志排查（${mins} 分钟 × ¥${hour}/h）</td><td class="num">${money(manualUnit)}</td><td class="num">${money(monthManual)}</td><td><div class="bar"><i class="orange" style="width:${(monthManual/max*100).toFixed(1)}%"></i></div></td></tr>
+    <tr><td><b>月度差额（人工 − Agent）</b></td><td class="num"><b>${money(manualUnit-runCost)}</b></td><td class="num"><b>${money(save)}</b></td><td>${save>=0?'<span style="color:var(--ok);font-weight:700">省 '+savePct.toFixed(1)+'%</span>':'<span style="color:var(--bad);font-weight:700">多花 '+Math.abs(savePct).toFixed(1)+'%</span>'}</td></tr>`;
+  $("ledgerStats").innerHTML=[
+    [money(monthAgent),"月度 Agent 预算"],
+    [money(save),"月度节省 / 超支"],
+    [savePct.toFixed(1)+"%","成本变化率"],
+    [isFinite(breakEven)?breakEven.toFixed(1)+" 分钟":"—","盈亏平衡人工分钟"],
+    [autoPass+"%","本次可自动放行置信"]
+  ].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+
+  const card=[
+    "# CI 诊断最小复现指令卡",
+    "任务：只做失败归因，不修改业务代码；输出结构化诊断结论。",
+    "失败类型："+CAT_NAME[$("fType").value],
+    "Top1 疑似根因："+(top1?("["+top1.rule.id+"] "+top1.rule.name+"（置信度 "+conf+"%）"):"未命中规则，需人工阅读日志"),
+    "证据行："+(a.evid.length?a.evid.slice(0,5).map(e=>"L"+e.ln+" "+e.text).join("\n          "):"无（禁止自动放行）"),
+    "可复现命令："+(top1&&top1.rule.cmd?top1.rule.cmd:"待人工补充"),
+    "修复建议："+(top1?top1.rule.fix:"待人工判断"),
+    "验收条件：①必须给出可复现命令 ②必须附日志证据行 ③置信不足转人工复核",
+    "预算上限：单次不超过 $"+price.toFixed(2)+"，最多 "+runs+" 轮，合计 ≤ "+money(runCost),
+    "日志原文：见随附构建输出（本地粘贴，不上传第三方）"
+  ].join("\n");
+  $("reproCard").textContent=card;
+  $("runLog").innerHTML=[
+    "["+new Date().toLocaleTimeString("zh-CN",{hour12:false})+"] 载入日志 "+a.lines.length+" 行，失败类型="+CAT_NAME[$("fType").value],
+    "["+new Date().toLocaleTimeString("zh-CN",{hour12:false})+"] 规则库 "+RULES.length+" 条，命中候选 "+a.sorted.length+" 条，证据行 "+a.evid.length+" 条",
+    "["+new Date().toLocaleTimeString("zh-CN",{hour12:false})+"] 验收判定："+gateMsg,
+    "["+new Date().toLocaleTimeString("zh-CN",{hour12:false})+"] 成本账本：Agent "+money(monthAgent)+"/月 vs 人工 "+money(monthManual)+"/月，差额 "+money(save)
+  ].map(s=>"<div>"+esc(s)+"</div>").join("");
+  lastResult={a,top1,conf,gate,gateMsg,card,runCost,manualUnit,monthAgent,monthManual,save,savePct,breakEven};
+  return lastResult;
+}
+function dl(name,content,mime){
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+async function copyText(t){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);return true;}}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{return document.execCommand("copy");}catch(e){return false;}finally{document.body.removeChild(ta);}
+}
+$("btnRun").onclick=()=>run();
+$("btnRestore").onclick=()=>loadScene(curScene);
+$("btnClear").onclick=()=>{$("fLog").value="";run();};
+$("btnCopyCard").onclick=async e=>{e.target.textContent=await copyText(lastResult.card)?"已复制指令卡":"复制失败，请手动选中";setTimeout(()=>e.target.textContent="复制指令卡",1800);};
+$("btnDownloadCard").onclick=()=>dl("CI诊断最小复现指令卡.md",BOM+lastResult.card+ "\n","text/markdown;charset=utf-8");
+$("btnCopySum").onclick=async e=>{
+  const r=lastResult;
+  const s="CI失败归因与成本账本｜"+(r.top1?r.top1.rule.name:"未命中规则")+"｜置信度 "+r.conf+"%｜证据 "+r.a.evid.length+" 行｜"+(r.gate==="ok"?"可自动放行":r.gate==="warn"?"转人工复核":"阻断")+"｜月度 Agent "+money(r.monthAgent)+" vs 人工 "+money(r.monthManual)+"（"+(r.save>=0?"省":"多花")+Math.abs(r.savePct).toFixed(1)+"%）";
+  e.target.textContent=await copyText(s)?"已复制摘要":"复制失败";setTimeout(()=>e.target.textContent="复制结论摘要",1800);
+};
+$("btnCsv").onclick=()=>{
+  const r=lastResult;
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const rows=[["类别","条目","数值/内容","说明"]];
+  rows.push(["判定","验收结论",r.gateMsg,"失败类型="+CAT_NAME[$("fType").value]]);
+  r.a.top.forEach((h,i)=>rows.push(["疑似根因","#"+(i+1)+" "+h.rule.id+" "+h.rule.name,h.confidence+"%",h.rule.fix+"｜复现："+(h.rule.cmd||"无")]));
+  r.a.evid.forEach(e=>rows.push(["证据行","L"+e.ln,e.text,e.rule]));
+  rows.push(["成本","Agent 单次",r.runCost.toFixed(2)+"元",num("fPrice")+"$ × "+num("fRuns")+"轮 × "+num("fFx")]);
+  rows.push(["成本","人工单次",r.manualUnit.toFixed(2)+"元",num("fMin")+"分钟 × "+num("fHour")+"元/小时"]);
+  rows.push(["成本","Agent 月度",r.monthAgent.toFixed(2)+"元",num("fMonth")+"次/月"]);
+  rows.push(["成本","人工月度",r.monthManual.toFixed(2)+"元",num("fMonth")+"次/月"]);
+  rows.push(["成本","月度差额",r.save.toFixed(2)+"元",r.savePct.toFixed(1)+"%"]);
+  rows.push(["成本","盈亏平衡人工分钟",isFinite(r.breakEven)?r.breakEven.toFixed(1)+"分钟":"—","低于此值人工更划算"]);
+  const csv=BOM+rows.map(row=>row.map(q).join(",")).join("\r\n");
+  dl("CI失败归因与成本账本_报告.csv",csv,"text/csv;charset=utf-8");
+};
+loadScene(0);
+</script>
+</body>
+</html>
