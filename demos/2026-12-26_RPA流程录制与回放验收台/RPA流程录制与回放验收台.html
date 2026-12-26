@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPA流程录制与回放验收台</title>
+<style>
+:root{--primary:#1a5fb4;--primary-d:#143d78;--accent:#3584e4;--bg:#f2f5f9;--card:#fff;--line:#dfe5ec;--text:#1f2937;--muted:#6b7280;--ok:#0f7b4f;--okbg:#e8f6ee;--warn:#a16207;--warnbg:#fef5e0;--bad:#b42318;--badbg:#fdecea;--code:#0f172a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;padding:18px 0 10px}
+.badge{display:inline-block;font-size:12px;color:var(--primary-d);background:#e8eff9;border:1px solid #c9daf2;border-radius:20px;padding:3px 14px;margin-bottom:9px}
+h1{font-size:25px;font-weight:800;letter-spacing:.4px}
+.sub{color:var(--muted);font-size:13px;margin-top:7px;max-width:780px;margin-left:auto;margin-right:auto}
+.section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px;box-shadow:0 1px 3px rgba(16,42,67,.04)}
+.section h2{font-size:15.5px;font-weight:750;color:var(--primary-d);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.section h2 .no{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:var(--primary);color:#fff;font-size:12px;font-weight:700}
+.hint{font-size:12px;color:var(--muted);margin-bottom:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{border:1px solid #c9daf2;background:#f4f8ff;color:var(--primary-d);font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:20px;cursor:pointer;transition:.15s}
+.chip:hover{background:#e5efff}
+.chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.field{min-width:0}
+.field label{display:block;font-size:12px;font-weight:650;color:#374151;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--text);background:#fff;font-family:inherit}
+.field input:focus,.field select:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:9px;padding:9px 16px;font-size:13px;font-weight:650;cursor:pointer;font-family:inherit;transition:.15s}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--primary-d)}
+.btn-ghost{background:#eef2f7;color:#334155;border:1px solid #d8e0ea}
+.btn-ghost:hover:not(:disabled){background:#e2e8f0}
+.btn-ok{background:var(--ok);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px}
+.stat{background:#f8fafc;border:1px solid #e5eaf1;border-radius:10px;padding:11px 13px;min-width:0}
+.stat b{display:block;font-size:20px;color:var(--primary);line-height:1.25}
+.stat span{font-size:11.5px;color:var(--muted)}
+.banner{border-radius:10px;padding:12px 14px;font-size:13.5px;font-weight:650;margin-top:12px;border:1px solid;line-height:1.65}
+.banner.ok{background:var(--okbg);border-color:#b6e3c9;color:var(--ok)}
+.banner.warn{background:var(--warnbg);border-color:#f2d894;color:var(--warn)}
+.banner.bad{background:var(--badbg);border-color:#f3c0b9;color:var(--bad)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #eef2f6;white-space:nowrap}
+th{background:#f8fafc;color:#475569;font-weight:700;font-size:12px}
+tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.wrapcell{white-space:normal;min-width:180px}
+.mini{font-size:11px;border-radius:5px;padding:1px 6px;font-weight:700;display:inline-block}
+.mini.bad{background:var(--badbg);color:var(--bad)}
+.mini.warn{background:var(--warnbg);color:var(--warn)}
+.mini.ok{background:var(--okbg);color:var(--ok)}
+.rowbtn{border:0;background:none;color:var(--bad);font-size:11.5px;font-weight:700;padding:2px 4px}
+.stage{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:#475569;flex-wrap:wrap}
+.stage i{font-style:normal;background:#eef2f7;border-radius:4px;padding:1px 5px}
+.stage i.err{background:var(--badbg);color:var(--bad)}
+.stage i.hit{background:var(--warnbg);color:var(--warn)}
+.chartrow{display:grid;grid-template-columns:170px 1fr 92px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px dashed #e5eaf1}
+.chartrow:last-child{border-bottom:0}
+.chartrow .lb{font-size:12px;font-weight:650;color:#334155;min-width:0;overflow-wrap:anywhere}
+.chartrow .lb small{display:block;font-weight:400;color:var(--muted);font-size:10.5px}
+.chartrow .val{font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:var(--primary-d)}
+.bar{height:10px;border-radius:6px;background:#e8edf4;overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--primary)}
+.bar i.g{background:var(--ok)}
+.bar i.o{background:#ea580c}
+.bar i.p{background:#7c3aed}
+.bar i.s{background:#94a3b8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.col{min-width:0}
+.subttl{font-size:13px;font-weight:700;color:#334155;margin:4px 0 8px}
+.note{font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.6}
+.log{font-size:12px;color:#4b5563;max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:#fbfcfe;margin-top:10px}
+.log div{padding:2px 0}
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:480px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h3{font-size:16px;color:var(--primary-d);margin-bottom:8px}
+.modal p{font-size:13px;color:#4b5563;margin-bottom:6px}
+.modal .kv{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:12px;color:#334155;margin:10px 0}
+.modal .btnrow{margin-top:14px}
+@media(max-width:780px){.two{grid-template-columns:1fr}.chartrow{grid-template-columns:128px 1fr 78px;gap:7px}}
+@media(max-width:560px){h1{font-size:20px}.section{padding:14px}.wrap{padding:14px 10px 30px}.form-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">2026-12-26 · 5星 · CMU FlashCUA 开源实时电脑操作栈</span>
+  <h1>RPA 流程录制与回放验收台</h1>
+  <p class="sub">把「Agent 操控电脑」从能跑变成可验收：业务表单录制步骤与预期 → 模拟截图·识别·动作·校验闭环 → 自动标出重复命令、过早输入与人工接管点 → 输出速度 / 成功率 / 硬件成本三张对比图。示例数据固化本地，不连任何外部服务。</p>
+</header>
+
+<div class="section">
+  <h2><span class="no">1</span>选择示例流程</h2>
+  <div class="hint">三套固化业务示例一键载入；所有步骤可在下方业务表单增删改，无需编辑 JSON。</div>
+  <div class="chips" id="chips"></div>
+</div>
+
+<div class="section">
+  <h2><span class="no">2</span>回放与验收参数（业务表单）</h2>
+  <div class="hint">系统延迟与页面就绪等待按步骤固化在示例中；调大超时阈值或渲染缓冲可消除误判，人工接管点按设计保留。</div>
+  <div class="form-grid">
+    <div class="field"><label>识别延迟（ms / 步）</label><input id="pLat" type="number" min="10" max="2000" step="10" value="100"></div>
+    <div class="field"><label>动作耗时（ms / 步）</label><input id="pAct" type="number" min="10" max="2000" step="10" value="120"></div>
+    <div class="field"><label>页面渲染缓冲（ms）</label><input id="pBuf" type="number" min="0" max="2000" step="10" value="300"></div>
+    <div class="field"><label>Skydive 延迟倍数</label><input id="pSky" type="number" min="1" max="5" step="0.1" value="2"></div>
+    <div class="field"><label>人工单步耗时（秒）</label><input id="pManualSec" type="number" min="1" max="120" step="1" value="15"></div>
+    <div class="field"><label>人工接管耗时（秒）</label><input id="pHumanSec" type="number" min="1" max="600" step="1" value="45"></div>
+    <div class="field"><label>B300 卡时价（¥ / 小时）</label><input id="pGpu" type="number" min="0.1" max="200" step="0.5" value="18"></div>
+    <div class="field"><label>人工分钟成本（¥ / 分钟）</label><input id="pLabor" type="number" min="0.1" max="50" step="0.1" value="0.8"></div>
+    <div class="field"><label>速度验收目标（ms / 步，含动作+缓冲）</label><input id="pTarget" type="number" min="50" max="5000" step="10" value="600"></div>
+  </div>
+  <div class="btnrow">
+    <button class="btn-primary" id="btnRun">开始回放验收</button>
+    <button class="btn-ghost" id="btnFix">按建议修复误判</button>
+    <button class="btn-ghost" id="btnReset">还原当前示例</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2><span class="no">3</span>录制的步骤清单（可增删）</h2>
+  <div class="hint">超时阈值低于该步系统延迟会被误判为失败并发重复命令；渲染缓冲低于页面就绪等待会过早输入。</div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>#</th><th>步骤名</th><th>目标应用</th><th>预期结果</th><th>动作</th><th>超时阈值(ms)</th><th>单步成本(¥)</th><th>系统延迟(ms)</th><th>就绪等待(ms)</th><th>操作</th></tr></thead>
+      <tbody id="stepBody"></tbody>
+    </table>
+  </div>
+  <div class="btnrow"><button class="btn-ghost" id="btnAdd">+ 新增步骤</button></div>
+</div>
+
+<div class="section">
+  <h2><span class="no">4</span>验收结论与回放轨迹</h2>
+  <div class="stats" id="stats"></div>
+  <div id="banner" class="banner warn">尚未回放：点击「开始回放验收」跑一遍截图→识别→动作→校验闭环。</div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>#</th><th>步骤</th><th>四阶段回放</th><th>耗时(ms)</th><th>成本(¥)</th><th>判定</th><th>依据 / 风险</th></tr></thead>
+      <tbody id="traceBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section">
+  <h2><span class="no">5</span>速度 / 成功率 / 硬件成本三张对比图</h2>
+  <div class="hint">速度与成本按当前流程步骤和上方参数确定性测算；成功率基准为 CMU 官方博客 OSWorld-50 口径（示例数据固化），「本流程回放」为本页模拟口径，不等同基准测试。</div>
+  <div class="two">
+    <div class="col">
+      <div class="subttl">① 完成全流程耗时（秒，越短越好）</div>
+      <div id="chartSpeed"></div>
+      <div class="note" id="speedNote"></div>
+    </div>
+    <div class="col">
+      <div class="subttl">② 成功率对比（OSWorld-50 官方口径）</div>
+      <div id="chartRate"></div>
+      <div class="note">FlashCUA + Qwen4-35B-A3B 75.8%（单卡 B300，约 100ms/步）；Skydive 默认 87.6%；DeepSeek-V4.1-Flash 可追平 87.6% 但需 4 张 B300。官方提醒：模型会把系统延迟误判为失败、重复命令或过早输入，专项训练前不建议直接接生产桌面。</div>
+    </div>
+  </div>
+  <div class="subttl" style="margin-top:14px">③ 单流程硬件与人工成本（¥）</div>
+  <div id="chartCost"></div>
+  <div class="note">口径：GPU 成本 = 卡数 × 流程耗时(小时) × 卡时价；人工成本 = 人工单步或接管时长 × 人工分钟成本。卡时价与人工成本为示例参数，可自行改成企业实际报价。</div>
+</div>
+
+<div class="section">
+  <h2><span class="no">6</span>验收日志与导出</h2>
+  <div class="log" id="log"></div>
+  <div class="btnrow">
+    <button class="btn-ghost" id="btnCsv">导出验收报告 CSV（带BOM）</button>
+    <button class="btn-ghost" id="btnCopy">复制结论摘要</button>
+  </div>
+</div>
+</div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3>⚠️ 人工接管点：<span id="mName"></span></h3>
+    <p>该步骤涉及差异确认 / 外部凭证等需人拍板的动作，Agent 在此暂停，不自动放行。</p>
+    <div class="kv" id="mInfo"></div>
+    <p style="font-size:12px;color:var(--muted)">批准继续 = 人工确认后 Agent 接着跑；跳过 = 本步不执行并计入人工接管；中止 = 立即结束回放。</p>
+    <div class="btnrow">
+      <button class="btn-ok" id="mApprove">批准继续</button>
+      <button class="btn-ghost" id="mSkip">跳过该步</button>
+      <button class="btn-ghost" id="mAbort">中止回放</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TPL = [
+  {id:'f1', name:'财务月结·供应商对账', note:'8 步对账：含延迟误判重复命令、过早输入与差异人工确认',
+   steps:[
+    {name:'登录 ERP 财务模块', app:'ERP 客户端', expect:'进入月结工作台', kind:'点击', timeout:1200, cost:0.012, sys:420, ready:120, inject:''},
+    {name:'筛选本月供应商账单', app:'ERP 客户端', expect:'列表显示 12 月 42 条', kind:'点击', timeout:1200, cost:0.012, sys:560, ready:120, inject:''},
+    {name:'导出对账单 CSV', app:'ERP 客户端', expect:'下载文件非空且表头完整', kind:'导出', timeout:900, cost:0.015, sys:1350, ready:180, inject:'dup'},
+    {name:'下载银行流水', app:'网银', expect:'流水日期覆盖整月', kind:'键入', timeout:1200, cost:0.015, sys:610, ready:420, inject:'early'},
+    {name:'按供应商+金额匹配', app:'本地脚本', expect:'匹配 39 条、差异 3 条', kind:'校验', timeout:1500, cost:0.018, sys:700, ready:100, inject:''},
+    {name:'差异超阈值人工确认', app:'财务共享台', expect:'人工确认 3 条差异原因', kind:'校验', timeout:1500, cost:0.018, sys:520, ready:120, inject:'human'},
+    {name:'录入调整凭证', app:'ERP 客户端', expect:'凭证保存成功', kind:'键入', timeout:1200, cost:0.014, sys:680, ready:180, inject:''},
+    {name:'导出验收结果', app:'ERP 客户端', expect:'结果表 8 行', kind:'导出', timeout:1200, cost:0.012, sys:480, ready:100, inject:''}
+   ]},
+  {id:'f2', name:'门店日结·日报汇总', note:'6 步汇总：含报表导出重复命令与验证码人工接管',
+   steps:[
+    {name:'打开门店后台', app:'门店系统', expect:'进入日结页面', kind:'点击', timeout:1200, cost:0.011, sys:480, ready:120, inject:''},
+    {name:'选择 12 月 26 日', app:'门店系统', expect:'日期显示为当日', kind:'键入', timeout:1200, cost:0.011, sys:520, ready:120, inject:''},
+    {name:'导出门店销售明细', app:'门店系统', expect:'明细行数与订单数一致', kind:'导出', timeout:800, cost:0.016, sys:1300, ready:160, inject:'dup'},
+    {name:'汇总 18 家门店营收', app:'本地脚本', expect:'合计与 POS 总额一致', kind:'校验', timeout:1500, cost:0.017, sys:640, ready:100, inject:''},
+    {name:'输入短信验证码', app:'统一门户', expect:'人工读取验证码并通过', kind:'键入', timeout:1500, cost:0.012, sys:500, ready:120, inject:'human'},
+    {name:'提交日报并归档', app:'门店系统', expect:'日报状态=已提交', kind:'点击', timeout:1200, cost:0.012, sys:560, ready:120, inject:''}
+   ]},
+  {id:'f3', name:'应付账款·发票批量录入', note:'7 步录入：示例数据就绪充分、无重复命令与过早输入',
+   steps:[
+    {name:'进入发票池', app:'财务共享台', expect:'待录入 12 张', kind:'点击', timeout:1500, cost:0.011, sys:430, ready:120, inject:''},
+    {name:'勾选本期发票', app:'财务共享台', expect:'已选 12 张', kind:'点击', timeout:1500, cost:0.011, sys:510, ready:120, inject:''},
+    {name:'读取发票金额与税号', app:'OCR 服务', expect:'12 张全部识别', kind:'校验', timeout:1800, cost:0.020, sys:780, ready:180, inject:''},
+    {name:'匹配采购订单', app:'ERP 客户端', expect:'12 张三单匹配', kind:'校验', timeout:1800, cost:0.016, sys:690, ready:180, inject:''},
+    {name:'填入凭证摘要', app:'ERP 客户端', expect:'摘要格式合规', kind:'键入', timeout:1500, cost:0.013, sys:540, ready:240, inject:''},
+    {name:'批量生成凭证', app:'ERP 客户端', expect:'生成 12 张凭证', kind:'点击', timeout:1800, cost:0.018, sys:860, ready:180, inject:''},
+    {name:'导出录入回执', app:'ERP 客户端', expect:'回执含凭证号', kind:'导出', timeout:1500, cost:0.012, sys:520, ready:120, inject:''}
+   ]}
+];
+
+let cur = JSON.parse(JSON.stringify(TPL[0]));
+let trace = [], running = false, logLines = [], runIdx = 0;
+let pendingHuman = null;
+
+const $ = id => document.getElementById(id);
+const fmt = (n,d=1) => Number(n).toFixed(d);
+function P(){return {
+  lat:+$('pLat').value||100, act:+$('pAct').value||120, buf:+$('pBuf').value||0,
+  sky:+$('pSky').value||2, manSec:+$('pManualSec').value||15, humSec:+$('pHumanSec').value||45,
+  gpu:+$('pGpu').value||18, labor:+$('pLabor').value||0.8, target:+$('pTarget').value||160
+};}
+function log(msg){logLines.push(msg); renderLog();}
+function renderLog(){$('log').innerHTML = logLines.map(x=>'<div>'+x+'</div>').join('') || '<div style="color:#94a3b8;text-align:center">暂无日志</div>'; $('log').scrollTop=$('log').scrollHeight;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function renderChips(){
+  $('chips').innerHTML = TPL.map(t=>'<button class="chip'+(t.id===cur.id?' active':'')+'" data-tpl="'+t.id+'">'+esc(t.name)+'</button>').join('');
+  document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{if(running)return; loadTpl(b.dataset.tpl);});
+}
+function loadTpl(id){
+  const t=TPL.find(x=>x.id===id); cur=JSON.parse(JSON.stringify(t)); trace=[];
+  $('pBuf').value=300; renderChips(); renderSteps(); renderTrace(); renderBanner(null);
+  logLines=['已载入示例：'+cur.name+'（'+cur.steps.length+' 步）· '+cur.note]; renderLog();
+  renderCharts(P(), null);
+}
+function renderSteps(){
+  $('stepBody').innerHTML = cur.steps.map((s,i)=>'<tr>'+
+    '<td>'+(i+1)+'</td>'+
+    '<td><input data-i="'+i+'" data-k="name" value="'+esc(s.name)+'" style="width:150px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;font-size:12px"></td>'+
+    '<td><input data-i="'+i+'" data-k="app" value="'+esc(s.app)+'" style="width:105px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;font-size:12px"></td>'+
+    '<td><input data-i="'+i+'" data-k="expect" value="'+esc(s.expect)+'" style="width:170px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;font-size:12px"></td>'+
+    '<td><select data-i="'+i+'" data-k="kind" style="border:1px solid #cbd5e1;border-radius:6px;padding:5px 6px;font-size:12px">'+['点击','键入','导出','校验'].map(k=>'<option'+(k===s.kind?' selected':'')+'>'+k+'</option>').join('')+'</select></td>'+
+    '<td><input data-i="'+i+'" data-k="timeout" type="number" min="100" max="10000" step="50" value="'+s.timeout+'" style="width:82px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 6px;font-size:12px"></td>'+
+    '<td><input data-i="'+i+'" data-k="cost" type="number" min="0" max="5" step="0.001" value="'+s.cost+'" style="width:72px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 6px;font-size:12px"></td>'+
+    '<td><input data-i="'+i+'" data-k="sys" type="number" min="0" max="10000" step="50" value="'+s.sys+'" style="width:82px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 6px;font-size:12px"></td>'+
+    '<td><input data-i="'+i+'" data-k="ready" type="number" min="0" max="5000" step="20" value="'+s.ready+'" style="width:82px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 6px;font-size:12px"></td>'+
+    '<td>'+(s.inject==='human'?'<span class="mini warn">人工点</span> ':'')+(s.inject==='dup'?'<span class="mini bad">延迟陷阱</span> ':'')+(s.inject==='early'?'<span class="mini bad">抢跑陷阱</span> ':'')+'<button class="rowbtn" data-del="'+i+'">删除</button></td></tr>'
+  ).join('');
+  document.querySelectorAll('#stepBody [data-k]').forEach(el=>{
+    el.onchange=()=>{
+      const i=+el.dataset.i, k=el.dataset.k;
+      cur.steps[i][k] = (k==='name'||k==='app'||k==='expect'||k==='kind') ? el.value : (+el.value||0);
+      log('步骤 '+(i+1)+' 的「'+k+'」已更新为 '+cur.steps[i][k]+'，下次回放生效');
+    };
+  });
+  document.querySelectorAll('#stepBody [data-del]').forEach(b=>b.onclick=()=>{
+    if(running)return;
+    const i=+b.dataset.del; const nm=cur.steps[i].name;
+    cur.steps.splice(i,1); renderSteps(); log('已删除步骤：'+nm);
+  });
+}
+function calcStep(s, p){
+  const base = p.lat + p.act + p.buf;
+  let ms = base, cost = +s.cost||0, dup=false, early=false, human=false;
+  let reason = '系统延迟 '+s.sys+'ms ≤ 超时 '+s.timeout+'ms，页面就绪 '+s.ready+'ms ≤ 缓冲 '+p.buf+'ms，四阶段通过';
+  const stages = ['截图 '+p.lat+'ms','识别 '+p.lat+'ms','动作 '+p.act+'ms','校验 '+p.buf+'ms'];
+  if(s.sys > s.timeout){
+    dup=true;
+    ms += s.sys + p.lat + p.act;
+    cost += +s.cost||0;
+    stages[2]='动作 '+p.act+'ms';
+    stages.push('<i class="err">重复命令 +'+(s.sys+p.lat+p.act)+'ms</i>');
+    reason='系统延迟 '+s.sys+'ms > 超时 '+s.timeout+'ms：模型误判失败，重复下发命令（额外耗时与成本翻倍）';
+  }
+  if(s.ready > p.buf){
+    early=true;
+    ms += s.ready + p.lat + p.act;
+    cost += Math.round((+s.cost||0)*50)/100;
+    stages[3]='<i class="hit">过早输入：校验失败</i>';
+    stages.push('<i class="hit">等待 '+s.ready+'ms 重试</i>');
+    reason=(dup?reason+'；':'')+'页面就绪需 '+s.ready+'ms > 缓冲 '+p.buf+'ms：抢跑输入导致校验失败并重试';
+  }
+  if(s.inject==='human'){ human=true; reason='人工接管点（差异/凭证确认）：暂停等人工拍板，不可自动消除'; }
+  return {ms:Math.round(ms), cost:Math.round(cost*1000)/1000, dup, early, human, reason, stages};
+}
+function renderTrace(){
+  $('traceBody').innerHTML = trace.length ? trace.map((r,i)=>'<tr>'+
+    '<td>'+(i+1)+'</td><td class="wrapcell"><b>'+esc(cur.steps[i].name)+'</b><br><span style="color:var(--muted);font-size:11px">'+esc(cur.steps[i].app)+' · 预期：'+esc(cur.steps[i].expect)+'</span></td>'+
+    '<td class="stage">'+r.stages.map(x=>x.startsWith('<i')?x:'<i>'+x+'</i>').join('')+'</td>'+
+    '<td class="num">'+r.ms+'</td><td class="num">'+fmt(r.cost,3)+'</td>'+
+    '<td>'+(r.dup?'<span class="mini bad">重复命令</span>':r.early?'<span class="mini bad">过早输入</span>':r.human?(r.decision==='skip'?'<span class="mini warn">人工跳过</span>':r.decision==='abort'?'<span class="mini bad">已中止</span>':'<span class="mini warn">人工接管</span>'):'<span class="mini ok">通过</span>')+'</td>'+
+    '<td class="wrapcell" style="white-space:normal;font-size:11.5px;color:#4b5563">'+esc(r.reason)+'</td></tr>'
+  ).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">回放尚未执行</td></tr>';
+}
+function summarize(){
+  const dup=trace.filter(r=>r.dup).length, early=trace.filter(r=>r.early).length;
+  const human=trace.filter(r=>r.human&&r.decision!=='abort').length;
+  const aborted=trace.some(r=>r.decision==='abort');
+  const ms=trace.reduce((a,r)=>a+r.ms,0), cost=trace.reduce((a,r)=>a+r.cost,0);
+  return {dup,early,human,aborted,ms,cost,count:trace.length};
+}
+function renderBanner(s){
+  if(!s){$('banner').className='banner warn';$('banner').textContent='尚未回放：点击「开始回放验收」跑一遍截图→识别→动作→校验闭环。';return;}
+  const p=P();
+  const avg = s.count ? s.ms/s.count : 0;
+  let cls='ok', txt='✅ 验收通过：'+s.count+' 步零误判、零抢跑，平均 '+fmt(avg,0)+'ms/步（目标 ≤'+p.target+'ms/步），可在隔离虚拟机进入试点。';
+  if(s.aborted){cls='bad';txt='⛔ 回放已中止：人工在中途叫停，本次流程未完整验收，不得进入试点。';}
+  else if(s.dup>0||s.early>0){cls='bad';txt='⛔ 验收不通过：检出 '+s.dup+' 处重复命令、'+s.early+' 处过早输入。系统延迟被误判为失败、页面未就绪抢跑，正是官方提示的生产风险；先点「按建议修复」调高超时与渲染缓冲再复验。';}
+  else if(s.human>0){cls='warn';txt='⚠️ 有条件通过：误判与抢跑已清零，但保留 '+s.human+' 个人工接管点（差异确认/验证码）。需保留人工闸门，并按下方速度·成功率·成本三张图评审是否上线。';}
+  else if(avg>p.target){cls='warn';txt='⚠️ 有条件通过：零误判，但平均 '+fmt(avg,0)+'ms/步高于目标 '+p.target+'ms/步，建议降低识别延迟或简化等待缓冲。';}
+  $('banner').className='banner '+cls; $('banner').textContent=txt;
+}
+function renderStats(s){
+  const p=P();
+  const avg = s.count ? s.ms/s.count : 0;
+  const items=[
+    ['已回放步骤', s.count+' / '+cur.steps.length],
+    ['重复命令', s.dup+' 处', s.dup?'color:var(--bad)':''],
+    ['过早输入', s.early+' 处', s.early?'color:var(--bad)':''],
+    ['人工接管', s.human+' 处', s.human?'color:var(--warn)':''],
+    ['平均步耗时', fmt(avg,0)+' ms', avg>p.target?'color:var(--warn)':''],
+    ['本流程成本', '¥'+fmt(s.cost,3)]
+  ];
+  $('stats').innerHTML=items.map(x=>'<div class="stat"><b style="'+(x[2]||'')+'">'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+}
+function barRow(label, sub, val, max, color, cls){
+  const w = max>0 ? Math.max(2, Math.min(100, val/max*100)) : 0;
+  return '<div class="chartrow"><div class="lb">'+label+(sub?'<small>'+sub+'</small>':'')+'</div><div class="bar"><i class="'+(cls||'')+'" style="width:'+w+'%"></i></div><div class="val">'+val+'</div></div>';
+}
+function renderCharts(p, s){
+  const st = s || {ms:0,cost:0,human:0,dup:0,early:0,count:0};
+  const n=cur.steps.length||1;
+  const idealSec = (n*(p.lat+p.act))/1000;
+  const actualSec = st.ms/1000;
+  const skySec = (n*(p.lat*p.sky+p.act)+ (st.ms - n*(p.lat+p.act))*(p.sky>1?p.sky:1))/1000;
+  const manualSec = n*p.manSec;
+  const maxSec = Math.max(actualSec, skySec, manualSec, idealSec, 1);
+  $('chartSpeed').innerHTML =
+    barRow('FlashCUA 本次回放','含重复命令/抢跑重试/人工接管',fmt(actualSec,1)+'s',maxSec,'', 'o')+
+    barRow('FlashCUA 理想闭环','单步 '+(p.lat+p.act)+'ms 无异常',fmt(idealSec,1)+'s',maxSec,'g')+
+    barRow('Skydive 默认估算','延迟按 '+fmt(p.sky,1)+'× 同比',fmt(skySec,1)+'s',maxSec,'')+
+    barRow('人工全程','单步 '+p.manSec+'s',fmt(manualSec,1)+'s',maxSec,'s');
+  $('speedNote').textContent='官方实测 FlashCUA 单卡约 100ms/步，反应速度约为 Skydive 的 2 倍；人工单步耗时为可配置示例。';
+
+  const passRate = st.count ? Math.round((st.count - st.dup - st.early - (st.aborted?1:0))/st.count*1000)/10 : 0;
+  const maxRate=100;
+  $('chartRate').innerHTML =
+    barRow('FlashCUA + Qwen4-35B-A3B','1×B300 · 官方基准', '75.8%',maxRate,'','o')+
+    barRow('Skydive 默认','官方基准', '87.6%',maxRate,'')+
+    barRow('FlashCUA + DeepSeek-V4.1-Flash','4×B300 · 官方基准', '87.6%',maxRate,'p')+
+    barRow('本流程回放实测','示例回放口径，非基准测试', fmt(passRate,1)+'%',maxRate,'g');
+
+  const humanCost = st.human * (p.humSec/60) * p.labor;
+  const gpuCostF = (actualSec/3600)*p.gpu;
+  const gpuCostSky = (skySec/3600)*p.gpu;
+  const gpuCostDeep = 4*(actualSec/3600)*p.gpu;
+  const laborCost = manualSec/60*p.labor;
+  const arr=[
+    ['FlashCUA 1×B300','GPU '+fmt(gpuCostF,3)+' + 接管 '+fmt(humanCost,3),gpuCostF+humanCost,'g'],
+    ['Skydive 默认估算','按 '+fmt(p.sky,1)+'× 耗时同比',gpuCostSky+humanCost,''],
+    ['DeepSeek 4×B300','追平 87.6% 需 4 卡',gpuCostDeep+humanCost,'p'],
+    ['人工全程','0 GPU · 纯人工',laborCost,'s']
+  ];
+  const maxCost=Math.max(...arr.map(x=>x[2]),0.001);
+  $('chartCost').innerHTML=arr.map(x=>barRow(x[0],x[1],'¥'+fmt(x[2],3),maxCost,'',x[3])).join('');
+}
+function setBusy(b){
+  running=b;
+  ['btnRun','btnFix','btnReset','btnAdd'].forEach(id=>$(id).disabled=b);
+  document.querySelectorAll('#stepBody input,#stepBody select').forEach(el=>el.disabled=b);
+}
+function run(){
+  if(running)return;
+  if(!cur.steps.length){alert('步骤清单为空，请先新增至少一个步骤');return;}
+  const p=P();
+  trace=[]; logLines=['开始回放：'+cur.name+'（'+cur.steps.length+' 步，识别 '+p.lat+'ms / 缓冲 '+p.buf+'ms）']; renderLog();
+  setBusy(true); renderBanner(null); renderStats({dup:0,early:0,human:0,count:0,ms:0,cost:0}); renderTrace();
+  runIdx=0;
+  function next(){
+    if(runIdx>=cur.steps.length){finish();return;}
+    const s=cur.steps[runIdx], r=calcStep(s,p);
+    if(s.inject==='human'){
+      pendingHuman={i:runIdx,s,r}; showModal(s,r); return;
+    }
+    runIdx++;
+    trace.push(r); log('第 '+runIdx+' 步「'+s.name+'」：'+r.ms+'ms / ¥'+fmt(r.cost,3)+' · '+(r.dup?'⛔重复命令':r.early?'⛔过早输入':'✅通过'));
+    renderTrace(); renderStats(summarize()); renderCharts(p,summarize());
+    setTimeout(next,110);
+  }
+  function finish(){
+    const sum=summarize();
+    setBusy(false); renderStats(sum); renderBanner(sum); renderCharts(p,sum);
+    log('回放结束：'+trace.length+' 步 · 重复命令 '+sum.dup+' · 过早输入 '+sum.early+' · 人工接管 '+sum.human+' · 总耗时 '+fmt(sum.ms/1000,1)+'s');
+  }
+  window._finishRun=finish; window._nextStep=next;
+  next();
+}
+function showModal(s,r){
+  $('mName').textContent=s.name;
+  $('mInfo').innerHTML='<b>目标应用：</b>'+esc(s.app)+'<br><b>预期结果：</b>'+esc(s.expect)+'<br><b>依据：</b>'+esc(r.reason)+'<br><b>人工接管预计耗时：</b>'+P().humSec+' 秒';
+  $('modalMask').classList.add('show');
+}
+function resolveHuman(decision){
+  const ph=pendingHuman; if(!ph)return;
+  const p=P();
+  const r=Object.assign({},ph.r);
+  r.decision=decision;
+  runIdx++;
+  if(decision==='abort'){
+    trace.push(r); log('第 '+runIdx+' 步「'+ph.s.name+'」：人工中止回放');
+  }else{
+    const extra=Math.round(p.humSec*1000);
+    r.ms += extra;
+    r.cost = Math.round((r.cost + p.humSec/60*p.labor)*1000)/1000;
+    r.reason += '；人工'+ (decision==='skip'?'跳过':'批准继续') +'（计入 '+p.humSec+' 秒人工成本）';
+    trace.push(r); log('第 '+runIdx+' 步「'+ph.s.name+'」：人工'+(decision==='skip'?'跳过':'批准继续')+'，+'+p.humSec+'s');
+  }
+  pendingHuman=null; $('modalMask').classList.remove('show');
+  renderTrace(); renderStats(summarize()); renderCharts(p,summarize());
+  if(decision==='abort'){window._finishRun();} else {setTimeout(window._nextStep,110);}
+}
+$('btnRun').onclick=run;
+$('btnAdd').onclick=()=>{
+  if(running)return;
+  cur.steps.push({name:'新步骤',app:'目标系统',expect:'预期结果',kind:'点击',timeout:1200,cost:0.012,sys:500,ready:150,inject:''});
+  renderSteps(); log('已新增 1 个步骤（可直接在表单中修改）');
+};
+$('btnReset').onclick=()=>loadTpl(cur.id);
+$('btnFix').onclick=()=>{
+  if(running)return;
+  const p=P(); let dupN=0,earlyN=0;
+  cur.steps.forEach(s=>{
+    if(s.sys>s.timeout){s.timeout=Math.ceil((s.sys+300)/50)*50;dupN++;}
+    if(s.ready>p.buf){earlyN++;}
+  });
+  if(earlyN>0){const newBuf=Math.max(...cur.steps.map(s=>s.ready))+50;$('pBuf').value=newBuf;}
+  renderSteps();
+  log('按建议修复：提高 '+dupN+' 步超时阈值至「系统延迟+300ms」，页面渲染缓冲调至 '+P().buf+'ms（修复 '+earlyN+' 处抢跑）；人工接管点按设计保留，不自动消除。请重新回放验收。');
+  renderCharts(P(), null);
+};
+$('mApprove').onclick=()=>resolveHuman('go');
+$('mSkip').onclick=()=>resolveHuman('skip');
+$('mAbort').onclick=()=>resolveHuman('abort');
+$('btnCsv').onclick=()=>{
+  if(!trace.length){alert('请先完成一次回放验收');return;}
+  const head=['序号','步骤名','目标应用','预期结果','超时阈值ms','系统延迟ms','就绪等待ms','耗时ms','成本元','重复命令','过早输入','人工接管','判定','依据'];
+  const rows=trace.map((r,i)=>{const s=cur.steps[i];return [i+1,s.name,s.app,s.expect,s.timeout,s.sys,s.ready,r.ms,r.cost,r.dup?'是':'否',r.early?'是':'否',r.human?'是':'否',r.dup?'重复命令':r.early?'过早输入':r.human?'人工接管':'通过',r.reason];});
+  const csv='\uFEFF'+[head].concat(rows).map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='RPA流程回放验收报告_'+cur.id+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+  log('已导出验收报告 CSV（'+rows.length+' 行，带 BOM）');
+};
+$('btnCopy').onclick=async()=>{
+  const s=summarize(); const txt='【RPA流程回放验收结论】'+cur.name+'\n步骤 '+s.count+' · 重复命令 '+s.dup+' · 过早输入 '+s.early+' · 人工接管 '+s.human+'\n耗时 '+fmt(s.ms/1000,1)+'s · 单流程成本 ¥'+fmt(s.cost,3)+'\n'+$('banner').textContent;
+  try{ await navigator.clipboard.writeText(txt); log('结论摘要已复制'); }
+  catch(e){ const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();log('结论摘要已复制（兼容分支）'); }
+};
+['pLat','pAct','pBuf','pSky','pManualSec','pHumanSec','pGpu','pLabor','pTarget'].forEach(id=>{
+  $(id).onchange=()=>{ if(!running) renderCharts(P(), trace.length?summarize():null); };
+});
+renderChips(); renderSteps(); renderTrace(); renderBanner(null); renderStats({dup:0,early:0,human:0,count:0,ms:0,cost:0});
+logLines=['已载入示例：'+cur.name+'（'+cur.steps.length+' 步）· '+cur.note]; renderLog(); renderCharts(P(), null);
+</script>
+</body>
+</html>
